@@ -66,14 +66,15 @@ Jalg peab olema eristatav igas suumis ja igal taustal.
 | Ühendamata | `--pad`, 38% | `--pad-edge`, 1 px ja 60% | Number `--pad-ink`. |
 | Ühendatud | rollita `--pad`, GND `--role-gnd`, muul rollil rolli värv | `--pad-edge`, 1 px | Rollita number `--pad-ink`, GND-l `--panel`. Muul rollil `--pad-ink`, kui värvi WCAG suhteline heledus on vähemalt 0,35, ja valge, kui see on alla 0,35. |
 | Rollikonflikt | `--pad` | `--pad-edge`, 1 px ja lisaks `--danger` 2 px raam 2 px padjast väljas | Number `--pad-ink`. |
-| Mõõdetud OK | rolli värv | 2,5 px `--ok` | väärtuse silt (`4,98 V`) |
-| Kahtlane | rolli värv | 3 px `--danger`, pulseerib 1× uue tulemuse järel | väärtuse silt punasena |
+| Mõõdetud (hinnanguta) | padja täide säilib | sisemine 2,5 px `--ink-2` ääris | püsiva suurusega näidupill (`4,98 V`) |
+| Mõõdetud OK | rolli värv | `--ok` M3 hinnanguga | väärtuse silt (`4,98 V`) |
+| Kahtlane | rolli värv | `--danger` M3 hinnanguga | väärtuse silt punasena M3 hinnanguga |
 | NC (ühendamata kinnitatud) | `--pad`, 20% | `--pad-edge`, 1 px ja 40% | Number puudub. Padja keskpunktis on 2 px `--ink-2` rist 4 px `--halo`-ga. Haar ulatub keskmest 0,7 × lühema külje pool, ekraanil vähemalt 3 px. Skeemil on jala otsas ±0,635 mm IEC rist jala joone stiiliga. |
-| Aegunud mõõtmine | | | silt kriipsutatud ja hall |
+| Aegunud mõõtmine | | | hall ja kriipsutatud silt M3 hinnanguga |
 | Valitud | | `--sel`, 2 px raam 3,5 px padjast väljas | kogu võrk esile tõstetud, teised 25 % läbipaistvusega |
 | Piiksu ankur | | 3 px sinine | silt „Must sond“ |
 
-Näidu silt väldib komponendi tähise ja teiste näitude tekstikaste ka pööratud ning peegeldatud plaadil. Kastid arvestavad kasutatava fondi tegelikke mõõte ja halo. Tähis jääb tehniku valitud kohta; automaatne tähis hoiab padjanditest ekraani üles-suunas eemale. Näit proovib esmalt nelja lähedast kohta ning seejärel kaugemaid kohti. Kaugema näidu juurest viib jala rõngani peen viitejoon. Lohistamise ajal liigub näit senise nihkega kaasa; paigutus ei muuda dokumenti ega tähise salvestatud nihet.
+Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrge, raadius on 9 px ja külgvaru 8 px. Tekst on 11 px monokirjas `--ink`, täide `--panel` ja ääris 1,5 px `--ink-2`. Pill jääb suumimisel sama suureks ning pööratud ja peegeldatud vaates püsti. Paigutus arvestab pilli tegelikku kasti ja väldib komponendi tähist ning teisi pille. Igal kaugusel proovib pill esmalt kohti jala real või veerul, alustades komponendist eemale jäävast kohast. Seejärel proovib pill diagonaalseid kohti. Viitejoon puudub ainult lähimas rea või veeru kohas. Mujal ühendab padja ja pilli serva 1,2 px `--ink-2` joon. Lohistamisel liigub näit komponendiga kaasa.
 
 ## Ühendused
 
@@ -94,9 +95,9 @@ Näidu silt väldib komponendi tähise ja teiste näitude tekstikaste ka pööra
 ## Komponendid
 
 - Kere täide on `--panel` (62%), kontuur `--body` (1,4 px) ja üks 4 px `--halo`-kontuur.
-- Tähis ja väärtus on kere sees, kui salvestatud nihe puudub ja teksti kasti kõik nurgad jäävad koos 2 px äärega kere kontuuri sisse ning sama varuga kast ei kattu ühegi oma padja ümbriskastiga. Tähis on monokirjas 600 ja värviga `--ink`. Väärtuse kiri on 0,85 × tähise suurus ja värv `--ink-2`. Kere sees on tekst halota. Kui tekst ei mahu, paikneb silt kere kohal haloga. Kere sees olev tähis ei ole eraldi lohistatav, nii saab komponendist haarata kere keskelt. Kere väljas olevat tähist saab lohistada ja salvestatud nihe kehtib edasi. Takistuse kast arvestab tegelikult joonistatud tekstiga ka siis, kui tähis on kere sees.
+- Tähis ja väärtus on kere sees, kui salvestatud nihe puudub ja teksti kasti kõik nurgad jäävad koos 2 px äärega kere kontuuri sisse ning sama varuga kast ei kattu ühegi oma padja ümbriskastiga. Tähis on monokirjas 600 ja värviga `--ink`. Väärtuse kiri on 0,85 × tähise suurus ja värv `--ink-2`. Kere sees on tekst halota. Kere kõrval olev tähis ja väärtus on haloga ning nende suurus on väiksem väärtustest 1,6 mm plaadil ja 16 px ekraanil. See piir kehtib nii automaatsele asukohale kui ka salvestatud nihkele. Sildi kast ja automaatne asukoht lähtuvad piiratud suurusest. Kere sees olev tähis ei ole eraldi lohistatav, nii saab komponendist haarata kere keskelt. Kere väljas olevat tähist saab lohistada ja salvestatud nihe kehtib edasi. Takistuse kast arvestab tegelikult joonistatud tekstiga ka siis, kui tähis on kere sees.
 - Alumise poole komponendi kere kontuur on katkendjoon ja padjandite läbipaistmatus on 70%.
-- Tuvastamata komponendi ekraanil ülemises paremas nurgas on 8 px raadiusega `--warn` ring ja selles monokirjas 600 „?“ värviga `--panel`.
+- Tuvastamata komponendil on 8 px raadiusega `--warn` ring ja selles monokirjas 600 „?“ värviga `--panel`. Märgi keskpunkt asub ekraanil kere ja selle padjandite ühise ümbriskasti paremast ülanurgast 5,6 px paremal ja 5,6 px kõrgemal.
 - DNP korral on kere läbipaistmatus 40%, tähis on läbi kriipsutatud ja kere ümbriskasti diagonaalidel on 1,2 px `--ink-2` rist.
 - Valitud: kontuur `--sel`, 8 käepidet (8 px ruudud), pöördekäepide üleval (ring, 16 px kaugusel).
 

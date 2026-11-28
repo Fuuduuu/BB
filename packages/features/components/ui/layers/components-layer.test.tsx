@@ -361,8 +361,9 @@ test('component_labels_use_scene_text', () => {
   expect(ref.getAttribute('transform')).toBe('matrix(-1 0 0 1 206 0)');
   expect(value.getAttribute('transform')).toBe('matrix(-1 0 0 1 206 0)');
   expect(ref.getAttribute('y')).toBe('60');
-  expect(Number(value.getAttribute('y'))).toBeCloseTo(79.2);
-  expect(ref.getAttribute('font-size')).toBe('16');
+  // At 2× the 16 px screen cap gives an 8-unit font and a 1.2 × 8 value line offset.
+  expect(Number(value.getAttribute('y'))).toBeCloseTo(69.6);
+  expect(ref.getAttribute('font-size')).toBe('8');
   expect(ref.getAttribute('font-family')).toBe('var(--f-mono)');
   expect(ref.style.fontVariantNumeric).toBe('tabular-nums');
 });
@@ -382,4 +383,67 @@ test('selection_highlights_only_the_selected_pin_or_body', () => {
   select('component', 'cmp_a');
   expect(group('pins')?.querySelector('[stroke="var(--sel)"]')).toBeNull();
   expect(group('bodies')?.querySelector('[stroke="var(--sel)"]')).toBeTruthy();
+});
+
+test('unidentified_badge_sits_outside_body_corner', () => {
+  for (const rotationDeg of [0, 45]) {
+    const { engine } = setup();
+    add(engine, {
+      kind: 'capacitor',
+      ref: 'C1',
+      board: { ...chip, params: { size: '0805' }, rotationDeg },
+    });
+    expect(engine.execute('components.update', { id: 'cmp_a', identified: false }).ok).toBe(true);
+
+    const zoom = 2;
+    const { group } = mount(engine, zoom);
+    const body = group('bodies')!;
+    const outline = body
+      .querySelector('polygon')!
+      .getAttribute('points')!
+      .split(' ')
+      .map((point) => point.split(',').map(Number));
+    const badge = body.querySelector('circle[fill="var(--warn)"]')!;
+    const x = Number(badge.getAttribute('cx'));
+    const y = Number(badge.getAttribute('cy'));
+    const radius = Number(badge.getAttribute('r'));
+    const angle = (rotationDeg * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    const padRects = group('pins')!.querySelectorAll('rect[stroke="var(--pad-edge)"]');
+    const pads = Array.from(padRects, (rect) => {
+      const halfWidth = Number(rect.getAttribute('width')) / 2;
+      const halfHeight = Number(rect.getAttribute('height')) / 2;
+      const corner = Number(rect.getAttribute('rx'));
+      return {
+        x: Number(rect.getAttribute('x')) + halfWidth,
+        y: Number(rect.getAttribute('y')) + halfHeight,
+        halfWidth: cos * (halfWidth - corner) + sin * (halfHeight - corner) + corner,
+        halfHeight: sin * (halfWidth - corner) + cos * (halfHeight - corner) + corner,
+        corner,
+      };
+    });
+
+    expect(pads).toHaveLength(2);
+    const right = Math.max(
+      ...outline.map(([x]) => x!),
+      ...pads.map((pad) => pad.x + pad.halfWidth),
+    );
+    const top = Math.min(
+      ...outline.map(([, y]) => y!),
+      ...pads.map((pad) => pad.y - pad.halfHeight),
+    );
+    expect.soft((x - right) * zoom).toBeCloseTo(5.6);
+    expect.soft((y - top) * zoom).toBeCloseTo(-5.6);
+    expect.soft(radius * zoom).toBeCloseTo(8);
+    for (const pad of pads) {
+      // At 0° the 5.6 px diagonal reaches the nominal box corner by 0.08 px,
+      // but the actual rounded pad is clear. For the rotated pads test the whole box.
+      const corner = rotationDeg === 0 ? pad.corner : 0;
+      const dx = Math.max(0, Math.abs(x - pad.x) - pad.halfWidth + corner);
+      const dy = Math.max(0, Math.abs(y - pad.y) - pad.halfHeight + corner);
+      expect.soft(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(radius + corner);
+    }
+    cleanup();
+  }
 });

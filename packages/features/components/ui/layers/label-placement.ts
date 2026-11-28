@@ -125,12 +125,12 @@ function componentGeometry(
 
 function defaultLabelOffset(
   { topDistance, up }: ReturnType<typeof componentGeometry>,
-  pxPerMm: number,
+  textSize: number,
   hasValue: boolean,
   zoom: number,
 ): Vec2 {
-  const valueOffset = hasValue ? 1.2 * 1.6 * pxPerMm : 0;
-  const textHalfHeight = monoLabelHalf('', 1.6 * pxPerMm, zoom).y;
+  const valueOffset = hasValue ? valueAdvance * textSize : 0;
+  const textHalfHeight = monoLabelHalf('', textSize, zoom).y;
   // Area hits extend by six screen pixels. Leave the body-center drag point outside the label hit.
   const distance = Math.max(
     topDistance + valueOffset + textHalfHeight + 1 / zoom,
@@ -141,6 +141,8 @@ function defaultLabelOffset(
 
 const valueScale = 0.85;
 const valueAdvance = 1.2;
+const labelMm = 1.6;
+const outsideLabelMaxPx = 16;
 
 function labelLayout(
   board: BoardPlacement,
@@ -171,15 +173,18 @@ export function componentLabelLayout(
   zoom = 1,
   content?: LabelContent,
 ) {
-  const textSize = 1.6 * pxPerMm;
-  if (board.labelOffset) return labelLayout(board, board.labelOffset, textSize, transform, false);
+  const insideTextSize = labelMm * pxPerMm;
+  const outsideTextSize = Math.min(insideTextSize, outsideLabelMaxPx / zoom);
+  if (board.labelOffset)
+    return labelLayout(board, board.labelOffset, outsideTextSize, transform, false);
   const pins = content?.pins && new Set(content.pins.map(({ id }) => id));
   const geometry = componentGeometry(board, pxPerMm, transform, zoom, pins);
   const inside =
     content && geometry.body
-      ? fittedLabel(geometry, labelExtents(content, textSize, zoom, true), zoom, transform)
+      ? fittedLabel(geometry, labelExtents(content, insideTextSize, zoom, true), zoom, transform)
       : undefined;
-  const offset = inside?.offset ?? defaultLabelOffset(geometry, pxPerMm, hasValue, zoom);
+  const textSize = inside ? insideTextSize : outsideTextSize;
+  const offset = inside?.offset ?? defaultLabelOffset(geometry, textSize, hasValue, zoom);
   return labelLayout(board, offset, textSize, transform, Boolean(inside));
 }
 
@@ -309,7 +314,8 @@ export function componentLabelPlacements(
   const match = cached.find((entry) => sameGeometry(entry, key));
   if (match) return match.placements;
 
-  const textSize = 1.6 * pxPerMm;
+  const insideTextSize = labelMm * pxPerMm;
+  const outsideTextSize = Math.min(insideTextSize, outsideLabelMaxPx / zoom);
   const grid = new ObstacleGrid(64 / zoom);
   const placed = components.flatMap((component) => {
     const { board } = component;
@@ -330,13 +336,19 @@ export function componentLabelPlacements(
     const inside =
       board.labelOffset || !geometry.body
         ? undefined
-        : fittedLabel(geometry, labelExtents(component, textSize, zoom, true), zoom, transform);
+        : fittedLabel(
+            geometry,
+            labelExtents(component, insideTextSize, zoom, true),
+            zoom,
+            transform,
+          );
+    const textSize = inside ? insideTextSize : outsideTextSize;
     const extents = inside?.extents ?? labelExtents(component, textSize, zoom, false);
     const offset =
       board.labelOffset ??
       inside?.offset ??
       chooseOffset(
-        defaultLabelOffset(geometry, pxPerMm, Boolean(value), zoom),
+        defaultLabelOffset(geometry, textSize, Boolean(value), zoom),
         geometry,
         extents,
         grid,

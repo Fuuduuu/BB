@@ -33,29 +33,71 @@ function seed(doc: BoardDoc) {
   );
 }
 
+function borderCenter(border: Element) {
+  if (border.tagName === 'rect') {
+    return {
+      x: Number(border.getAttribute('x')) + Number(border.getAttribute('width')) / 2,
+      y: Number(border.getAttribute('y')) + Number(border.getAttribute('height')) / 2,
+    };
+  }
+  return { x: Number(border.getAttribute('cx')), y: Number(border.getAttribute('cy')) };
+}
+
+function pillBounds(label: HTMLElement) {
+  const pill = label.parentElement!.querySelector('rect[data-reading-pill]')!;
+  const left = Number(pill.getAttribute('x'));
+  const top = Number(pill.getAttribute('y'));
+  const right = left + Number(pill.getAttribute('width'));
+  const bottom = top + Number(pill.getAttribute('height'));
+  return { left, top, right, bottom };
+}
+
+function expectPillPadding(label: HTMLElement) {
+  const { left, right } = pillBounds(label);
+  const textX = Number(label.getAttribute('x')) + Number(label.getAttribute('dx'));
+  // Pilli külgvaru on suumil 1 mõlemal küljel 8 px.
+  const inset = label.getAttribute('text-anchor') === 'end' ? right - textX : textX - left;
+  expect(inset).toBeCloseTo(8);
+}
+
+function expectPillSide(reading: string, side: 'left' | 'right' | 'above' | 'below') {
+  const label = screen.getByText(reading);
+  const { left, top, right, bottom } = pillBounds(label);
+  const pinX = Number(label.getAttribute('x'));
+  const pinY = Number(label.getAttribute('y'));
+  if (side === 'left' || side === 'right') {
+    expect((top + bottom) / 2).toBeCloseTo(pinY);
+    expect(label.getAttribute('text-anchor')).toBe(side === 'left' ? 'end' : 'start');
+    if (side === 'left') expect(right).toBeLessThan(pinX);
+    else expect(left).toBeGreaterThan(pinX);
+  } else {
+    expect((left + right) / 2).toBeCloseTo(pinX);
+    if (side === 'above') expect(bottom).toBeLessThan(pinY);
+    else expect(top).toBeGreaterThan(pinY);
+  }
+  expectPillPadding(label);
+}
+
 test('reading_label_shown_on_pin', () => {
   const { svg, pinPoint } = mountMeasurements({ seed });
   const pin = pinPoint('1');
   const layer = svg.querySelector('[data-layer="measurements.readings"]')!;
-  const ring = layer.querySelector('circle')!;
-  expect(layer.querySelectorAll('circle')).toHaveLength(1);
-  expect(Number(ring.getAttribute('cx'))).toBeCloseTo(pin.x);
-  expect(Number(ring.getAttribute('cy'))).toBeCloseTo(pin.y);
-  expect(ring.getAttribute('stroke')).toBe('var(--ink-2)');
-  expect(ring.getAttribute('stroke-width')).toBe('2.5');
-  expect(ring.getAttribute('vector-effect')).toBe('non-scaling-stroke');
+  const borders = layer.querySelectorAll('[data-measured-pin-border]');
+  expect(borders).toHaveLength(1);
+  const border = borders[0]!;
+  expect(borderCenter(border).x).toBeCloseTo(pin.x);
+  expect(borderCenter(border).y).toBeCloseTo(pin.y);
+  expect(border.getAttribute('stroke')).toBe('var(--ink-2)');
+  expect(border.getAttribute('stroke-width')).toBe('2.5');
+  expect(border.getAttribute('vector-effect')).toBe('non-scaling-stroke');
   const label = screen.getByText('4,98 V');
   expect(layer.querySelector('text')).toBe(label);
   expect(label.getAttribute('font-family')).toBe('var(--f-mono)');
 });
 
-test('reading_label_insets_glyph_inside_halo_box', () => {
+test('reading_label_insets_glyph_inside_pill', () => {
   mountMeasurements({ seed });
-  const label = screen.getByText('4,98 V');
-  const dx = Number(label.getAttribute('dx'));
-  const dy = Number(label.getAttribute('dy'));
-  // The candidate starts at the padded box edge: move its text anchor 2px inside at zoom 1.
-  expect(Math.abs(dx) - Math.abs(dy)).toBeCloseTo(2);
+  expectPillPadding(screen.getByText('4,98 V'));
 });
 
 test('scale_preview_hides_only_the_scaled_components_readings', () => {
@@ -100,9 +142,11 @@ test('scale_preview_hides_only_the_scaled_components_readings', () => {
       expect(engine.execute('components.setScale', { id, scaleX: 1.5, scaleY: 1 }).ok).toBe(true);
     });
     const reading = screen.getByText('4,98 V');
-    const ring = reading.closest('g')?.querySelector('circle');
+    const border = reading.parentElement?.parentElement?.querySelector(
+      '[data-measured-pin-border]',
+    );
     expect(svg.contains(reading)).toBe(true);
-    expect(Number(ring?.getAttribute('cx'))).toBeCloseTo(pinPoint('1').x);
+    expect(borderCenter(border!).x).toBeCloseTo(pinPoint('1').x);
   } finally {
     placeLabel.mockRestore();
   }
@@ -127,16 +171,8 @@ test('reading_label_points_away_from_component_body', () => {
     },
   });
 
-  const expectDirection = (reading: string, anchor: 'start' | 'end') => {
-    const label = screen.getByText(reading);
-    expect(label.getAttribute('text-anchor')).toBe(anchor);
-    const dy = Number(label.getAttribute('dy'));
-    expect(dy).toBeLessThan(0);
-    expect(Number(label.getAttribute('dx'))).toBe(anchor === 'end' ? dy - 2 : -dy + 2);
-  };
-
-  expectDirection('4,98 V', 'end');
-  expectDirection('3,3 V', 'start');
+  expectPillSide('4,98 V', 'left');
+  expectPillSide('3,3 V', 'right');
 
   act(() => {
     expect(engine.execute('components.rotate', { ids: [pinRef('1').c], deltaDeg: 90 }).ok).toBe(
@@ -144,8 +180,8 @@ test('reading_label_points_away_from_component_body', () => {
     );
   });
 
-  expectDirection('4,98 V', 'start');
-  expectDirection('3,3 V', 'end');
+  expectPillSide('4,98 V', 'above');
+  expectPillSide('3,3 V', 'below');
 });
 
 test('reading_label_follows_drag_preview', () => {
@@ -154,11 +190,11 @@ test('reading_label_follows_drag_preview', () => {
   const pin = pinPoint('1');
   const layer = svg.querySelector('[data-layer="measurements.readings"]')!;
   const coordinates = () => {
-    const ring = layer.querySelector('circle')!;
+    const border = borderCenter(layer.querySelector('[data-measured-pin-border]')!);
     const label = layer.querySelector('text')!;
     return {
-      ringX: Number(ring.getAttribute('cx')),
-      ringY: Number(ring.getAttribute('cy')),
+      borderX: border.x,
+      borderY: border.y,
       labelX: Number(label.getAttribute('x')),
       labelY: Number(label.getAttribute('y')),
       labelDx: Number(label.getAttribute('dx')),
@@ -173,8 +209,8 @@ test('reading_label_follows_drag_preview', () => {
   pointer(svg, 'pointermove', pin.x + dx, pin.y + dy);
 
   const moved = coordinates();
-  expect(moved.ringX).toBeCloseTo(original.ringX + dx);
-  expect(moved.ringY).toBeCloseTo(original.ringY + dy);
+  expect(moved.borderX).toBeCloseTo(original.borderX + dx);
+  expect(moved.borderY).toBeCloseTo(original.borderY + dy);
   expect(moved.labelX).toBeCloseTo(original.labelX + dx);
   expect(moved.labelY).toBeCloseTo(original.labelY + dy);
   expect(moved.labelDx).toBe(original.labelDx);
@@ -236,14 +272,14 @@ test('drag_preview_rerenders_only_dragged_readings', () => {
 
 test('reading_label_side_follows_screen_under_all_8_transforms', () => {
   const cases = {
-    none: 'end',
-    rot90: 'start',
-    rot180: 'start',
-    rot270: 'end',
-    mirror: 'start',
-    mirror_rot90: 'start',
-    mirror_rot180: 'end',
-    mirror_rot270: 'end',
+    none: 'left',
+    rot90: 'above',
+    rot180: 'right',
+    rot270: 'below',
+    mirror: 'right',
+    mirror_rot90: 'below',
+    mirror_rot180: 'left',
+    mirror_rot270: 'above',
   } as const;
   for (const transform of Object.keys(cases) as SceneTransform[]) {
     mountMeasurements({
@@ -261,14 +297,7 @@ test('reading_label_side_follows_screen_under_all_8_transforms', () => {
         );
       },
     });
-    const label = screen.getByText('4,98 V');
-    expect(label.getAttribute('text-anchor'), transform).toBe(cases[transform]);
-    expect(Number(label.getAttribute('dy'))).toBeLessThan(0);
-    expect(Number(label.getAttribute('dx'))).toBe(
-      cases[transform] === 'end'
-        ? Number(label.getAttribute('dy')) - 2
-        : -Number(label.getAttribute('dy')) + 2,
-    );
+    expectPillSide('4,98 V', cases[transform]);
     cleanup();
   }
 });
@@ -350,8 +379,22 @@ test('reading_label_draws_leader_line_when_moved', () => {
   const leader = svg.querySelector('[data-layer="measurements.readings"] line');
   expect(leader).not.toBeNull();
   expect(leader!.getAttribute('stroke')).toBe('var(--ink-2)');
-  expect(leader!.getAttribute('stroke-width')).toBe('1');
+  // The leader stroke is 1.2 px at every zoom because it is non-scaling.
+  expect(leader!.getAttribute('stroke-width')).toBe('1.2');
   expect(leader!.getAttribute('vector-effect')).toBe('non-scaling-stroke');
+
+  const pill = leader!.parentElement!.querySelector('rect[data-reading-pill]')!;
+  const x = Number(pill.getAttribute('x'));
+  const endX = Number(leader!.getAttribute('x2'));
+  const endY = Number(leader!.getAttribute('y2'));
+  // At zoom 1, the rounded edge is half the 18 px height from the nearest point on the pill axis.
+  const radius = 18 / 2;
+  const axisX = Math.max(
+    x + radius,
+    Math.min(endX, x + Number(pill.getAttribute('width')) - radius),
+  );
+  const axisY = Number(pill.getAttribute('y')) + radius;
+  expect(Math.hypot(endX - axisX, endY - axisY)).toBeCloseTo(radius);
 });
 
 test('reading_labels_use_measured_font_bounds_for_adjacent_pads', () => {

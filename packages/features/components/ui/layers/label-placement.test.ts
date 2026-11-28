@@ -272,3 +272,39 @@ test('component_label_sits_inside_body_when_it_fits', () => {
     }
   }
 });
+
+test('outside_label_caps_at_16_px', () => {
+  const resistor = component(
+    'R1',
+    { x: 100, y: 80 },
+    {
+      footprint: 'chip',
+      params: { size: '0603' },
+    },
+  );
+  resistor.value = '4,7 kΩ';
+  const qfp = component('U1', { x: 240, y: 80 }, { footprint: 'qfp', params: { pins: 44 } });
+  qfp.value = 'MCU';
+  const doc = document(resistor, qfp);
+  const zoom = 2.5;
+  const near = componentLabelPlacements(doc, zoom, 'none');
+  const outside = near.get(resistor.id)!;
+  const cappedTextSize = 16 / zoom;
+  const half = monoLabelHalf(resistor.value, cappedTextSize, zoom);
+
+  expect.soft(outside.inside).toBe(false);
+  expect.soft(outside.textSize * zoom).toBeCloseTo(16);
+  expect.soft(outside.valueSize * zoom).toBeCloseTo(16);
+  expect.soft(outside.box.half).toEqual({
+    x: expect.closeTo(half.x),
+    y: expect.closeTo(half.y + 0.6 * cappedTextSize),
+  });
+
+  const far = componentLabelPlacements(doc, 0.75, 'none').get(resistor.id)!;
+  expect.soft(far.textSize * 0.75).toBeCloseTo(12);
+  expect.soft(far.valueSize * 0.75).toBeCloseTo(12);
+  const inside = near.get(qfp.id)!;
+  expect.soft(inside.inside).toBe(true);
+  expect.soft(inside.textSize * zoom).toBeCloseTo(40);
+  expect.soft(inside.valueSize * zoom).toBeCloseTo(34);
+});

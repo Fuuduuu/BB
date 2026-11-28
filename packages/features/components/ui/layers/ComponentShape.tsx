@@ -1,9 +1,10 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import type { Snapshot } from '@pcbk/contracts';
-import type { BoardPlacement } from '@pcbk/domain';
+import type { BoardPlacement, Vec2 } from '@pcbk/domain';
 import { footprintGeometry } from '@pcbk/domain/footprints';
 import { boardPads, bodyMarks, bodyOutline, padToBoard } from '@pcbk/domain/geometry';
-import { SceneText, screenToSceneVector, useSceneTransform } from '@pcbk/ui';
+import { SceneText, sceneToScreenVector, screenToSceneVector, useSceneTransform } from '@pcbk/ui';
+import type { SceneTransform } from '@pcbk/ui';
 import { markPath } from '../mark-path';
 import {
   bodyScreenBounds,
@@ -34,8 +35,46 @@ function translation(dx: number, dy: number): string | undefined {
   return dx || dy ? `translate(${dx} ${dy})` : undefined;
 }
 
+type PlacedPad = ReturnType<typeof boardPads>[number];
+
+function visiblePadHalf({ x, y }: Vec2, zoom: number): Vec2 {
+  const minimum = 2.5 / zoom;
+  return { x: Math.max(x, minimum), y: Math.max(y, minimum) };
+}
+
+function padExtent(shape: PlacedPad['shape'], half: Vec2, axisX: number, axisY: number): number {
+  if (shape === 'circle') return Math.hypot(axisX * half.x, axisY * half.y);
+  // PadOutline draws an oval or a rounded rectangle with these same corner radii.
+  const corner = Math.min(half.x, half.y) * (shape === 'oval' ? 1 : 0.4);
+  return Math.abs(axisX) * (half.x - corner) + Math.abs(axisY) * (half.y - corner) + corner;
+}
+
+function badgePosition(
+  bounds: { right: number; top: number },
+  pads: readonly PlacedPad[],
+  zoom: number,
+  radius: number,
+  transform: SceneTransform,
+): Vec2 {
+  let { right, top } = bounds;
+  for (const { at, halfPx, angleDeg, shape } of pads) {
+    const angle = (angleDeg * Math.PI) / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const axisX = sceneToScreenVector(transform, { x: cos, y: sin });
+    const axisY = sceneToScreenVector(transform, { x: -sin, y: cos });
+    const center = sceneToScreenVector(transform, at);
+    const half = visiblePadHalf(halfPx, zoom);
+    right = Math.max(right, center.x + padExtent(shape, half, axisX.x, axisY.x));
+    top = Math.min(top, center.y - padExtent(shape, half, axisX.y, axisY.y));
+  }
+  const offset = 0.7 * radius;
+  return screenToSceneVector(transform, { x: right + offset, y: top - offset });
+}
+
 function Body({
   board,
+  pins,
   pxPerMm,
   zoom,
   selected,
@@ -43,6 +82,7 @@ function Body({
   dnp,
 }: {
   board: BoardPlacement;
+  pins: PlacedComponent['pins'];
   pxPerMm: number;
   zoom: number;
   selected: boolean;
@@ -50,6 +90,17 @@ function Body({
   dnp: boolean;
 }) {
   const sceneTransform = useSceneTransform();
+  const badgePads = useMemo(
+    () =>
+      identified
+        ? []
+        : boardPads(
+            board,
+            pins.map(({ id }) => id),
+            pxPerMm,
+          ),
+    [board, identified, pins, pxPerMm],
+  );
   const outline = bodyOutline(board, pxPerMm);
   if (outline.length === 0) return null;
   const pin1 = footprintGeometry(board.footprint, board.params)?.body.pin1;
@@ -70,10 +121,7 @@ function Body({
   const badgeRadius = 8 / zoom;
   const badge =
     !identified && bounds
-      ? screenToSceneVector(sceneTransform, {
-          x: bounds.right - Math.min(badgeRadius, (bounds.right - bounds.left) / 2),
-          y: bounds.top + Math.min(badgeRadius, (bounds.bottom - bounds.top) / 2),
-        })
+      ? badgePosition(bounds, badgePads, zoom, badgeRadius, sceneTransform)
       : undefined;
   const cross =
     dnp && bounds
@@ -243,6 +291,7 @@ export const ComponentShape = memo(function ComponentShape({
       >
         <Body
           board={component.board}
+          pins={component.pins}
           pxPerMm={pxPerMm}
           zoom={zoom}
           selected={selected}
@@ -263,7 +312,7 @@ export const ComponentShape = memo(function ComponentShape({
           pin,
           x: at.x,
           y: at.y,
-          halfPx: { x: Math.max(halfPx.x, 2.5 / zoom), y: Math.max(halfPx.y, 2.5 / zoom) },
+          halfPx: visiblePadHalf(halfPx, zoom),
           angleDeg,
           shape,
           zoom,

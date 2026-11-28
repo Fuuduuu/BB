@@ -170,8 +170,8 @@ test('automatic_0603_label_keeps_body_center_draggable_under_all_transforms', ()
         y: box.center.y - board.center.y,
       });
       expect(center.y + box.half.y).toBeLessThan(0);
-      // The box must use the calibrated font and halo, rather than shrinking its hit area.
-      expect(box.half).toEqual(monoLabelHalf('U1', 16, zoom));
+      // At 10 px/mm the 1.6 mm font is 16 scene units, then capped to 16 screen pixels.
+      expect(box.half).toEqual(monoLabelHalf('U1', Math.min(16, 16 / zoom), zoom));
     }
   }
 });

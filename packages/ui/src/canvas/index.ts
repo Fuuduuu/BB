@@ -14,7 +14,7 @@ export {
 } from './label-obstacles';
 export type { LabelObstacle } from './label-obstacles';
 export { SceneText, useSceneTransform } from './scene-text';
-export { sceneToScreenVector, screenToSceneVector } from './stage';
+export { sceneTextMatrix, sceneToScreenVector, screenToSceneVector } from './stage';
 export type { SceneTransform } from './stage';
 export type { CanvasPointer, CanvasTool, LayerSpec, ToolApi, ToolSpec } from './tools';
 export type { TranslatePreviewData } from './SelectTool';

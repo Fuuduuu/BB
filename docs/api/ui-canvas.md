@@ -213,6 +213,14 @@ export function pickHit(index: HitIndex, world: Vec2, zoom: number, kind: string
 export function SceneText({ x, y, sceneTransform, transform, ...props }: SceneTextProps): import("react").JSX.Element;
 ```
 
+### `sceneTextMatrix`
+
+Keep the text anchor in the scene while cancelling its rotation and reflection.
+
+```ts
+export function sceneTextMatrix(transform: SceneTransform, { x, y }: Vec2): string;
+```
+
 ### `sceneToScreenVector`
 ```ts
 export function sceneToScreenVector(transform: SceneTransform, { x, y }: Vec2): Vec2;

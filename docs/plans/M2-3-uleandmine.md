@@ -14,7 +14,7 @@ Kaart [M2-3-7](../tasks/M2-3-7.md), haru `codex/m2-3`, alus `1acfaf8`. Tööpuu 
 | 300 sümboliga skeem püsib eelarves. | Memo-parandusega tõusis kolme kehtiva Tauri jooksu mediaan 22,22-lt 58,53 fps-ni (piir 45 fps). Kõik seitse kaardil mõõdetud piiri täitusid. |
 | M2.2b auditi leiud 08–12 ja 14. | [M2-3-1](../tasks/M2-3-1.md), M2-3-3 ja M2-3-7. |
 | Arhitektuuriauditi leiud 01, 02, 06 ja 17, sealhulgas tööriistade sama jalavalik samal padjal. | M2-3-4 tabamistestid ja M2-3-7 pingenäitude tuletise test. |
-| Kasutaja tunneb oma plaadi skeemil ära. | Kasutaja suitsukatse on ootel. |
+| Kasutaja tunneb oma plaadi skeemil ära. | Kasutaja suitsukatse 2026-11-28: „Kõik toimis.“ Üks tähelepanek NC-tähise kohta (vt [suitsukatse tulemus](#suitsukatse-tulemus)). |
 
 ## Automaatsed tõendid
 
@@ -81,8 +81,9 @@ Tabelis on millisekundid. Mõõdeti iga käsu viis kordust jooksus ja koondati k
 
 ## Teadaolevad piirid
 
-- Paranduse järel täitusid kõik jõudluspiirid. Jõudluse vastuvõtt on arhitekti ülevaatuseks.
-- Kasutaja plaadi äratundmist ja kasutusmugavust hinnatakse suitsukatsel.
+- Paranduse järel täitusid kõik jõudluspiirid. Arhitekt võttis jõudluse vastu M2-3-7 ülevaatuses.
+- NC-märgisega jalg on raskesti märgatav: plaadil on see väike 1 px rist ([06 jala olekud](../06-kasutajaliides.md)) ja skeemil seda ei näidata.
+- Komponendi ümber olevad väärtused ja tekstid on kasutaja hinnangul segased.
 
 ## Kasutaja suitsukatse
 
@@ -95,3 +96,19 @@ Katse-EXE on `%TEMP%/bb-m2-3-katse/pcbk-m2-3-katse.exe` (0.8.0). Uue projekti va
 5. Paremklõpsa komponendil ja vali „Näita plaadil“, seejärel plaadil „Näita skeemil“. Komponent peab olema kummaski vaates valitud ja keskel.
 6. Lisa skeemivaates teegist takisti ja paiguta see hiljem plaadil fotole.
 7. Kas tunned oma plaadi skeemil ära? Mis oli segane või aeglane?
+
+### Suitsukatse tulemus
+
+Kasutaja vastas 2026-11-28: „Kõik toimis.“ Plaadi äratundmist ja aeglust eraldi ei kommenteeritud.
+
+Tähelepanek: kui jala lahtrisse panna linnuke (NC), on jala märgistus raskesti märgatav. Arhitekt kontrollis koodi:
+
+- Plaadil joonistab NC-jala 06 tabeli järgi väikese ristina 1 px rõngaga.
+- Skeemil joonistab `symbol-layer.tsx` iga jalajoone ühtemoodi ega arvesta `pin.nc` väärtust.
+
+Teine tähelepanek: komponendi ümber olevad väärtused ja muu info on väga segased. Kasutaja ettepanek on koondada need piiritletud jutumullilaadsesse kasti, mis on professionaalselt ja hästi kujundatud.
+
+Kumbki tähelepanek ei takista väljalaset `v0.8.0`. Mõlemad lähevad järgmise verstaposti plaani:
+
+- selgem NC-tähis mõlemas vaates, skeemil IEC rist jala otsas;
+- komponendi info kujundus jutumullina, mis ei võta tööpinnalt rohkem ruumi kui vaja.

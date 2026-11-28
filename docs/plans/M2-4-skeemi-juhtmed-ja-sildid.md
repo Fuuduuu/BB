@@ -126,12 +126,13 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
 4. **Ühendused skeemil ja kahe vaate haru** (rada B, otsused 1–3, O1, O2, leid 03).
    - Skeemi ühenduste kiht näitab joonistatud juhtmeid, õhujooni ja liitepunkte otsuse 1 järgi ning joone stiili otsuse 2 järgi.
    - Klõps juhtmel valib ühenduse. Valik on ühine plaadiga.
-   - Haru jagab teise vaate joonistuse O1 järgi mõlemas suunas. Paigutamata liitepunkt kuvatakse naabrite keskel.
+   - Plaadil tehtud haru jagab skeemijoonistuse O1 järgi. Paigutamata liitepunkt kuvatakse skeemil naabrite keskel. Kaart [M2-4-4](../tasks/M2-4-4.md).
    - Vastuvõtukatse: kahes vaates joonistatud ühendus A–B, haru plaadil ja ühe `Ctrl+Z`-ga taastatakse mõlemad joonistused.
    - Skeemi õhujoonte nähtavus on sama lüliti kui plaadil.
 5. **Juhtmed skeemil** (rada B, otsus 4, O2).
    - Tööriist `W`: klõps jalal või liitepunktil, käänud klõpsuga, lõpp jalal, liitepunktil, juhtmel (haru) või tühjal kohal (lahtine ots liitepunktiga). Käänud on täisnurksed ja 2,54 mm ruudustikul. `Esc` katkestab jäljetult.
    - Olemasolev otseühendus saab skeemijoonistuse ja uut ühendust ei teki (otsus 4).
+   - Haru skeemilt jagab plaadi joonistuse samas suhtelises kohas (O1 teine suund, tõstetud ülesandest 4 siia, sest skeemil saab haru teha alles `W`-ga). Paigutamata liitepunkt kuvatakse ka plaadil naabrite keskel.
    - Sümboli liigutamisel järgib juhtme ots jalga ja lähim käänupunkt nihkub nii, et viimane lõik jääb täisnurkseks. See on sama `items.translate` samm.
    - Käänupunkti ja lõigu liigutamine. Kontekstimenüüs on „Eemalda skeemijoonistus“ ja „Kustuta ühendus“.
    - Iga tegevus on üks `Ctrl+Z` samm.

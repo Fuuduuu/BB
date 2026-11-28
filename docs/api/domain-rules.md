@@ -33,6 +33,11 @@ export function branchConnection(doc: DrawingPositions & {
 }, input: BranchInput): BranchPlan;
 ```
 
+### `componentTopology`
+```ts
+export function componentTopology(components: readonly Component[]): readonly unknown[];
+```
+
 ### `connectBeepPins`
 ```ts
 export function connectBeepPins(doc: BoardDoc, { anchor, pin, connectionId }: {
@@ -270,7 +275,7 @@ export function scaleFromPins(doc: BoardDoc, { componentId, pinA, pinB, targetA,
 
 ### `translateItems`
 ```ts
-export function translateItems(doc: BoardDoc, items: readonly ItemRef[], delta: Vec2): void;
+export function translateItems(doc: BoardDoc, items: readonly ItemRef[], delta: Vec2, view?: 'board' | 'schematic'): void;
 ```
 
 ### `validateJunctionAttachment`

@@ -51,6 +51,15 @@ module.exports = {
       '^packages/features/[^/]+/ui/',
       `^packages/(?:engine|adapters)/|^packages/features/[^/]+/engine/|^apps/|${tauri}`,
     ),
+    {
+      name: 'feature-root-no-engine',
+      severity: 'error',
+      from: { path: '^packages/features/[^/]+/(?!engine/|ui/)', pathNot: tests },
+      to: {
+        path: '^packages/(?:engine|adapters)/|^packages/features/[^/]+/engine/',
+        dependencyTypesNot: ['type-only'],
+      },
+    },
     forbid(
       'feature-engine-no-ui',
       '^packages/features/[^/]+/engine/',
@@ -78,7 +87,8 @@ module.exports = {
       from: { path: '^packages/(?:ui/|client/|features/[^/]+/ui/)', pathNot: tests },
       to: {
         path: '^packages/domain/',
-        pathNot: '^packages/domain/src/(?:geometry/|footprints/|rules/|measure/reading[.]ts$)',
+        pathNot:
+          '^packages/domain/src/(?:geometry/|footprints/|rules/|measure/reading[.]ts$|schematic/index[.]ts$)',
         dependencyTypesNot: ['type-only'],
       },
     },

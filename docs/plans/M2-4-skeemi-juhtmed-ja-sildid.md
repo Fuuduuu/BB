@@ -1,6 +1,6 @@
 # M2.4 · Skeemi juhtmed, sildid ja mõõtmine skeemilt: teostusplaan
 
-**Olek:** mustand 2026-11-28, ootab kasutaja kinnitust (O1–O7). Kaardid kirjutatakse vahetult enne iga ülesannet ([snaipriülesanded](../tasks/README.md)). Hetkeseis on [STATUS-es](../STATUS.md).
+**Olek:** kinnitatud 2026-11-28. Kasutaja kinnitas soovitused O1–O7 („Jah, kinnitan“). Kaardid kirjutatakse vahetult enne iga ülesannet ([snaipriülesanded](../tasks/README.md)). Hetkeseis on [STATUS-es](../STATUS.md).
 
 **Eesmärk:** tehnik joonistab skeemil juhtmed jalast jalani, annab võrkudele nimed ja näeb toite- ning maandussümboleid nagu päris skeemil. Plaadil tehtud ühendus on skeemil olemas ja vastupidi, sest see on sama ühendus. Jalu saab mõõta ja piiksutada otse skeemilt. Kasutaja `v0.8.0` tähelepanekute põhjal koondub komponendi info ühte kujundatud mulli ja NC-jalg on selgelt näha.
 

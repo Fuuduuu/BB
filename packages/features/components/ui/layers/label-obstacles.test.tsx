@@ -171,18 +171,18 @@ test('automatic_0603_label_keeps_body_center_draggable_under_all_transforms', ()
       });
       expect(center.y + box.half.y).toBeLessThan(0);
       // The box must use the calibrated font and halo, rather than shrinking its hit area.
-      expect(box.half).toEqual(monoLabelHalf('U1 ?', 16, zoom));
+      expect(box.half).toEqual(monoLabelHalf('U1', 16, zoom));
     }
   }
 });
 
-test('reference_only_obstacle_includes_unidentified_marker', () => {
+test('reference_only_obstacle_uses_reference_text', () => {
   const engine = fixture(true);
   expect(engine.execute('components.update', { id: 'cmp_u1', value: '' }).ok).toBe(true);
   const layer = COMPONENTS_LAYERS.find(({ id }) => id === 'components.labels')!;
   const obstacle = layer.obstacles!(engine.snapshot(), 0.5, 'mirror_rot90')[0]!;
   expect(obstacle.center).toEqual({ x: 491, y: 238 });
-  expect(obstacle.half.x).toBeCloseTo(27.04);
+  expect(obstacle.half.x).toBeCloseTo(monoLabelHalf('U1', 16, 0.5).x);
   expect(obstacle.half.y).toBe(14);
 });
 

@@ -98,6 +98,32 @@ export function netRoleColor(
   return role ? { color: roleSwatchColor(role), conflict: false } : { conflict: false };
 }
 
+function relativeLuminance(color: string): number {
+  const channel = (offset: number) => {
+    const srgb = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+export function netPadStyle(
+  snapshot: Pick<Snapshot, 'doc' | 'derived'>,
+  memberKey: string,
+): { fill: string; ink: string; conflict: boolean } | undefined {
+  const net = netInfo(snapshot, memberKey);
+  if (!net) return;
+  const { roleConflict: conflict, roleId } = net;
+  const role = !conflict && roleId ? rolesById(snapshot.doc.roles).get(roleId) : undefined;
+  if (!role) return { fill: 'var(--pad)', ink: 'var(--pad-ink)', conflict };
+  const fill = roleSwatchColor(role);
+  if (role.id === 'rol_gnd') return { fill, ink: 'var(--panel)', conflict };
+  return {
+    fill,
+    ink: relativeLuminance(role.color) >= 0.35 ? 'var(--pad-ink)' : '#ffffff',
+    conflict,
+  };
+}
+
 function csvField(value: string): string {
   return /[;"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 }

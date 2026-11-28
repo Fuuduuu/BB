@@ -11,9 +11,15 @@ type PinGeometry = {
   zoom: number;
 };
 type PadOutlineProps = Omit<PinGeometry, 'zoom'> & {
+  fill?: string;
+  fillOpacity?: number;
   stroke: string;
+  strokeOpacity?: number;
   strokeWidth: number;
+  rounded?: boolean;
 };
+
+export type PadStyle = { fill: string; ink: string; conflict: boolean };
 
 export function PadOutline({
   x,
@@ -21,10 +27,21 @@ export function PadOutline({
   halfPx,
   angleDeg,
   shape,
+  fill = 'none',
+  fillOpacity,
   stroke,
+  strokeOpacity,
   strokeWidth,
+  rounded = false,
 }: PadOutlineProps) {
-  const style = { fill: 'none', stroke, strokeWidth, vectorEffect: 'non-scaling-stroke' };
+  const style = {
+    fill,
+    fillOpacity,
+    stroke,
+    strokeOpacity,
+    strokeWidth,
+    vectorEffect: 'non-scaling-stroke',
+  };
   const transform = `rotate(${angleDeg} ${x} ${y})`;
   if (shape === 'circle') {
     return halfPx.x === halfPx.y ? (
@@ -33,13 +50,15 @@ export function PadOutline({
       <ellipse cx={x} cy={y} rx={halfPx.x} ry={halfPx.y} transform={transform} {...style} />
     );
   }
+  const shortHalf = Math.min(halfPx.x, halfPx.y);
+  const radius = shape === 'oval' ? shortHalf : rounded ? 0.4 * shortHalf : undefined;
   return (
     <rect
       x={x - halfPx.x}
       y={y - halfPx.y}
       width={2 * halfPx.x}
       height={2 * halfPx.y}
-      rx={shape === 'oval' ? Math.min(halfPx.x, halfPx.y) : undefined}
+      rx={radius}
       transform={transform}
       {...style}
     />
@@ -49,6 +68,8 @@ export function PadOutline({
 type PinMarkerProps = PinGeometry & {
   pin: Readonly<Pin>;
   selected: boolean;
+  padStyle?: PadStyle;
+  bottom?: boolean;
 };
 
 export const PinMarker = memo(function PinMarker({
@@ -60,33 +81,42 @@ export const PinMarker = memo(function PinMarker({
   shape,
   zoom,
   selected,
+  padStyle,
+  bottom,
 }: PinMarkerProps) {
-  const outline = { x, y, halfPx, angleDeg, shape };
-  const strokeWidth = pin.nc ? 1 : 1.5;
+  const outline = { x, y, halfPx, angleDeg, shape, rounded: true };
+  const style = pin.nc ? undefined : padStyle;
+  const expand = (screenPx: number) => ({
+    x: halfPx.x + screenPx / zoom,
+    y: halfPx.y + screenPx / zoom,
+  });
   return (
-    <g data-pin={pin.id}>
-      <PadOutline {...outline} stroke="var(--halo)" strokeWidth={strokeWidth + 3} />
-      <PadOutline {...outline} stroke="var(--ink-3)" strokeWidth={strokeWidth} />
+    <g data-pin={pin.id} opacity={bottom ? 0.7 : undefined}>
+      <PadOutline {...outline} stroke="var(--halo)" strokeWidth={4} />
+      <PadOutline
+        {...outline}
+        fill={style?.fill ?? 'var(--pad)'}
+        fillOpacity={pin.nc ? 0.2 : style ? undefined : 0.38}
+        stroke="var(--pad-edge)"
+        strokeOpacity={pin.nc ? 0.4 : style ? undefined : 0.6}
+        strokeWidth={1}
+      />
+      {style?.conflict && (
+        <PadOutline {...outline} halfPx={expand(2)} stroke="var(--danger)" strokeWidth={2} />
+      )}
       {selected && (
-        <PadOutline
-          {...outline}
-          halfPx={{ x: halfPx.x + 2 / zoom, y: halfPx.y + 2 / zoom }}
-          stroke="var(--sel)"
-          strokeWidth={2}
-        />
+        <PadOutline {...outline} halfPx={expand(3.5)} stroke="var(--sel)" strokeWidth={2} />
       )}
     </g>
   );
 });
 
-function NcCross({ x, y, halfPx, angleDeg, zoom }: PinGeometry) {
-  const halfLength = 3 / zoom;
-  const centerX = x + halfPx.x;
-  const centerY = y - halfPx.y;
-  const left = centerX - halfLength;
-  const right = centerX + halfLength;
-  const top = centerY - halfLength;
-  const bottom = centerY + halfLength;
+function NcCross({ x, y, halfPx, angleDeg, zoom, pinId }: PinGeometry & { pinId: string }) {
+  const halfLength = Math.max(0.7 * Math.min(halfPx.x, halfPx.y), 3 / zoom);
+  const left = x - halfLength;
+  const right = x + halfLength;
+  const top = y - halfLength;
+  const bottom = y + halfLength;
   const geometry = {
     d: `M${left},${top} L${right},${bottom} M${right},${top} L${left},${bottom}`,
     transform: `rotate(${angleDeg} ${x} ${y})`,
@@ -95,8 +125,8 @@ function NcCross({ x, y, halfPx, angleDeg, zoom }: PinGeometry) {
   };
   return (
     <>
-      <path {...geometry} stroke="var(--halo)" strokeWidth={3.5} />
-      <path {...geometry} stroke="var(--ink-3)" strokeWidth={1.5} />
+      <path {...geometry} stroke="var(--halo)" strokeWidth={4} />
+      <path {...geometry} data-nc-cross={pinId} stroke="var(--ink-2)" strokeWidth={2} />
     </>
   );
 }
@@ -109,41 +139,61 @@ export const PinLabels = memo(function PinLabels({
   angleDeg,
   shape,
   zoom,
-}: PinGeometry & { pin: Readonly<Pin> }) {
+  padStyle,
+  bottom,
+}: PinGeometry & { pin: Readonly<Pin>; padStyle?: PadStyle; bottom?: boolean }) {
   const shortHalf = Math.min(halfPx.x, halfPx.y);
   const nameOffset =
     (shape === 'circle' ? Math.max(halfPx.x, halfPx.y) : Math.hypot(halfPx.x, halfPx.y)) + 2 / zoom;
   const screenHalf = shortHalf * zoom;
-  const showNumber = screenHalf >= 7;
+  const showNumber = !pin.nc && screenHalf >= 7;
   if (!showNumber && !pin.nc) return null;
   const textProps = {
     x,
     y,
-    fontSize: Math.max(shortHalf, 8 / zoom),
     fontFamily: 'var(--f-mono)',
     dominantBaseline: 'central' as const,
-    fill: 'var(--ink)',
-    stroke: 'var(--halo)',
-    strokeWidth: 2,
-    paintOrder: 'stroke',
-    vectorEffect: 'non-scaling-stroke',
     style: { fontVariantNumeric: 'tabular-nums' },
   };
-  return (
+  const labels = (
     <>
       {showNumber && (
-        <SceneText {...textProps} textAnchor="middle">
+        <SceneText
+          {...textProps}
+          fontSize={Math.max(1.1 * shortHalf, 8 / zoom)}
+          fontWeight={500}
+          fill={padStyle?.ink ?? 'var(--pad-ink)'}
+          textAnchor="middle"
+        >
           {pin.id}
         </SceneText>
       )}
       {screenHalf >= 14 && pin.name && (
-        <SceneText {...textProps} dx={nameOffset}>
+        <SceneText
+          {...textProps}
+          dx={nameOffset}
+          fontSize={Math.max(shortHalf, 8 / zoom)}
+          fill="var(--ink)"
+          stroke="var(--halo)"
+          strokeWidth={2}
+          paintOrder="stroke"
+          vectorEffect="non-scaling-stroke"
+        >
           {pin.name}
         </SceneText>
       )}
       {pin.nc && (
-        <NcCross x={x} y={y} halfPx={halfPx} angleDeg={angleDeg} shape={shape} zoom={zoom} />
+        <NcCross
+          x={x}
+          y={y}
+          halfPx={halfPx}
+          angleDeg={angleDeg}
+          shape={shape}
+          zoom={zoom}
+          pinId={pin.id}
+        />
       )}
     </>
   );
+  return bottom ? <g opacity={0.7}>{labels}</g> : labels;
 });

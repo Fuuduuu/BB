@@ -55,21 +55,22 @@ Jalg peab olema eristatav igas suumis ja igal taustal.
 
 | Omadus | Reegel |
 |---|---|
-| Kuju ja minimaalne suurus | padjandi pööratud ristkülik või ring; ristküliku kumbki külg ja ringi läbimõõt on ekraanil vähemalt 5 px |
+| Kuju ja minimaalne suurus | Ristkülikpadja nurgaraadius on 20% lühemast küljest. Ovaali ja ringi kuju tuleb korpusest. Ristküliku kumbki külg ja ringi läbimõõt on ekraanil vähemalt 5 px. |
 | Jalg 1 | korpuse geomeetria määratud kohal punkt värviga `--body` ja haloga; raadius vähemalt 0,25 mm plaadil ja 2 px ekraanil. Padjandi kuju tuleb generaatorist |
-| Number | nähtav, kui lühema külje pool on ≥ 7 px; nimi lisaks, kui lühema külje pool on ≥ 14 px; font vähemalt 8 px ekraanil |
-| Halo | iga jala ümber 1,5 px kontrastne kontuur (`--halo`), et see paistaks fotol välja |
+| Number | padja keskel monokirjas 500, halota. Nähtav, kui lühema külje pool on ekraanil vähemalt 7 px. Kirja suurus on 1,1 × lühema külje pool, ekraanil vähemalt 8 px. Jala nimi jääb padja kõrvale ja on nähtav 14 px lävest alates, haloga. |
+| Halo | üks 4 px `--halo`-kontuur padja kujuga, enne täidet. |
 | Tabamusala | ristkülikul sama pööratud kuju, iga külg vähemalt 5 px ekraanil; ringil jääb raadius `max(tegelik, 6 px ekraanil)`. Sama prioriteedi korral võidab kursorile lähim kese |
 
 | Olek | Täide | Rõngas | Lisaks |
 |---|---|---|---|
-| Ühendamata | puudub (ainult kontuur `--ink-3`) | 1,5 px | |
-| Ühendatud | võrgu rolli värv (rollita `--pad`) | 1 px tumedam toon | |
+| Ühendamata | `--pad`, 38% | `--pad-edge`, 1 px ja 60% | Number `--pad-ink`. |
+| Ühendatud | rollita `--pad`, GND `--role-gnd`, muul rollil rolli värv | `--pad-edge`, 1 px | Rollita number `--pad-ink`, GND-l `--panel`. Muul rollil `--pad-ink`, kui värvi WCAG suhteline heledus on vähemalt 0,35, ja valge, kui see on alla 0,35. |
+| Rollikonflikt | `--pad` | `--pad-edge`, 1 px ja lisaks `--danger` 2 px raam 2 px padjast väljas | Number `--pad-ink`. |
 | Mõõdetud OK | rolli värv | 2,5 px `--ok` | väärtuse silt (`4,98 V`) |
 | Kahtlane | rolli värv | 3 px `--danger`, pulseerib 1× uue tulemuse järel | väärtuse silt punasena |
-| NC (ühendamata kinnitatud) | puudub | 1 px | väike rist |
+| NC (ühendamata kinnitatud) | `--pad`, 20% | `--pad-edge`, 1 px ja 40% | Number puudub. Padja keskpunktis on 2 px `--ink-2` rist 4 px `--halo`-ga. Haar ulatub keskmest 0,7 × lühema külje pool, ekraanil vähemalt 3 px. Skeemil on jala otsas ±0,635 mm IEC rist jala joone stiiliga. |
 | Aegunud mõõtmine | | | silt kriipsutatud ja hall |
-| Valitud | | +2 px `--sel` | kogu võrk esile tõstetud, teised 25 % läbipaistvusega |
+| Valitud | | `--sel`, 2 px raam 3,5 px padjast väljas | kogu võrk esile tõstetud, teised 25 % läbipaistvusega |
 | Piiksu ankur | | 3 px sinine | silt „Must sond“ |
 
 Näidu silt väldib komponendi tähise ja teiste näitude tekstikaste ka pööratud ning peegeldatud plaadil. Kastid arvestavad kasutatava fondi tegelikke mõõte ja halo. Tähis jääb tehniku valitud kohta; automaatne tähis hoiab padjanditest ekraani üles-suunas eemale. Näit proovib esmalt nelja lähedast kohta ning seejärel kaugemaid kohti. Kaugema näidu juurest viib jala rõngani peen viitejoon. Lohistamise ajal liigub näit senise nihkega kaasa; paigutus ei muuda dokumenti ega tähise salvestatud nihet.
@@ -92,10 +93,11 @@ Näidu silt väldib komponendi tähise ja teiste näitude tekstikaste ka pööra
 
 ## Komponendid
 
-- Kere on kontuurjoon (1,4 px, `--body`) ja kerge täide, et foto paistaks läbi. Halo 3,6 px tagab loetavuse.
-- Alumise poole komponent: katkendjoonega kere.
-- Tuvastamata: tähise juures väike „?“.
-- DNP: kere 40 % läbipaistvusega, tähis läbikriipsutatud.
+- Kere täide on `--panel` (62%), kontuur `--body` (1,4 px) ja üks 4 px `--halo`-kontuur.
+- Tähis ja väärtus on kere sees, kui salvestatud nihe puudub ja teksti kasti kõik nurgad jäävad koos 2 px äärega kere kontuuri sisse ning sama varuga kast ei kattu ühegi oma padja ümbriskastiga. Tähis on monokirjas 600 ja värviga `--ink`. Väärtuse kiri on 0,85 × tähise suurus ja värv `--ink-2`. Kere sees on tekst halota. Kui tekst ei mahu, paikneb silt kere kohal haloga. Kere sees olev tähis ei ole eraldi lohistatav, nii saab komponendist haarata kere keskelt. Kere väljas olevat tähist saab lohistada ja salvestatud nihe kehtib edasi. Takistuse kast arvestab tegelikult joonistatud tekstiga ka siis, kui tähis on kere sees.
+- Alumise poole komponendi kere kontuur on katkendjoon ja padjandite läbipaistmatus on 70%.
+- Tuvastamata komponendi ekraanil ülemises paremas nurgas on 8 px raadiusega `--warn` ring ja selles monokirjas 600 „?“ värviga `--panel`.
+- DNP korral on kere läbipaistmatus 40%, tähis on läbi kriipsutatud ja kere ümbriskasti diagonaalidel on 1,2 px `--ink-2` rist.
 - Valitud: kontuur `--sel`, 8 käepidet (8 px ruudud), pöördekäepide üleval (ring, 16 px kaugusel).
 
 ## Mõõda-plokk

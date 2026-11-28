@@ -70,23 +70,24 @@ test('role_color_reaches_traces_and_pins_in_both_themes', () => {
       ]);
       const airLine = svg.querySelector('[data-layer="connections.airLines"] line');
       expect(airLine?.getAttribute('stroke')).toBe('#d9342b');
-      const rings = svg.querySelector('[data-layer="nets.pinRoles"]');
-      expect(rings?.querySelector('[data-pin-role="cmp_u1:1"]')?.getAttribute('stroke')).toBe(
-        '#d9342b',
-      );
-      expect(rings?.querySelector('[data-pin-role="cmp_u1:3"]')?.getAttribute('stroke')).toBe(
-        'var(--role-gnd)',
-      );
-      expect(rings?.querySelector('[data-pin-role="cmp_u1:4"]')).toBeNull();
+      const pads = svg.querySelector('[data-layer="components.pins"] [data-component="cmp_u1"]');
+      expect(pads?.querySelector('[data-pin="1"] [fill="#d9342b"]')).toBeTruthy();
+      expect(pads?.querySelector('[data-pin="3"] [fill="var(--role-gnd)"]')).toBeTruthy();
+      expect(pads?.querySelector('[data-pin="4"] [fill="var(--pad)"]')).toBeTruthy();
       expect(getComputedStyle(root).getPropertyValue('--role-gnd').trim()).toBe(ground);
     }
     clickPin('3');
     const selection = svg.querySelector(
       '[data-layer="components.pins"] [data-pin="3"] circle[stroke="var(--sel)"]',
     );
-    const role = svg.querySelector('[data-pin-role="cmp_u1:3"]');
+    const role = svg.querySelector(
+      '[data-layer="components.pins"] [data-pin="3"] circle[fill="var(--role-gnd)"]',
+    );
     expect(selection).not.toBeNull();
-    expect(Number(role?.getAttribute('r'))).toBeGreaterThan(Number(selection?.getAttribute('r')));
+    expect(role).not.toBeNull();
+    expect(selection?.getAttribute('cx')).toBe(role?.getAttribute('cx'));
+    expect(selection?.getAttribute('cy')).toBe(role?.getAttribute('cy'));
+    expect(Number(selection?.getAttribute('r'))).toBeGreaterThan(Number(role?.getAttribute('r')));
   } finally {
     style.remove();
     if (previousTheme === undefined) delete root.dataset.theme;

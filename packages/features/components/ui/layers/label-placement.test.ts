@@ -1,8 +1,20 @@
 import { expect, test } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { newBoardDoc } from '@pcbk/domain';
 import type { BoardPlacement, Component, Vec2 } from '@pcbk/domain';
-import { sceneToScreenVector, screenToSceneVector } from '@pcbk/ui';
+import { footprintPinIds } from '@pcbk/domain/footprints';
+import { boardPads } from '@pcbk/domain/geometry';
+import { createHitIndex, monoLabelHalf, sceneToScreenVector, screenToSceneVector } from '@pcbk/ui';
 import type { SceneTransform } from '@pcbk/ui';
+import { setup } from '../../../__tests__/helpers';
+import { ComponentShape } from './ComponentShape';
+import {
+  componentBodyHits,
+  componentLabelHits,
+  componentLabelObstacles,
+  componentPinHits,
+} from './hits';
 import { componentLabelPlacements } from './label-placement';
 
 function component(id: string, center: Vec2, board: Partial<BoardPlacement> = {}): Component {
@@ -115,4 +127,148 @@ test('label placements are shared by the document geometry consumers', () => {
   expect(componentLabelPlacements(doc, 1, 'rot90')).not.toBe(result);
   expect(componentLabelPlacements(structuredClone(doc), 1, 'none')).not.toBe(result);
   expect(componentLabelPlacements(doc, 1, 'none')).toBe(result);
+});
+
+test('component_label_sits_inside_body_when_it_fits', () => {
+  const center = { x: 160, y: 120 };
+  const qfpData = component('cmp_qfp', center, { footprint: 'qfp', params: { pins: 44 } });
+  const qfp = {
+    ...qfpData,
+    board: qfpData.board!,
+    ref: 'U1',
+    value: 'MCU',
+    identified: false,
+    dnp: true,
+  };
+  const resistor = component(
+    'R1',
+    { x: 280, y: 120 },
+    {
+      footprint: 'chip',
+      params: { size: '0603' },
+    },
+  );
+  resistor.id = 'cmp_0603';
+  resistor.value = '10 kΩ';
+
+  const snapshot = setup(document(qfp, resistor)).engine.snapshot();
+  const labels = componentLabelPlacements(snapshot.doc, 1, 'none');
+  const label = labels.get(qfp.id)!;
+  expect.soft(label.box.center).toEqual(center);
+
+  const labelHits = componentLabelHits(snapshot, 1, 'none');
+  const hits = createHitIndex([
+    ...componentBodyHits(snapshot),
+    ...componentPinHits(snapshot),
+    ...labelHits,
+  ]);
+  expect.soft(labelHits.some(({ id }) => id === qfp.id)).toBe(false);
+  expect.soft(hits.query(center, 1)).toMatchObject({ kind: 'component', id: qfp.id });
+  expect.soft(hits.query(labels.get(resistor.id)!.at, 1)).toMatchObject({
+    kind: 'component-label',
+    id: resistor.id,
+  });
+  expect.soft(componentLabelObstacles(snapshot, 1, 'none')).toContainEqual(label.box);
+  // Without a halo the reference half-height is 11, the 85% value's is 9.5
+  // and its baseline is 19.2 below the reference. The midpoint is 8.85.
+  const refHalf = monoLabelHalf(qfp.ref, 16, 1, 0);
+  const valueHalf = monoLabelHalf(qfp.value, 0.85 * 16, 1, 0);
+  expect.soft(label.box.center.y - label.at.y).toBeCloseTo((19.2 + valueHalf.y - refHalf.y) / 2);
+  expect.soft(label.box.half.x).toBeLessThanOrEqual(48);
+  expect.soft(label.box.half.y).toBeLessThanOrEqual(48);
+  expect.soft(label.at.y).toBeLessThan(center.y);
+  expect.soft(label.valueAt.y).toBeGreaterThan(center.y);
+  expect.soft(labels.get(resistor.id)?.at.y).toBeLessThan(resistor.board!.center.y);
+  const manual = { ...qfp, board: { ...qfp.board, labelOffset: { x: 7, y: -12 } } };
+  expect.soft(componentLabelPlacements(document(manual), 1, 'none').get(manual.id)?.at).toEqual({
+    x: 167,
+    y: 108,
+  });
+
+  const props = {
+    component: qfp,
+    pxPerMm: 10,
+    zoom: 1,
+    selected: false,
+    selectedPinId: null,
+    dx: 0,
+    dy: 0,
+    labelDx: 0,
+    labelDy: 0,
+    label,
+  };
+  const svg = renderToStaticMarkup(
+    createElement(
+      'svg',
+      null,
+      createElement(ComponentShape, { ...props, kind: 'bodies' }),
+      createElement(ComponentShape, { ...props, kind: 'labels' }),
+    ),
+  );
+
+  const ref = svg.match(/<text\b[^>]*>[^<]*(?:<tspan[^>]*>)?U1/)?.[0] ?? '';
+  const value = svg.match(/<text\b[^>]*>MCU<\/text>/)?.[0] ?? '';
+  expect.soft(ref).toContain('font-weight="600"');
+  expect.soft(ref).not.toContain('stroke="var(--halo)"');
+  expect.soft(ref).toContain('fill="var(--ink)"');
+  expect.soft(value).toContain('font-size="13.6"');
+  expect.soft(value).toContain('fill="var(--ink-2)"');
+  expect.soft(svg).toContain('text-decoration="line-through">U1</tspan></text>');
+  expect.soft(svg).toMatch(/<circle\b[^>]+r="8"[^>]+fill="var\(--warn\)"/);
+  expect.soft(svg).toMatch(/<text\b[^>]+fill="var\(--panel\)"[^>]*>\?<\/text>/);
+  expect.soft(svg).toContain('d="M110,70 L210,170 M210,70 L110,170"');
+  expect.soft(svg).toMatch(/<path\b[^>]+stroke="var\(--ink-2\)"[^>]+stroke-width="1.2"/);
+
+  const header = component(
+    'J29',
+    { x: 500, y: 500 },
+    {
+      footprint: 'header1',
+      params: { pins: 15 },
+      rotationDeg: 35,
+      side: 'bottom',
+    },
+  );
+  header.value = 'LONG CONNECTOR VALUE';
+  header.pins = footprintPinIds('header1', { pins: 15 })!.map((id) => ({
+    id,
+    uid: `pin_j29_${id}`,
+    nc: false,
+  }));
+  const zoom = 4;
+  const transform = 'mirror_rot90';
+  const headerLabel = componentLabelPlacements(document(header), zoom, transform).get(header.id)!;
+  expect.soft(headerLabel.inside).toBe(false);
+  const labelCenter = sceneToScreenVector(transform, headerLabel.box.center);
+  const { half } = headerLabel.box;
+  const overlapsLabel = (at: Vec2, otherHalf: Vec2) =>
+    Math.abs(at.x - labelCenter.x) < half.x + otherHalf.x &&
+    Math.abs(at.y - labelCenter.y) < half.y + otherHalf.y;
+  const pads = boardPads(
+    header.board!,
+    header.pins.map(({ id }) => id),
+    10,
+  );
+  expect(pads).toHaveLength(15);
+  for (const { at, pinId, halfPx, angleDeg, shape } of pads) {
+    const padCenter = sceneToScreenVector(transform, at);
+    const angle = (angleDeg * Math.PI) / 180;
+    const width = Math.max(halfPx.x, 2.5 / zoom);
+    const height = Math.max(halfPx.y, 2.5 / zoom);
+    const axisX = sceneToScreenVector(transform, { x: Math.cos(angle), y: Math.sin(angle) });
+    const axisY = sceneToScreenVector(transform, { x: -Math.sin(angle), y: Math.cos(angle) });
+    const padHalf =
+      shape === 'circle'
+        ? { x: width, y: width }
+        : {
+            x: Math.abs(axisX.x) * width + Math.abs(axisY.x) * height,
+            y: Math.abs(axisX.y) * width + Math.abs(axisY.y) * height,
+          };
+    expect.soft(overlapsLabel(padCenter, padHalf), `J29 pad ${pinId}`).toBe(false);
+    const shortHalf = Math.min(width, height);
+    if (shortHalf * zoom >= 7) {
+      const numberHalf = monoLabelHalf(pinId, Math.max(1.1 * shortHalf, 8 / zoom), zoom, 0);
+      expect.soft(overlapsLabel(padCenter, numberHalf), `J29 number ${pinId}`).toBe(false);
+    }
+  }
 });

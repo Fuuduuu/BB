@@ -3,10 +3,14 @@ import type { Snapshot } from '@pcbk/contracts';
 import type { BoardPlacement } from '@pcbk/domain';
 import { footprintGeometry } from '@pcbk/domain/footprints';
 import { boardPads, bodyMarks, bodyOutline, padToBoard } from '@pcbk/domain/geometry';
-import { SceneText } from '@pcbk/ui';
+import { SceneText, screenToSceneVector, useSceneTransform } from '@pcbk/ui';
 import { markPath } from '../mark-path';
-import { isComponentLabelVisible, type ComponentLabelBox } from './label-placement';
-import { PinLabels, PinMarker } from './PinMarker';
+import {
+  bodyScreenBounds,
+  isComponentLabelVisible,
+  type ComponentLabelBox,
+} from './label-placement';
+import { PinLabels, PinMarker, type PadStyle } from './PinMarker';
 
 export type ComponentLayerKind = 'bodies' | 'pins' | 'labels';
 type PlacedComponent = Snapshot['doc']['components'][number] & { readonly board: BoardPlacement };
@@ -23,6 +27,7 @@ type ComponentShapeProps = {
   labelDx: number;
   labelDy: number;
   label?: ComponentLabelBox;
+  padStyles?: ReadonlyMap<string, PadStyle>;
 };
 
 function translation(dx: number, dy: number): string | undefined {
@@ -34,12 +39,17 @@ function Body({
   pxPerMm,
   zoom,
   selected,
+  identified,
+  dnp,
 }: {
   board: BoardPlacement;
   pxPerMm: number;
   zoom: number;
   selected: boolean;
+  identified: boolean;
+  dnp: boolean;
 }) {
+  const sceneTransform = useSceneTransform();
   const outline = bodyOutline(board, pxPerMm);
   if (outline.length === 0) return null;
   const pin1 = footprintGeometry(board.footprint, board.params)?.body.pin1;
@@ -56,9 +66,33 @@ function Body({
     filled: mark.filled,
     d: markPath(mark),
   }));
+  const bounds = !identified || dnp ? bodyScreenBounds(outline, sceneTransform) : undefined;
+  const badgeRadius = 8 / zoom;
+  const badge =
+    !identified && bounds
+      ? screenToSceneVector(sceneTransform, {
+          x: bounds.right - Math.min(badgeRadius, (bounds.right - bounds.left) / 2),
+          y: bounds.top + Math.min(badgeRadius, (bounds.bottom - bounds.top) / 2),
+        })
+      : undefined;
+  const cross =
+    dnp && bounds
+      ? [
+          { x: bounds.left, y: bounds.top },
+          { x: bounds.right, y: bounds.bottom },
+          { x: bounds.right, y: bounds.top },
+          { x: bounds.left, y: bounds.bottom },
+        ].map((point) => screenToSceneVector(sceneTransform, point))
+      : undefined;
   return (
     <>
-      <polygon {...geometry} fill="var(--body-fill)" stroke="var(--halo)" strokeWidth={3.6} />
+      <polygon
+        {...geometry}
+        fill="var(--panel)"
+        fillOpacity={0.62}
+        stroke="var(--halo)"
+        strokeWidth={4}
+      />
       {marks
         .filter(({ kind }) => kind === 'plus' || kind === 'band')
         .map(({ key, kind, d }) => (
@@ -101,6 +135,32 @@ function Body({
           vectorEffect="non-scaling-stroke"
         />
       )}
+      {cross && (
+        <path
+          d={cross.map(({ x, y }, index) => `${index % 2 === 0 ? 'M' : 'L'}${x},${y}`).join(' ')}
+          fill="none"
+          stroke="var(--ink-2)"
+          strokeWidth={1.2}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
+      {badge && (
+        <>
+          <circle cx={badge.x} cy={badge.y} r={badgeRadius} fill="var(--warn)" />
+          <SceneText
+            x={badge.x}
+            y={badge.y}
+            fontFamily="var(--f-mono)"
+            fontSize={11 / zoom}
+            fontWeight={600}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fill="var(--panel)"
+          >
+            ?
+          </SceneText>
+        </>
+      )}
     </>
   );
 }
@@ -118,7 +178,7 @@ function Labels({
   dx: number;
   dy: number;
 }) {
-  const { at, textSize, valueAt } = label;
+  const { at, textSize, valueAt, valueSize, inside } = label;
   if (!isComponentLabelVisible(textSize, zoom)) return null;
   const textProps = {
     x: at.x,
@@ -127,24 +187,31 @@ function Labels({
     textAnchor: 'middle' as const,
     dominantBaseline: 'central' as const,
     fill: 'var(--ink)',
-    stroke: 'var(--halo)',
-    strokeWidth: 2,
-    paintOrder: 'stroke',
-    vectorEffect: 'non-scaling-stroke',
+    ...(!inside && {
+      stroke: 'var(--halo)',
+      strokeWidth: 2,
+      paintOrder: 'stroke',
+      vectorEffect: 'non-scaling-stroke',
+    }),
     style: { fontVariantNumeric: 'tabular-nums' },
   };
   return (
     <g transform={translation(dx, dy)}>
-      <SceneText {...textProps} y={at.y}>
+      <SceneText {...textProps} y={at.y} fontWeight={inside ? 600 : undefined}>
         {component.dnp ? (
           <tspan textDecoration="line-through">{component.ref}</tspan>
         ) : (
           component.ref
         )}
-        {!component.identified && <tspan fontSize={textSize * 0.75}> ?</tspan>}
       </SceneText>
       {component.value && (
-        <SceneText {...textProps} x={valueAt.x} y={valueAt.y}>
+        <SceneText
+          {...textProps}
+          x={valueAt.x}
+          y={valueAt.y}
+          fontSize={valueSize}
+          fill={inside ? 'var(--ink-2)' : 'var(--ink)'}
+        >
           {component.value}
         </SceneText>
       )}
@@ -164,6 +231,7 @@ export const ComponentShape = memo(function ComponentShape({
   labelDx,
   labelDy,
   label,
+  padStyles,
 }: ComponentShapeProps) {
   const transform = translation(dx, dy);
   if (kind === 'bodies') {
@@ -173,7 +241,14 @@ export const ComponentShape = memo(function ComponentShape({
         transform={transform}
         opacity={component.dnp ? 0.4 : undefined}
       >
-        <Body board={component.board} pxPerMm={pxPerMm} zoom={zoom} selected={selected} />
+        <Body
+          board={component.board}
+          pxPerMm={pxPerMm}
+          zoom={zoom}
+          selected={selected}
+          identified={component.identified}
+          dnp={component.dnp}
+        />
       </g>
     );
   }
@@ -192,6 +267,8 @@ export const ComponentShape = memo(function ComponentShape({
           angleDeg,
           shape,
           zoom,
+          padStyle: padStyles?.get(pinId),
+          bottom: component.board.side === 'bottom',
         };
         const key = `${pin.uid}:${index}`;
         return kind === 'pins' ? (

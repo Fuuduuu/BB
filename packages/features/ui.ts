@@ -2,7 +2,7 @@ import type { AppHost, IdGen } from '@pcbk/contracts';
 import { createComponentsUi } from './components/ui';
 import { connectionPoints, createConnectionsUi } from './connections/ui';
 import { createMeasurementsUi } from './measurements/ui';
-import { netInfo, netRoleColor } from './nets/contract';
+import { netInfo, netPadStyle, netRoleColor } from './nets/contract';
 import { createNetsUi } from './nets/ui';
 import { createProjectUi } from './project/ui';
 import { createPhotoUi } from './photo/ui';
@@ -15,7 +15,7 @@ export const uiFeatures = (
 ) => [
   createProjectUi({ onHome }),
   createPhotoUi(),
-  createComponentsUi(ids),
+  createComponentsUi(ids, { padStyle: netPadStyle }),
   createConnectionsUi(ids, { roleColor: netRoleColor, netInfo }),
   createNetsUi(ids, connectionPoints, saveTextFile),
   createMeasurementsUi(ids),

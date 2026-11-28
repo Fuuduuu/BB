@@ -149,3 +149,38 @@ test('schematic_marks_unidentified_and_dnp', () => {
   }
   expect.soft(labelHalfWidth(snapshot)).toBeGreaterThan(labelHalfWidth(identified));
 });
+
+test('schematic_nc_pin_shows_iec_cross', () => {
+  const doc = newBoardDoc('Sünteetiline NC-jalg');
+  const r1 = part('cmp_nc', 'R1', 'resistor', [undefined, undefined], placement);
+  r1.pins[0]!.nc = true;
+  doc.components.push(r1);
+
+  const { engine } = setup(doc);
+  const snapshot = engine.snapshot();
+  const layer = new UiRegistry(uiFeatures(idGenerator(), () => {}))
+    .schematicLayers()
+    .find(({ id }) => id === 'schematic.symbols')!;
+  const { container } = render(<svg>{layer.render({ snapshot, zoom: 6, preview: null })}</svg>);
+  const ncPin = schematicSymbol(r1)!.pins.find(({ pinId }) => pinId === '1')!;
+  const { x, y } = symbolToSchematic(placement, ncPin.end);
+  const drawnPin = container.querySelector('line[data-pin="1"]')!;
+  const cross = container.querySelector('path[data-nc-cross="1"]');
+
+  expect(drawnPin).not.toBeNull();
+  expect(cross, 'NC pin must be marked at its schematic endpoint').not.toBeNull();
+  expect(container.querySelectorAll('[data-nc-cross]')).toHaveLength(1);
+  const coordinates = cross!
+    .getAttribute('d')!
+    .match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)!
+    .map(Number);
+  const half = 0.635;
+  const expected = [x - half, y - half, x + half, y + half, x + half, y - half, x - half, y + half];
+  expect(coordinates).toHaveLength(expected.length);
+  for (const [index, coordinate] of expected.entries()) {
+    expect(coordinates[index]).toBeCloseTo(coordinate, 8);
+  }
+  for (const attribute of ['stroke', 'stroke-width', 'vector-effect']) {
+    expect(cross!.getAttribute(attribute)).toBe(drawnPin.getAttribute(attribute));
+  }
+});

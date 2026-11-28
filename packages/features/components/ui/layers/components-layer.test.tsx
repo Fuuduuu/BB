@@ -185,38 +185,37 @@ test('component_rerenders_only_on_own_change', () => {
   expect(new Set(renderPads.mock.calls.map(([board]) => board.center.x))).toEqual(new Set([100]));
 });
 
-test('nc_cross_visible_beside_pin_number', () => {
+test('nc_cross_replaces_pin_number', () => {
   const engine = circularPadsBoard();
   expect(engine.execute('components.setNc', { id: 'cmp_a', pinId: '2', nc: true }).ok).toBe(true);
   const { group, update } = mount(engine);
   const pins = group('pins');
   const nc = pins?.querySelector('[data-pin="2"]');
   const ordinary = pins?.querySelector('[data-pin="GND"]');
-  const number = screen.getByText('2');
   const halo = group('labels')?.querySelector('path[stroke="var(--halo)"]');
-  const cross = group('labels')?.querySelector('path[stroke="var(--ink-3)"]');
+  const cross = group('labels')?.querySelector('path[stroke="var(--ink-2)"]');
   expect(cross).toBeTruthy();
-  expect(number.compareDocumentPosition(halo!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByText('2')).toBeNull();
   expect(halo!.compareDocumentPosition(cross!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(number.getAttribute('x')).toBe('120');
-  expect(number.getAttribute('y')).toBe('80');
-  expect(cross?.getAttribute('d')).toBe('M127,67 L133,73 M133,67 L127,73');
+  // Center (120, 80), shorter half 10, so the arms are ±max(0.7 × 10, 3) = ±7.
+  expect(cross?.getAttribute('d')).toBe('M113,73 L127,87 M127,73 L113,87');
   expect(halo?.getAttribute('d')).toBe(cross?.getAttribute('d'));
-  expect(halo?.getAttribute('stroke-width')).toBe('3.5');
-  expect(cross?.getAttribute('stroke-width')).toBe('1.5');
+  expect(halo?.getAttribute('stroke-width')).toBe('4');
+  expect(cross?.getAttribute('stroke-width')).toBe('2');
   expect(halo?.getAttribute('vector-effect')).toBe('non-scaling-stroke');
   expect(cross?.getAttribute('vector-effect')).toBe('non-scaling-stroke');
   expect(group('labels')?.querySelectorAll('path')).toHaveLength(2);
   expect(pins?.querySelector('path')).toBeNull();
-  expect(nc?.querySelector('[stroke="var(--ink-3)"]')?.getAttribute('stroke-width')).toBe('1');
-  expect(ordinary?.querySelector('[stroke="var(--ink-3)"]')?.getAttribute('stroke-width')).toBe(
-    '1.5',
+  expect(nc?.querySelector('[stroke="var(--pad-edge)"]')?.getAttribute('stroke-width')).toBe('1');
+  expect(ordinary?.querySelector('[stroke="var(--pad-edge)"]')?.getAttribute('stroke-width')).toBe(
+    '1',
   );
 
   update(0.25);
   expect(screen.queryByText('2')).toBeNull();
-  expect(group('labels')?.querySelector('path[stroke="var(--ink-3)"]')?.getAttribute('d')).toBe(
-    'M118,58 L142,82 M142,58 L118,82',
+  // At 25% zoom, the 3 px minimum becomes 12 scene pixels for each arm.
+  expect(group('labels')?.querySelector('path[stroke="var(--ink-2)"]')?.getAttribute('d')).toBe(
+    'M108,68 L132,92 M132,68 L108,92',
   );
 });
 
@@ -231,7 +230,12 @@ test('dnp_and_unidentified_component_markers', () => {
   const ref = screen.getByText('R1');
   expect(ref.getAttribute('text-decoration')).toBe('line-through');
   const marker = screen.getByText('?');
-  expect(marker.closest('text')).toBe(ref.closest('text'));
+  expect(group('bodies')?.contains(marker)).toBe(true);
+  expect(marker.getAttribute('fill')).toBe('var(--panel)');
+  expect(group('bodies')?.querySelector('circle[fill="var(--warn)"]')?.getAttribute('r')).toBe('8');
+  expect(
+    group('bodies')?.querySelector('path[stroke="var(--ink-2)"]')?.getAttribute('stroke-width'),
+  ).toBe('1.2');
   expect(Number(marker.getAttribute('font-size'))).toBeLessThan(16);
   expect(screen.getByText('10 kΩ').getAttribute('text-decoration')).toBeNull();
 });

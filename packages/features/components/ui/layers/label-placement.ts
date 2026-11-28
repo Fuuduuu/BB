@@ -4,11 +4,16 @@ import { footprintGeometry } from '@pcbk/domain/footprints';
 import { boardPads, bodyOutline } from '@pcbk/domain/geometry';
 import { monoLabelHalf, sceneToScreenVector, screenToSceneVector } from '@pcbk/ui';
 import type { LabelObstacle, SceneTransform } from '@pcbk/ui';
+import { fittedLabel } from './label-inside';
 import { ObstacleGrid, type ScreenBox } from './obstacle-grid';
 
 export const LABEL_DRAG_OWNER = 'components.label';
 
-type LabelComponent = Pick<Component, 'id' | 'ref' | 'value' | 'identified'> & {
+type LabelContent = Pick<Component, 'ref' | 'value'> & {
+  pins?: readonly Pick<Component['pins'][number], 'id'>[];
+};
+type LabelComponent = LabelContent & {
+  id: string;
   board: BoardPlacement;
 };
 
@@ -16,6 +21,8 @@ export interface ComponentLabelBox {
   at: Vec2;
   offset: Vec2;
   textSize: number;
+  valueSize: number;
+  inside: boolean;
   valueAt: Vec2;
   valueY: number;
   box: LabelObstacle;
@@ -26,6 +33,15 @@ function expand(bounds: ScreenBox, other: ScreenBox) {
   bounds.right = Math.max(bounds.right, other.right);
   bounds.top = Math.min(bounds.top, other.top);
   bounds.bottom = Math.max(bounds.bottom, other.bottom);
+}
+
+export function bodyScreenBounds(outline: readonly Vec2[], transform: SceneTransform): ScreenBox {
+  const bounds = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+  for (const corner of outline) {
+    const { x, y } = sceneToScreenVector(transform, corner);
+    expand(bounds, { left: x, right: x, top: y, bottom: y });
+  }
+  return bounds;
 }
 
 type PadShape = ReturnType<typeof boardPads>[number]['shape'];
@@ -60,16 +76,11 @@ function componentGeometry(
   const up = screenToSceneVector(transform, { x: 0, y: -1 });
   const project = ({ x, y }: Vec2) => (x - board.center.x) * up.x + (y - board.center.y) * up.y;
   const outline = bodyOutline(board, pxPerMm);
-  let topDistance = 0;
+  const body = outline.length > 0 ? bodyScreenBounds(outline, transform) : undefined;
+  let topDistance = body ? Math.max(0, center.y - body.top) : 0;
   const obstacles: ScreenBox[] = [];
 
-  if (outline.length > 0) {
-    const body = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
-    for (const corner of outline) {
-      topDistance = Math.max(topDistance, project(corner));
-      const { x, y } = sceneToScreenVector(transform, corner);
-      expand(body, { left: x, right: x, top: y, bottom: y });
-    }
+  if (body) {
     expand(bounds, body);
     obstacles.push(body);
   }
@@ -109,7 +120,7 @@ function componentGeometry(
     obstacles.push(box);
   }
 
-  return { bounds, center, obstacles, topDistance, up };
+  return { outline, body, bounds, center, obstacles, topDistance, up };
 }
 
 function defaultLabelOffset(
@@ -128,16 +139,28 @@ function defaultLabelOffset(
   return { x: up.x * distance, y: up.y * distance };
 }
 
+const valueScale = 0.85;
+const valueAdvance = 1.2;
+
 function labelLayout(
   board: BoardPlacement,
   offset: Vec2,
   textSize: number,
   transform: SceneTransform,
+  inside: boolean,
 ) {
   const at = { x: board.center.x + offset.x, y: board.center.y + offset.y };
-  const valueOffset = screenToSceneVector(transform, { x: 0, y: 1.2 * textSize });
+  const valueOffset = screenToSceneVector(transform, { x: 0, y: valueAdvance * textSize });
   const valueAt = { x: at.x + valueOffset.x, y: at.y + valueOffset.y };
-  return { at, offset, textSize, valueAt, valueY: valueAt.y };
+  return {
+    at,
+    offset,
+    textSize,
+    valueSize: inside ? valueScale * textSize : textSize,
+    inside,
+    valueAt,
+    valueY: valueAt.y,
+  };
 }
 
 export function componentLabelLayout(
@@ -146,24 +169,34 @@ export function componentLabelLayout(
   hasValue = false,
   transform: SceneTransform = 'none',
   zoom = 1,
+  content?: LabelContent,
 ) {
-  const offset =
-    board.labelOffset ??
-    defaultLabelOffset(componentGeometry(board, pxPerMm, transform, zoom), pxPerMm, hasValue, zoom);
-  return labelLayout(board, offset, 1.6 * pxPerMm, transform);
+  const textSize = 1.6 * pxPerMm;
+  if (board.labelOffset) return labelLayout(board, board.labelOffset, textSize, transform, false);
+  const pins = content?.pins && new Set(content.pins.map(({ id }) => id));
+  const geometry = componentGeometry(board, pxPerMm, transform, zoom, pins);
+  const inside =
+    content && geometry.body
+      ? fittedLabel(geometry, labelExtents(content, textSize, zoom, true), zoom, transform)
+      : undefined;
+  const offset = inside?.offset ?? defaultLabelOffset(geometry, pxPerMm, hasValue, zoom);
+  return labelLayout(board, offset, textSize, transform, Boolean(inside));
 }
 
 function labelExtents(
-  { ref, value, identified }: Pick<LabelComponent, 'ref' | 'value' | 'identified'>,
+  { ref, value }: LabelContent,
   textSize: number,
   zoom: number,
+  inside: boolean,
 ) {
-  const refHalf = monoLabelHalf(`${ref}${identified ? '' : ' ?'}`, textSize, zoom);
-  const valueHalf = value ? monoLabelHalf(value, textSize, zoom) : null;
+  const halo = inside ? 0 : 2;
+  const valueSize = inside ? textSize * valueScale : textSize;
+  const refHalf = monoLabelHalf(ref, textSize, zoom, halo);
+  const valueHalf = value ? monoLabelHalf(value, valueSize, zoom, halo) : null;
   return {
     halfWidth: Math.max(refHalf.x, valueHalf?.x ?? 0),
     top: -refHalf.y,
-    bottom: Math.max(refHalf.y, valueHalf ? 1.2 * textSize + valueHalf.y : 0),
+    bottom: Math.max(refHalf.y, valueHalf ? valueAdvance * textSize + valueHalf.y : 0),
   };
 }
 
@@ -198,8 +231,14 @@ export function componentLabelBox(
     Boolean(component.value),
     transform,
     zoom,
+    component,
   );
-  return labelBox(component.id, layout, labelExtents(component, layout.textSize, zoom), transform);
+  return labelBox(
+    component.id,
+    layout,
+    labelExtents(component, layout.textSize, zoom, layout.inside),
+    transform,
+  );
 }
 
 export function isComponentLabelVisible(textSize: number, zoom: number): boolean {
@@ -288,9 +327,14 @@ export function componentLabelPlacements(
   for (const { component, board, entry } of placed) {
     const { geometry } = entry;
     const { id, value } = component;
-    const extents = labelExtents(component, textSize, zoom);
+    const inside =
+      board.labelOffset || !geometry.body
+        ? undefined
+        : fittedLabel(geometry, labelExtents(component, textSize, zoom, true), zoom, transform);
+    const extents = inside?.extents ?? labelExtents(component, textSize, zoom, false);
     const offset =
       board.labelOffset ??
+      inside?.offset ??
       chooseOffset(
         defaultLabelOffset(geometry, pxPerMm, Boolean(value), zoom),
         geometry,
@@ -299,10 +343,15 @@ export function componentLabelPlacements(
         zoom,
         transform,
       );
-    if (entry.label?.offset.x !== offset.x || entry.label.offset.y !== offset.y) {
+    if (
+      !entry.label ||
+      entry.label.offset.x !== offset.x ||
+      entry.label.offset.y !== offset.y ||
+      entry.label.inside !== Boolean(inside)
+    ) {
       entry.label = labelBox(
         id,
-        labelLayout(board, offset, textSize, transform),
+        labelLayout(board, offset, textSize, transform, Boolean(inside)),
         extents,
         transform,
       );

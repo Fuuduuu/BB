@@ -25,8 +25,9 @@ import {
   rotateCounterclockwise,
 } from './PlacementSection';
 import { componentEt, placementEt } from './i18n/et';
-import { COMPONENTS_LAYERS } from './layers';
+import { COMPONENTS_LAYERS, createComponentsLayers } from './layers';
 import { ALIGN_LAYER, AlignHint } from './layers/AlignLayer';
+import type { ComponentPadStyle } from './layers/ComponentsLayer';
 import { HOVER_LAYER } from './layers/HoverLayer';
 import { usePlaceStore } from './place-store';
 import { isPlacedOnSchematic } from './placement';
@@ -113,12 +114,18 @@ const contextMenu: ContextMenuItemSpec[] = [
   },
 ];
 
-export function createComponentsUi(ids: IdGen): UiModule {
+export type { ComponentPadStyle } from './layers/ComponentsLayer';
+
+export function createComponentsUi(
+  ids: IdGen,
+  { padStyle }: { padStyle?: ComponentPadStyle } = {},
+): UiModule {
   const duplicate = createDuplicateAction(ids);
+  const layers = padStyle ? createComponentsLayers(padStyle) : COMPONENTS_LAYERS;
   return {
     id: 'components',
     title: componentEt.title,
-    canvasLayers: [...COMPONENTS_LAYERS, HOVER_LAYER, ALIGN_LAYER],
+    canvasLayers: [...layers, HOVER_LAYER, ALIGN_LAYER],
     tools: [createPlaceToolSpec(ids), alignToolSpec(), ownPinToolSpec(ids)],
     schematicTools: [createPlaceSchematicToolSpec(ids)],
     keys: [

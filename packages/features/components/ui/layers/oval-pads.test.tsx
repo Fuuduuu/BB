@@ -24,13 +24,13 @@ test('oval_pad_is_drawn_as_rounded_rect', () => {
       />
     </svg>,
   );
-  const pad = container.querySelector('[stroke="var(--ink-3)"]')!;
+  const pad = container.querySelector('[stroke="var(--pad-edge)"]')!;
   expect(pad.tagName).toBe('rect');
   expect(pad.getAttribute('width')).toBe('10.5');
   expect(pad.getAttribute('height')).toBe('15');
   expect(pad.getAttribute('rx')).toBe('5.25');
   expect(pad.getAttribute('transform')).toBe('rotate(90 100 80)');
-  expect(container.querySelector('[stroke="var(--sel)"]')?.getAttribute('rx')).toBe('7.25');
+  expect(container.querySelector('[stroke="var(--sel)"]')?.getAttribute('rx')).toBe('8.75');
   expect(container.querySelector('circle')).toBeNull();
 });
 

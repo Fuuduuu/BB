@@ -5,7 +5,6 @@ import { netsEt } from './i18n/et';
 import type { ConnectionPoints } from './net-details';
 import { NetsNotices } from './NetsNotices';
 import { NetsTab } from './NetsTab';
-import { pinRolesLayer } from './pin-roles-layer';
 
 export function createNetsUi(
   ids: IdGen,
@@ -25,6 +24,5 @@ export function createNetsUi(
         render: () => createElement(NetsTab, { ids, connectionPoints, saveTextFile }),
       },
     ],
-    canvasLayers: [pinRolesLayer],
   };
 }

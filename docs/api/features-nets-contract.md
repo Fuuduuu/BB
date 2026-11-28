@@ -55,6 +55,15 @@ export function netInfo({ derived: { nets } }: Pick<Snapshot, 'derived'>, member
 export function netlistCsv({ doc, derived }: Pick<Snapshot, 'doc' | 'derived'>): string;
 ```
 
+### `netPadStyle`
+```ts
+export function netPadStyle(snapshot: Pick<Snapshot, 'doc' | 'derived'>, memberKey: string): {
+    fill: string;
+    ink: string;
+    conflict: boolean;
+} | undefined;
+```
+
 ### `netRoleColor`
 ```ts
 export function netRoleColor(snapshot: Pick<Snapshot, 'doc' | 'derived'>, memberKey: string): {

@@ -1,6 +1,8 @@
+import type { Snapshot } from '@pcbk/contracts';
 import type { BoardPlacement } from '@pcbk/domain';
 import { footprintGeometry } from '@pcbk/domain/footprints';
 import { boardPads, bodyOutline, padToBoard } from '@pcbk/domain/geometry';
+import { pinKey } from '@pcbk/domain/rules';
 import { useSceneTransform, useSessionStore } from '@pcbk/ui';
 import type { LayerSpec, TranslatePreviewData } from '@pcbk/ui';
 import { PLACE_TOOL_ID } from '../place-store';
@@ -9,10 +11,52 @@ import { ComponentShape } from './ComponentShape';
 import type { ComponentLayerKind } from './ComponentShape';
 import { componentLabelPlacements, LABEL_DRAG_OWNER } from './label-placement';
 import { PadOutline } from './PinMarker';
+import type { PadStyle } from './PinMarker';
 import { previewBoardScale, readScaleDrag, SCALE_DRAG_OWNER } from '../../contract';
 
-type ComponentsLayerProps = Parameters<LayerSpec['render']>[0] & { kind: ComponentLayerKind };
+export type ComponentPadStyle = (
+  snapshot: Pick<Snapshot, 'doc' | 'derived'>,
+  memberKey: string,
+) => PadStyle | undefined;
+
+type ComponentPadStyles = ReadonlyMap<string, ReadonlyMap<string, PadStyle>>;
+type ComponentsLayerProps = Parameters<LayerSpec['render']>[0] & {
+  kind: ComponentLayerKind;
+  padStyles?: ComponentPadStyles;
+};
 type LabelPreview = { id: string; dx: number; dy: number };
+
+export function createPadStyleLookup(padStyle: ComponentPadStyle) {
+  type Nets = NonNullable<Snapshot['derived']['nets']>;
+  const cache = new WeakMap<Snapshot['doc'], WeakMap<Nets, ComponentPadStyles>>();
+  return (snapshot: Snapshot): ComponentPadStyles | undefined => {
+    const {
+      doc,
+      derived: { nets },
+    } = snapshot;
+    if (!nets?.list.length) return;
+    let byNets = cache.get(doc);
+    if (!byNets) {
+      byNets = new WeakMap();
+      cache.set(doc, byNets);
+    }
+    const cached = byNets.get(nets);
+    if (cached) return cached;
+
+    const styles = new Map<string, ReadonlyMap<string, PadStyle>>();
+    for (const { id, pins, board } of doc.components) {
+      if (!board) continue;
+      const byPin = new Map<string, PadStyle>();
+      for (const { id: pinId } of pins) {
+        const style = padStyle(snapshot, pinKey({ c: id, p: pinId }));
+        if (style) byPin.set(pinId, style);
+      }
+      if (byPin.size) styles.set(id, byPin);
+    }
+    byNets.set(nets, styles);
+    return styles;
+  };
+}
 
 function PlacementGhost({
   data,
@@ -77,7 +121,13 @@ function PlacementGhost({
   );
 }
 
-export function ComponentsLayer({ kind, snapshot, zoom, preview }: ComponentsLayerProps) {
+export function ComponentsLayer({
+  kind,
+  snapshot,
+  zoom,
+  preview,
+  padStyles,
+}: ComponentsLayerProps) {
   const selection = useSessionStore((state) => state.selection);
   const sceneTransform = useSceneTransform();
   const selected = new Set<string>();
@@ -135,6 +185,7 @@ export function ComponentsLayer({ kind, snapshot, zoom, preview }: ComponentsLay
             labelDx={labelMovement?.dx ?? 0}
             labelDy={labelMovement?.dy ?? 0}
             label={labels?.get(component.id)}
+            padStyles={padStyles?.get(component.id)}
           />
         );
       })}

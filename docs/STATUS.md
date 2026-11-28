@@ -31,7 +31,8 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
   - Skeemi sümboli memo-parandus tõstis lohistuse 22,22 fps-lt 58,53 fps-ni ja kõik seitse jõudluspiiri täitusid.
   - Raja B täisring läbis (1782 Vitesti, 51 E2E, 108 Rusti ja Tauri debug-kooste).
   - Kasutaja suitsukatse 2026-11-28: „Kõik toimis.“ Tähelepanekud: NC-jalg on raskesti märgatav (plaadil 1 px rist, skeemil tähist pole) ning komponendi ümber olevad väärtused ja tekstid on segased (ettepanek: kujundatud jutumull). Mõlemad lähevad järgmise verstaposti plaani ([M2.3 üleandmine](plans/M2-3-uleandmine.md#suitsukatse-tulemus)).
-  - Järgmine: liitmine `main`-i ja silt `v0.8.0`, kumbki eraldi loaga.
+  - Liidetud `main`-i `4ed9e25` (2026-11-28, kasutaja luba). `main`-is läbisid `pnpm check` 1782/1782, vorming, API ja E2E 51/51; Rusti kood on sama mis harus (108/110).
+  - Järgmine: annoteeritud silt `v0.8.0` eraldi loaga.
 - Leid 13 (algfaili taastamine) läheb järgmisele salvestuse kaardile. Kasutaja suitsukatse vastus „korras“ (2026-11-25) on M2.2b üleandmises; 50 jala aega ei raporteeritud.
 - Lahtine: salvestuse leiud 04–06 ning lühinimega tee normaliseerimine (`absolute()`, M2-1-12 CI järelparandus) järgmisele salvestuse kaardile, hiljemalt M4.3.
 - Astra [arhitektuuriaudit](review/2026-11-27-arhitektuuri-audit-cbd4d42.md) tipul `cbd4d42` (kasutaja tellis selle 2026-11-27 verstaposti keskel erandina) andis 22 leidu: 1 P1, 15 P2 ja 6 P3. Ümberehitust ei tule. P1: must sond ja Rada võivad salvestada kõrvaljala. Kasutaja kinnitas plaani uue ülesande 4 (leiud 01, 02 ja 17), mis tuleb enne paigutust; endised ülesanded 4–6 on nüüd 5–7.

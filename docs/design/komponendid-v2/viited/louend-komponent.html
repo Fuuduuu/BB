@@ -1,0 +1,271 @@
+<!DOCTYPE html><html data-theme="light"><head><meta charset="utf-8"><title>BoardComponent v2</title><style>:root{--bg:#e8ede9;--panel:#f6f8f6;--well:#e0e6e2;--line:#d0d9d3;--line-2:#b9c6bd;--control-border:#7d8a82;--ink:#16201c;--ink-2:#4a5852;--ink-3:#77847d;--accent:#b35c22;--accent-hi:#c66a2c;--accent-ink:#ffffff;--accent-soft:#f1dfcf;--mask:#1e5a40;--canvas:#d3dbd5;--grid:rgba(30,60,45,0.14);--top:#d9432b;--bottom:#2f6fd6;--wire:#c38410;--role-gnd:#1f2523;--pad:#d0a630;--pad-edge:#6a510b;--pad-ink:#241a03;--drill:#1e221f;--body:#14201b;--halo:rgba(255,255,255,0.85);--body-fill:rgba(255,255,255,0.12);--dim:#a8329f;--sel:#0a97a3;--sel-fill:rgba(10,151,163,0.12);--ok:#2c8150;--warn:#a86f00;--danger:#bf3a2b;--area:#e07b16;--shadow:0 1px 2px rgba(16, 28, 22, 0.08), 0 10px 30px rgba(16, 28, 22, 0.14);--font-ui:'Archivo','Segoe UI',sans-serif;--font-mono:'Martian Mono',monospace;--f-ui:'Archivo','Segoe UI',sans-serif;--f-mono:"Martian Mono",monospace;--radius-md:7px}
+[data-theme=dark]{--bg:#0e1412;--panel:#141c19;--well:#1b2521;--line:#25312c;--line-2:#34433c;--control-border:#63786d;--ink:#e3eae6;--ink-2:#a2b0a9;--ink-3:#6b7972;--accent:#e38a4c;--accent-hi:#f19b5e;--accent-ink:#1d0f05;--accent-soft:#3a2617;--mask:#2f8a62;--canvas:#0a0f0d;--grid:rgba(160,200,180,0.07);--top:#ff6449;--bottom:#5f97ff;--wire:#f2b632;--role-gnd:#9aa5a0;--pad:#e2bb4b;--pad-edge:#3a2c05;--pad-ink:#1f1602;--drill:#050706;--body:#eef3ef;--halo:rgba(0,0,0,0.72);--body-fill:rgba(0,0,0,0.16);--dim:#e273e2;--sel:#2fe0cf;--sel-fill:rgba(47,224,207,0.12);--ok:#4cbf7f;--warn:#e3a72f;--danger:#ff6b5b;--area:#e07b16;--shadow:0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);}</style><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet"><style>/* PCB Kaardistaja — packages/ui/src/kit/kit.css (Fuuduuu/BB @ 4ed9e25). Rida 2 on sünkrooni lisatud: koodi fondimuutujad seotakse disainisüsteemi tokenitega. */
+:root{--f-ui:var(--font-ui);--f-mono:var(--font-mono)}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.4 var(--f-ui);
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.bb-mono {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+.bb-button {
+  min-height: 32px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bb-button:hover:not(:disabled) {
+  border-color: var(--ink-2);
+  background: var(--well);
+}
+.bb-button--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.bb-button--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 90%, var(--ink));
+  border-color: var(--accent);
+}
+.bb-button--danger {
+  color: var(--danger);
+}
+.bb-button--danger:hover:not(:disabled) {
+  border-color: var(--danger);
+}
+.bb-button--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-2);
+}
+.bb-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bb-button svg {
+  flex-shrink: 0;
+}
+.bb-field {
+  display: grid;
+  gap: 6px;
+}
+.bb-field__label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.bb-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  padding: 6px 10px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.bb-input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.bb-input:focus-visible {
+  border-color: var(--accent);
+}
+.bb-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.bb-field__hint,
+.bb-field__error {
+  margin: 0;
+  font-size: 12px;
+}
+.bb-field__hint {
+  color: var(--ink-2);
+}
+.bb-field__error {
+  color: var(--danger);
+}
+.bb-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+.bb-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.bb-panel__header h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bb-panel__body {
+  padding: 16px;
+  overflow: auto;
+  min-height: 0;
+}
+.bb-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.bb-dialog::backdrop {
+  background: rgba(5, 12, 8, 0.45);
+}
+.bb-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 12px;
+}
+.bb-dialog__header h2 {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.bb-dialog__header > .bb-button {
+  flex: none;
+  padding: 5px;
+  min-width: 32px;
+}
+.bb-dialog__body {
+  padding: 8px 20px 20px;
+}
+.bb-toast-viewport {
+  position: fixed;
+  z-index: 50;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+}
+.bb-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.bb-toast > span {
+  overflow-wrap: anywhere;
+}
+.bb-toast--success {
+  border-left: 3px solid var(--ok);
+}
+.bb-toast--error {
+  border-left: 3px solid var(--danger);
+}
+.bb-toast .bb-button {
+  padding: 3px;
+  min-height: 28px;
+  min-width: 28px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style><style>
+body{height:auto;margin:0;background:var(--canvas);color:var(--ink);font:14px/1.4 var(--f-ui)}
+.wrap{padding:14px 14px 18px}
+svg{display:block;width:100%;height:auto}
+.board{fill:var(--mask);fill-opacity:.55}
+.grid{stroke:var(--grid);stroke-width:1}
+.k{fill:none;stroke:var(--halo);stroke-width:4;stroke-linejoin:round}
+.body{fill:var(--panel);fill-opacity:.62;stroke:var(--body);stroke-width:1.4;stroke-linejoin:round}
+.sel{fill:none;stroke:var(--sel);stroke-width:2}
+.pad{fill:var(--pad);stroke:var(--pad-edge);stroke-width:1}
+.gnd{fill:var(--role-gnd);stroke:var(--halo);stroke-width:1}
+.free{fill:var(--pad);fill-opacity:.38;stroke:var(--pad-edge);stroke-width:1;stroke-opacity:.6}
+.in-ok{fill:none;stroke:var(--ok);stroke-width:2.5}
+.in-bad{fill:none;stroke:var(--danger);stroke-width:2.5}
+.num{font-family:var(--f-mono);font-weight:500;fill:var(--pad-ink);text-anchor:middle;dominant-baseline:central}
+.num.lt{fill:var(--panel)}
+.ref{font-family:var(--f-mono);font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.val{font-family:var(--f-mono);fill:var(--ink-2);text-anchor:middle;dominant-baseline:central}
+.tag rect{fill:var(--panel);stroke-width:1.5}
+.tag text{font-family:var(--f-mono);font-size:11px;fill:var(--ink);dominant-baseline:central;font-variant-numeric:tabular-nums}
+.tag path{fill:none;stroke-width:1.2}
+.t-ok rect,.t-ok path{stroke:var(--ok)}.t-bad rect,.t-bad path{stroke:var(--danger)}.t-bad text{fill:var(--danger);font-weight:500}
+.hd{fill:var(--panel);stroke:var(--sel);stroke-width:1.5}
+.q circle{fill:var(--warn);stroke:var(--halo);stroke-width:2}.q text{font:600 11px var(--f-ui);fill:var(--panel);text-anchor:middle;dominant-baseline:central}
+.x{stroke:var(--ink-3);stroke-width:1.5;stroke-linecap:round}
+.dnp{stroke:var(--ink-2);stroke-width:1.2}
+.cap{display:grid;grid-template-columns:repeat(6,1fr);padding:10px 0 0;text-align:center}
+.cap b{display:block;font-size:12px;font-weight:600}
+.cap span{display:block;font-size:11px;color:var(--ink-2);padding:0 6px}
+</style></head><body><div class="wrap">
+<svg viewBox="0 0 960 226" role="img" aria-label="Kuus komponenti plaadil eri olekutes, ettepanek v2"><rect class="board" x="0" y="0" width="960" height="226" rx="4"></rect><g id="g"><path class="grid" d="M24 0V250"></path><path class="grid" d="M48 0V250"></path><path class="grid" d="M72 0V250"></path><path class="grid" d="M96 0V250"></path><path class="grid" d="M120 0V250"></path><path class="grid" d="M144 0V250"></path><path class="grid" d="M168 0V250"></path><path class="grid" d="M192 0V250"></path><path class="grid" d="M216 0V250"></path><path class="grid" d="M240 0V250"></path><path class="grid" d="M264 0V250"></path><path class="grid" d="M288 0V250"></path><path class="grid" d="M312 0V250"></path><path class="grid" d="M336 0V250"></path><path class="grid" d="M360 0V250"></path><path class="grid" d="M384 0V250"></path><path class="grid" d="M408 0V250"></path><path class="grid" d="M432 0V250"></path><path class="grid" d="M456 0V250"></path><path class="grid" d="M480 0V250"></path><path class="grid" d="M504 0V250"></path><path class="grid" d="M528 0V250"></path><path class="grid" d="M552 0V250"></path><path class="grid" d="M576 0V250"></path><path class="grid" d="M600 0V250"></path><path class="grid" d="M624 0V250"></path><path class="grid" d="M648 0V250"></path><path class="grid" d="M672 0V250"></path><path class="grid" d="M696 0V250"></path><path class="grid" d="M720 0V250"></path><path class="grid" d="M744 0V250"></path><path class="grid" d="M768 0V250"></path><path class="grid" d="M792 0V250"></path><path class="grid" d="M816 0V250"></path><path class="grid" d="M840 0V250"></path><path class="grid" d="M864 0V250"></path><path class="grid" d="M888 0V250"></path><path class="grid" d="M912 0V250"></path><path class="grid" d="M936 0V250"></path><path class="grid" d="M0 24H960"></path><path class="grid" d="M0 48H960"></path><path class="grid" d="M0 72H960"></path><path class="grid" d="M0 96H960"></path><path class="grid" d="M0 120H960"></path><path class="grid" d="M0 144H960"></path><path class="grid" d="M0 168H960"></path><path class="grid" d="M0 192H960"></path><path class="grid" d="M0 216H960"></path><path class="grid" d="M0 240H960"></path></g><g id="c"><rect class="k" x="37" y="90.5" width="30" height="43" rx="6"></rect><rect class="gnd" x="37" y="90.5" width="30" height="43" rx="6"></rect><text class="num lt" x="52" y="112" font-size="12.100000000000001">1</text><rect class="k" x="93" y="90.5" width="30" height="43" rx="6"></rect><rect class="pad" x="93" y="90.5" width="30" height="43" rx="6"></rect><rect class="in-ok" x="94.25" y="91.75" width="27.5" height="40.5" rx="4.199999999999999"></rect><text class="num " x="108" y="112" font-size="12.100000000000001">2</text><rect class="k" x="63" y="93.5" width="34" height="37" rx="2"></rect><rect class="body" x="63" y="93.5" width="34" height="37" rx="2"></rect><text class="ref" x="80" y="105" font-size="12">R1</text><text class="val" x="80" y="120" font-size="10.5">10k</text><g class="tag t-ok"><path d="M114 134L84 164"></path><rect class="k" x="84" y="155" width="71.2" height="18" rx="9"></rect><rect x="84" y="155" width="71.2" height="18" rx="9"></rect><text x="92" y="164.5">✓ 4,98 V</text></g><rect class="k" x="207.5" y="144" width="10" height="20" rx="2"></rect><rect class="pad" x="207.5" y="144" width="10" height="20" rx="2"></rect><text class="num " x="212.5" y="154" font-size="5.5">1</text><rect class="k" x="224.5" y="144" width="10" height="20" rx="2"></rect><rect class="free" x="224.5" y="144" width="10" height="20" rx="2"></rect><text class="num " x="229.5" y="154" font-size="5.5">2</text><rect class="k" x="241.5" y="144" width="10" height="20" rx="2"></rect><rect class="free" x="241.5" y="144" width="10" height="20" rx="2"></rect><path class="x" d="M242.5 150l8 8m0-8l-8 8"></path><rect class="k" x="258.5" y="144" width="10" height="20" rx="2"></rect><rect class="pad" x="258.5" y="144" width="10" height="20" rx="2"></rect><rect class="in-bad" x="259.75" y="145.25" width="7.5" height="17.5" rx="1.4"></rect><text class="num " x="263.5" y="154" font-size="5.5">4</text><rect class="k" x="258.5" y="68" width="10" height="20" rx="2"></rect><rect class="pad" x="258.5" y="68" width="10" height="20" rx="2"></rect><rect class="sel" x="255" y="64.5" width="17" height="27" rx="4"></rect><text class="num " x="263.5" y="78" font-size="5.5">5</text><rect class="k" x="241.5" y="68" width="10" height="20" rx="2"></rect><rect class="pad" x="241.5" y="68" width="10" height="20" rx="2"></rect><rect class="in-ok" x="242.75" y="69.25" width="7.5" height="17.5" rx="1.4"></rect><text class="num " x="246.5" y="78" font-size="5.5">6</text><rect class="k" x="224.5" y="68" width="10" height="20" rx="2"></rect><rect class="free" x="224.5" y="68" width="10" height="20" rx="2"></rect><text class="num " x="229.5" y="78" font-size="5.5">7</text><rect class="k" x="207.5" y="68" width="10" height="20" rx="2"></rect><rect class="gnd" x="207.5" y="68" width="10" height="20" rx="2"></rect><text class="num lt" x="212.5" y="78" font-size="5.5">8</text><rect class="k" x="203" y="90" width="70" height="52" rx="2"></rect><rect class="body" x="203" y="90" width="70" height="52" rx="2"></rect><circle cx="211" cy="134" r="3" fill="var(--body)"></circle><text class="ref" x="238" y="109" font-size="13">U1</text><text class="val" x="238" y="124" font-size="10.5">SOIC-8</text><g class="tag t-bad"><path d="M246 165L256 190"></path><rect class="k" x="256" y="181" width="71.2" height="18" rx="9"></rect><rect x="256" y="181" width="71.2" height="18" rx="9"></rect><text x="264" y="190.5">! 0,12 V</text></g><g class="tag t-ok"><path d="M230 67L244 44"></path><rect class="k" x="244.00000000000003" y="35" width="71.2" height="18" rx="9"></rect><rect x="244" y="35" width="71.2" height="18" rx="9"></rect><text x="252" y="44.5">✓ 5,01 V</text></g><circle class="k" cx="404" cy="112" r="36"></circle><circle class="body" cx="404" cy="112" r="36"></circle><path d="M427 84A36 36 0 0 1 427 140" fill="var(--body)" fill-opacity=".18" stroke="none"></path><rect class="k" x="381.5" y="111.5" width="17" height="17" rx="3.4000000000000004"></rect><rect class="pad" x="381.5" y="111.5" width="17" height="17" rx="3.4000000000000004"></rect><text class="num " x="390" y="120" font-size="9.350000000000001">1</text><circle class="k" cx="418" cy="120" r="8.5"></circle><circle class="free" cx="418" cy="120" r="8.5"></circle><text class="num" x="418" y="120" font-size="9">2</text><path d="M386 103h8m-4-4v8" stroke="var(--body)" stroke-width="1.6"></path><text class="ref" x="406" y="98" font-size="12">C1</text><g class="q"><circle cx="432" cy="84" r="8"></circle><text x="432" y="84.5">?</text></g><rect class="k" x="519" y="97" width="22" height="38" rx="4.4"></rect><rect class="pad" x="519" y="97" width="22" height="38" rx="4.4"></rect><text class="num " x="530" y="116" font-size="12.100000000000001">1</text><rect class="k" x="587" y="97" width="22" height="38" rx="4.4"></rect><rect class="free" x="587" y="97" width="22" height="38" rx="4.4"></rect><text class="num " x="598" y="116" font-size="12.100000000000001">2</text><rect class="k" x="541" y="98.5" width="46" height="35" rx="2"></rect><rect class="body" x="541" y="98.5" width="46" height="35" rx="2"></rect><text class="ref" x="564" y="109" font-size="12">R2</text><text class="val" x="564" y="124" font-size="10.5">220R</text><rect class="sel" x="515" y="93" width="98" height="46" rx="3"></rect><rect class="hd" x="511.5" y="89.5" width="7" height="7" rx="0"></rect><rect class="hd" x="511.5" y="112.5" width="7" height="7" rx="0"></rect><rect class="hd" x="511.5" y="135.5" width="7" height="7" rx="0"></rect><rect class="hd" x="560.5" y="89.5" width="7" height="7" rx="0"></rect><rect class="hd" x="560.5" y="135.5" width="7" height="7" rx="0"></rect><rect class="hd" x="609.5" y="89.5" width="7" height="7" rx="0"></rect><rect class="hd" x="609.5" y="112.5" width="7" height="7" rx="0"></rect><rect class="hd" x="609.5" y="135.5" width="7" height="7" rx="0"></rect><path d="M564 89V78" stroke="var(--sel)" stroke-width="1.5"></path><circle class="hd" cx="564" cy="74" r="4.5"></circle><g opacity=".7"><rect class="k" x="682" y="100" width="18" height="24" rx="3.6"></rect><rect class="pad" x="682" y="100" width="18" height="24" rx="3.6"></rect><text class="num " x="691" y="112" font-size="9.9">K</text><rect class="k" x="748" y="100" width="18" height="24" rx="3.6"></rect><rect class="pad" x="748" y="100" width="18" height="24" rx="3.6"></rect><text class="num " x="757" y="112" font-size="9.9">A</text></g><rect class="k" x="700" y="96" width="48" height="32" rx="2"></rect><rect class="body" x="700" y="96" width="48" height="32" rx="2" stroke-dasharray="4 3"></rect><rect x="702" y="97.5" width="6" height="29" fill="var(--body)" fill-opacity=".45"></rect><text class="ref" x="728" y="112" font-size="13">D1</text><g opacity=".4"><rect class="k" x="837" y="90.5" width="30" height="43" rx="6"></rect><rect class="free" x="837" y="90.5" width="30" height="43" rx="6"></rect><rect class="k" x="893" y="90.5" width="30" height="43" rx="6"></rect><rect class="free" x="893" y="90.5" width="30" height="43" rx="6"></rect><rect class="k" x="863" y="93.5" width="34" height="37" rx="2"></rect><rect class="body" x="863" y="93.5" width="34" height="37" rx="2"></rect><path class="dnp" d="M863 93.5L897 130.5M897 93.5L863 130.5"></path></g><text class="ref" x="880" y="78" font-size="12" text-decoration="line-through" opacity=".7">R3</text></g></svg>
+<div class="cap">
+<div><b>R1 · 10k</b><span>tähis keres; jalg 2 mõõdetud OK</span></div>
+<div><b>U1 · SOIC-8</b><span>jalg 4 kahtlane, jalg 5 valitud, 2 ja 7 ühendamata, 3 NC</span></div>
+<div><b>C1</b><span>tuvastamata = kollane „?“ märk</span></div>
+<div><b>R2 · valitud</b><span>kere sel-kontuur, käepidemed</span></div>
+<div><b>D1 · alumine pool</b><span>katkendkere, 70 % padjandid</span></div>
+<div><b>R3 · DNP</b><span>rist üle kere, 40 %</span></div>
+</div></div>
+
+<button onclick="var h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark'" style="position:fixed;top:8px;right:8px;font:12px sans-serif">Hele / tume</button></body></html>

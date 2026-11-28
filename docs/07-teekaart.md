@@ -204,7 +204,8 @@ M2 jaguneb neljaks osaks. Iga osa võetakse eraldi vastu ja neid ehitatakse jär
 
 **Sisu:** moodul `schematic`, teine pool.
 - ühendusjooned ja liitepunktid skeemil, võrgusildid, toite- ja maandussümbolid;
-- mõõtmine skeemilt.
+- mõõtmine skeemilt;
+- komponentide kujundus v2 lõuendil ja teegis, infomull ja selge NC-tähis ([kujundus v2](design/komponendid-v2/kujundus-v2.md), kasutaja M2.3 tähelepanekud).
 
 Tekstimärkused (`textNotes`) ei kuulu M2-sse: neid omab moodul `dimensions` ja need tulevad M4.1-s.
 

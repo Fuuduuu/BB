@@ -1,0 +1,161 @@
+// Jalajälgede joonistaja: millimeetrites, väljund SVG-string. Kõik värvid on tokenid.
+function FP() {
+  const els = [], top = [], pads = [];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const grow = (a, b, c, d) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); };
+  const ns = 'vector-effect="non-scaling-stroke"';
+  const api = {
+    // keha: täide + kontuur kahes kihis (kontuur jääb padjandite peale)
+    body(x, y, w, h, o = {}) {
+      grow(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
+      const r = o.r || 0, dash = o.dash ? 'stroke-dasharray="3 2"' : '';
+      let d;
+      if (o.chamfer) {
+        const c = o.chamfer, L = x - w / 2, R = x + w / 2, T = y - h / 2, B = y + h / 2;
+        d = `M${L + c} ${T}H${R}V${B}H${L + c}L${L} ${B - c}V${T + c}Z`;
+        els.push(`<path class="fp-fill" d="${d}"/>`); top.push(`<path class="fp-body" ${dash} ${ns} d="${d}"/>`);
+      } else {
+        const s = `x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${r}"`;
+        els.push(`<rect class="fp-fill" ${s}/>`); top.push(`<rect class="fp-body" ${dash} ${ns} ${s}/>`);
+      }
+      if (o.notch) top.push(`<path class="fp-body" ${ns} d="M${x - w / 2} ${y - o.notch} A${o.notch} ${o.notch} 0 0 1 ${x - w / 2} ${y + o.notch}"/>`);
+      return api;
+    },
+    circle(x, y, r, o = {}) {
+      grow(x - r, y - r, x + r, y + r);
+      els.push(`<circle class="fp-fill" cx="${x}" cy="${y}" r="${r}"/>`);
+      top.push(`<circle class="fp-body" ${o.dash ? 'stroke-dasharray="3 2"' : ''} ${ns} cx="${x}" cy="${y}" r="${r}"/>`);
+      return api;
+    },
+    // padjand; drill > 0 = läbiv (THT), pin1 = ruudukujuline/esimene
+    pad(x, y, w, h, shape = 'rect', drill = 0) {
+      grow(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
+      const rx = shape === 'oval' || shape === 'circle' ? Math.min(w, h) / 2 : shape === 'sq' ? Math.min(w, h) * 0.06 : Math.min(w, h) * 0.25;
+      pads.push({ x, y, w, h, drill });
+      top.push(`<rect class="fp-pad" ${ns} x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${rx}"/>`);
+      if (drill) top.push(`<circle class="fp-drill" cx="${x}" cy="${y}" r="${drill / 2}"/>`);
+      return api;
+    },
+    box(a, b, c, d) { grow(a, b, c, d); return api; },
+    line(d, cls = 'fp-body') { top.push(`<path class="${cls}" ${ns} d="${d}"/>`); return api; },
+    under(d, cls = 'fp-lead') { els.push(`<path class="${cls}" ${ns} d="${d}"/>`); return api; },
+    band(x, y, w, h) { top.push(`<rect class="fp-band" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}"/>`); return api; },
+    dot(x, y, r = 0.3) { grow(x - r, y - r, x + r, y + r); top.push(`<circle class="fp-pin1" cx="${x}" cy="${y}" r="${r}"/>`); return api; },
+    plus(x, y, s = 0.5) { grow(x - s, y - s, x + s, y + s); top.push(`<path class="fp-mark" ${ns} d="M${x - s} ${y}H${x + s}M${x} ${y - s}V${y + s}"/>`); return api; },
+    text(x, y, t, size) { top.push(`<text class="fp-text" x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central">${t}</text>`); return api; },
+    svg(w, h, label, o = {}) {
+      const min = o.minSpan ?? 3.6, ar = w / h;
+      let pw = x1 - x0, ph = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const p = Math.max(pw, ph) * 0.12 + 0.2;
+      let vw = Math.max(pw + 2 * p, min), vh = Math.max(ph + 2 * p, min / ar);
+      if (vw / vh < ar) vw = vh * ar; else vh = vw / ar;
+      let nums = '';
+      if (o.nums) pads.forEach((q, i) => {
+        const fs = Math.min(q.w, q.h) * (q.drill ? 0.42 : 0.62);
+        if (fs * (w / vw) < 7) return;
+        nums += `<text class="fp-num${q.drill ? " out" : ""}" x="${q.x}" y="${q.y + (q.drill ? Math.max(q.w, q.h) / 2 + fs * 0.75 : 0)}" font-size="${fs}" text-anchor="middle" dominant-baseline="central">${i + 1}</text>`;
+      });
+      return `<svg width="${w}" height="${h}" viewBox="${cx - vw / 2} ${cy - vh / 2} ${vw} ${vh}" role="img" aria-label="${label}">${els.join('')}${top.join('')}${nums}</svg>`;
+    },
+  };
+  return api;
+}
+const chip = (L, W, pl, pw, e) => FP().pad(-e, 0, pl, pw).pad(e, 0, pl, pw).body(0, 0, L, W);
+const rowPads = (f, n, pitch, y, w, h, shape, drill, dir = 1, first = 1) => {
+  for (let i = 0; i < n; i++) {
+    const x = dir * (-(n - 1) / 2 + i) * pitch;
+    f.pad(x, y, w, h, i === 0 && first ? (drill ? 'sq' : shape) : shape, drill);
+  }
+  return f;
+};
+const colPads = (f, n, pitch, x, w, h, dir = 1) => {
+  for (let i = 0; i < n; i++) f.pad(x, dir * (-(n - 1) / 2 + i) * pitch, w, h);
+  return f;
+};
+const quad = (n, pitch, body, reach, pl, pw, ep) => {
+  const f = FP(); const k = n / 4;
+  colPads(f, k, pitch, -reach, pl, pw, 1);          // vasak, ülevalt alla (jalg 1 üleval)
+  rowPads(f, k, pitch, reach, pw, pl, 'rect', 0, 1, 0); // all
+  colPads(f, k, pitch, reach, pl, pw, -1);          // parem
+  rowPads(f, k, pitch, -reach, pw, pl, 'rect', 0, -1, 0); // üleval
+  f.body(0, 0, body, body, { chamfer: body * 0.08 });
+  if (ep) f.pad(0, 0, ep, ep);
+  return f.dot(-body / 2 + body * 0.16, -body / 2 + body * 0.16, body * 0.045);
+};
+const dual = (n, pitch, bodyL, bodyW, rowY, pl, pw, drill) => {
+  const f = FP(); const k = n / 2;
+  rowPads(f, k, pitch, rowY, pw, pl, drill ? 'circle' : 'rect', drill, 1, 1);
+  rowPads(f, k, pitch, -rowY, pw, pl, drill ? 'circle' : 'rect', drill, -1, 0);
+  f.body(0, 0, bodyL, bodyW, drill ? { notch: bodyW * 0.12 } : { chamfer: bodyW * 0.15 });
+  return drill ? f : f.dot(-bodyL / 2 + bodyW * 0.18, bodyW / 2 - bodyW * 0.22, bodyW * 0.06);
+};
+
+const FOOTPRINTS = [
+  ['Passiivsed', [
+    ['Takisti SMD', '0805 · 2,0×1,25', () => chip(2.0, 1.25, 1.0, 1.45, 0.95).text(0, 0.02, '103', 0.55)],
+    ['Keraamiline kondensaator SMD', '0805 · MLCC', () => chip(2.0, 1.25, 1.0, 1.45, 0.95).line('M-0.35 -0.45V0.45M0.35 -0.45V0.45', 'fp-mark')],
+    ['Induktiivsus SMD', '1210 · 3,2×2,5', () => chip(3.2, 2.5, 1.0, 2.7, 1.5).line('M-1 0q.25-.5 .5 0t.5 0 .5 0 .5 0', 'fp-mark')],
+    ['Kaitse SMD', '1206 · 3,2×1,6', () => chip(3.2, 1.6, 1.0, 1.75, 1.5).line('M-0.8 0H-0.45M0.45 0H0.8', 'fp-mark').body(0, 0, 0.9, 0.5, { r: 0.25 })],
+    ['Tantaal SMD', 'korpus B · polaarne', () => FP().pad(-1.55, 0, 1.5, 2.4).pad(1.55, 0, 1.5, 2.4).body(0, 0, 3.5, 2.8).band(-1.3, 0, 0.5, 2.8).plus(-2.75, -1.55, 0.3)],
+    ['Elektrolüüt SMD', 'Ø6,3 · polaarne', () => FP().pad(-2.7, 0, 3.0, 1.6).pad(2.7, 0, 3.0, 1.6).body(0, 0, 6.6, 6.6, { chamfer: 1.6 }).circle(0, 0, 3.0).line('M-2.2 -2.1A3 3 0 0 0 -2.2 2.1', 'fp-mark').plus(-4.1, -2.9, 0.45)],
+    ['Takisti THT', 'aksiaalne · samm 10,16', () => FP().under('M-5.08 0H5.08').pad(-5.08, 0, 1.8, 1.8, 'circle', 0.9).pad(5.08, 0, 1.8, 1.8, 'circle', 0.9).body(0, 0, 6.3, 2.5, { r: 0.9 }).band(-1.6, 0, 0.45, 2.5).band(-0.5, 0, 0.45, 2.5).band(0.6, 0, 0.45, 2.5)],
+    ['Keraamiline kondensaator THT', 'disk · samm 5,08', () => FP().body(0, 0, 6.5, 3.4, { r: 1.7 }).pad(-2.54, 0, 1.6, 1.6, 'circle', 0.8).pad(2.54, 0, 1.6, 1.6, 'circle', 0.8)],
+    ['Elektrolüüt THT', 'Ø6,3 · samm 2,5', () => FP().circle(0, 0, 3.15).line('M1.9 -2.5A3.15 3.15 0 0 1 1.9 2.5', 'fp-mark').pad(-1.25, 0, 1.6, 1.6, 'sq', 0.8).pad(1.25, 0, 1.6, 1.6, 'circle', 0.8).plus(-1.25, -1.75, 0.4)],
+  ]],
+  ['Pooljuhid', [
+    ['Diood SMD', 'SOD-123 · katood vasakul', () => FP().pad(-1.65, 0, 0.9, 1.2).pad(1.65, 0, 0.9, 1.2).body(0, 0, 2.7, 1.6).band(-0.9, 0, 0.4, 1.6)],
+    ['Diood THT', 'DO-41 · samm 10,16', () => FP().under('M-5.08 0H5.08').pad(-5.08, 0, 2.0, 2.0, 'sq', 1.0).pad(5.08, 0, 2.0, 2.0, 'circle', 1.0).body(0, 0, 5.2, 2.7, { r: 0.6 }).band(-1.8, 0, 0.7, 2.7)],
+    ['LED SMD', '0805 · katood vasakul', () => chip(2.0, 1.25, 1.0, 1.45, 0.95).line('M0.3 -0.4V0.4M-0.3 -0.4L0.3 0L-0.3 0.4Z', 'fp-mark')],
+    ['LED THT', 'Ø5 · lame külg = katood', () => FP().circle(0, 0, 2.9).line('M-2.2 -1.9V1.9', 'fp-mark').pad(-1.27, 0, 1.8, 1.8, 'sq', 0.9).pad(1.27, 0, 1.8, 1.8, 'circle', 0.9)],
+    ['SOT-23', '3 jalga', () => FP().pad(-0.95, 1.1, 0.6, 1.0).pad(0.95, 1.1, 0.6, 1.0).pad(0, -1.1, 0.6, 1.0).body(0, 0, 2.9, 1.3).dot(-1.1, 0.3, 0.13)],
+    ['SOT-223', 'regulaator · jahutusplaat', () => rowPads(FP(), 3, 2.3, 3.15, 1.0, 1.5, 'rect').pad(0, -3.15, 3.25, 1.5).body(0, 0, 6.5, 3.5).dot(-2.6, 1.1, 0.25)],
+    ['DPAK', 'TO-252', () => FP().pad(0, -2.1, 5.8, 6.2).pad(-2.28, 4.6, 1.1, 1.6).pad(2.28, 4.6, 1.1, 1.6).body(0, 0.2, 6.6, 6.1)],
+    ['TO-92', 'samm 1,27', () => FP().box(-2.6, -2.6, 2.6, 1.0).line('M-2.4 1.0A2.6 2.6 0 1 1 2.4 1.0Z').pad(-1.27, 0, 1.05, 1.5, 'oval', 0.6).pad(0, 0, 1.05, 1.5, 'oval', 0.6).pad(1.27, 0, 1.05, 1.5, 'oval', 0.6)],
+    ['TO-220', 'samm 2,54', () => FP().body(0, -0.6, 10, 4.6).line('M-5 -1.9H5', 'fp-mark').pad(-2.54, 0, 1.8, 2.6, 'oval', 1.1).pad(0, 0, 1.8, 2.6, 'oval', 1.1).pad(2.54, 0, 1.8, 2.6, 'oval', 1.1)],
+  ]],
+  ['Mikroskeemid', [
+    ['SOIC-8', 'samm 1,27 · keha 3,9', () => dual(8, 1.27, 4.9, 3.9, 2.7, 1.5, 0.6)],
+    ['TSSOP-14', 'samm 0,65', () => dual(14, 0.65, 5.0, 4.4, 2.9, 1.5, 0.4)],
+    ['DIP-8', 'samm 2,54 · rida 7,62', () => dual(8, 2.54, 9.6, 6.4, 3.81, 1.6, 1.6, 0.8)],
+    ['QFP-44', 'samm 0,8', () => quad(44, 0.8, 10, 5.75, 1.5, 0.5)],
+    ['QFN-32', 'samm 0,5 · EP', () => quad(32, 0.5, 5, 2.45, 0.8, 0.25, 3.1)],
+  ]],
+  ['Konnektorid', [
+    ['Pinnirida 1×4', 'samm 2,54', () => rowPads(FP().body(0, 0, 10.16, 2.54), 4, 2.54, 0, 1.7, 1.7, 'circle', 1.0)],
+    ['Pinnirida 2×5', 'IDC · samm 2,54', () => { const f = FP().body(0, 0, 12.7, 5.08); rowPads(f, 5, 2.54, 1.27, 1.7, 1.7, 'circle', 1.0, 1, 1); rowPads(f, 5, 2.54, -1.27, 1.7, 1.7, 'circle', 1.0, 1, 0); return f.line('M-1.2 2.54V2.0H1.2V2.54'); }],
+    ['JST XH', '3 jalga · samm 2,5', () => rowPads(FP().body(0, -0.6, 9.9, 5.75, { r: 0.3 }).line('M-4.4 1.6H4.4', 'fp-mark'), 3, 2.5, 0, 1.7, 2.0, 'oval', 0.95)],
+    ['Klemmliist', '2 kohta · samm 5', () => rowPads(FP().body(0, 0, 10, 8, { r: 0.4 }).line('M-5 2.6H5', 'fp-mark'), 2, 5, -0.6, 2.6, 2.6, 'circle', 1.3)],
+    ['USB-C', '16 kontakti', () => { const f = FP().body(0, 1.2, 8.9, 7.3, { r: 0.6 }); rowPads(f, 12, 0.5, -3.0, 0.3, 1.1, 'rect', 0, 1, 0); return f.pad(-4.3, -2.5, 1.0, 2.0, 'oval', 0.6).pad(4.3, -2.5, 1.0, 2.0, 'oval', 0.6).pad(-4.3, 1.8, 1.0, 1.8, 'oval', 0.6).pad(4.3, 1.8, 1.0, 1.8, 'oval', 0.6); }],
+    ['Micro-USB', 'B · 5 kontakti', () => rowPads(FP().body(0, 0.8, 7.5, 5.0, { r: 0.4 }), 5, 0.65, -1.9, 0.4, 1.35, 'rect', 0, 1, 0).pad(-3.1, -1.6, 1.4, 1.6).pad(3.1, -1.6, 1.4, 1.6).pad(-1.2, 0.9, 1.9, 1.9).pad(1.2, 0.9, 1.9, 1.9)],
+    ['Toitepesa', 'DC 5,5/2,1', () => FP().body(0, 0, 14, 9, { r: 0.6 }).pad(6.0, 0, 2.0, 3.6, 'oval', 1.2).pad(0, 0, 2.0, 3.6, 'oval', 1.2).pad(3.0, 4.7, 3.6, 2.0, 'oval', 1.2)],
+  ]],
+  ['Muud', [
+    ['Kvarts', 'HC-49 · samm 4,88', () => FP().body(0, 0, 11, 4.6, { r: 2.3 }).pad(-2.44, 0, 1.6, 1.6, 'circle', 0.8).pad(2.44, 0, 1.6, 1.6, 'circle', 0.8)],
+    ['Kvarts SMD', '3225 · 4 kontakti', () => FP().pad(-1.1, 0.85, 1.4, 1.2).pad(1.1, 0.85, 1.4, 1.2).pad(1.1, -0.85, 1.4, 1.2).pad(-1.1, -0.85, 1.4, 1.2).body(0, 0, 3.2, 2.5).dot(-1.35, 1.0, 0.12)],
+    ['Nupp', '6×6 tact', () => FP().body(0, 0, 6, 6, { r: 0.4 }).circle(0, 0, 1.75).pad(-3.25, -2.25, 1.6, 1.6, 'circle', 1.0).pad(3.25, -2.25, 1.6, 1.6, 'circle', 1.0).pad(-3.25, 2.25, 1.6, 1.6, 'circle', 1.0).pad(3.25, 2.25, 1.6, 1.6, 'circle', 1.0)],
+    ['Trimmer', '3 jalga', () => FP().body(0, 0, 6.5, 6.5, { r: 0.4 }).circle(0, -0.5, 2.2).line('M-1.2 -0.5H1.2', 'fp-mark').pad(-2.5, 2.6, 1.6, 1.6, 'sq', 0.8).pad(0, 2.6, 1.6, 1.6, 'circle', 0.8).pad(2.5, 2.6, 1.6, 1.6, 'circle', 0.8)],
+    ['Kohandatud', 'kaks rida · 8 jalga', () => dual(8, 2.54, 10, 8, 3.81, 1.6, 1.6, 0.8)],
+    ['Tundmatu komponent', 'ainult keha · 0 jalga', () => FP().body(0, 0, 8, 10, { dash: true }).text(0, 0, '?', 4)],
+  ]],
+  ['Punktid plaadil', [
+    ['Testpunkt', 'TP', () => FP().pad(0, 0, 1.6, 1.6, 'circle').circle(0, 0, 1.3, { dash: true })],
+    ['Läbiviik', 'via · Ø0,6', () => FP().pad(0, 0, 1.0, 1.0, 'circle', 0.5)],
+    ['Padjand', 'ümar · Ø1,6', () => FP().pad(0, 0, 1.6, 1.6, 'circle')],
+    ['Juhe', 'juhtme punkt', () => FP().box(-0.8, -1.5, 3.5, 0.8).pad(0, 0, 1.6, 1.6, 'circle', 0.8).line('M0.8 0C2 0 2 -1.2 3.2 -1.2', 'fp-wire')],
+    ['Kinnitusava', 'Ø3,2', () => FP().pad(0, 0, 6, 6, 'circle', 3.2)],
+  ]],
+];
+const FP_CSS = `
+.fp-fill{fill:var(--body);fill-opacity:.07}
+.fp-body{fill:none;stroke:var(--body);stroke-width:1.3;stroke-linejoin:round}
+.fp-pad{fill:var(--pad);stroke:var(--pad-edge);stroke-width:.8}
+.fp-drill{fill:var(--drill)}
+.fp-band{fill:var(--body);fill-opacity:.35}
+.fp-pin1{fill:var(--body)}
+.fp-mark{fill:none;stroke:var(--body);stroke-width:1.2;stroke-linecap:round}
+.fp-lead{fill:none;stroke:var(--ink-3);stroke-width:1.2}
+.fp-wire{fill:none;stroke:var(--wire);stroke-width:2;stroke-linecap:round}
+.fp-text{font-family:var(--f-mono);fill:var(--body);font-weight:500}
+.fp-num{font-family:var(--f-mono);fill:var(--pad-ink);font-weight:500}
+.fp-drill+.fp-num,.fp-num.out{fill:var(--ink-2)}
+`;

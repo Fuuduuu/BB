@@ -1,8 +1,8 @@
 # M2.4 · Skeemi juhtmed, sildid ja mõõtmine skeemilt: teostusplaan
 
-**Olek:** kinnitatud 2026-11-28. Kasutaja kinnitas soovitused O1–O7 („Jah, kinnitan“). Kaardid kirjutatakse vahetult enne iga ülesannet ([snaipriülesanded](../tasks/README.md)). Hetkeseis on [STATUS-es](../STATUS.md).
+**Olek:** kinnitatud 2026-11-28. Kasutaja kinnitas soovitused O1–O7 („Jah, kinnitan“). Samal päeval võttis kasutaja vastu komponentide kujunduse v2 („Jah, võta“). See muutis O6 ja lisas ülesande 3, endised ülesanded 3–7 on nüüd 4–8. Kaardid kirjutatakse vahetult enne iga ülesannet ([snaipriülesanded](../tasks/README.md)). Hetkeseis on [STATUS-es](../STATUS.md).
 
-**Eesmärk:** tehnik joonistab skeemil juhtmed jalast jalani, annab võrkudele nimed ja näeb toite- ning maandussümboleid nagu päris skeemil. Plaadil tehtud ühendus on skeemil olemas ja vastupidi, sest see on sama ühendus. Jalu saab mõõta ja piiksutada otse skeemilt. Kasutaja `v0.8.0` tähelepanekute põhjal koondub komponendi info ühte kujundatud mulli ja NC-jalg on selgelt näha.
+**Eesmärk:** tehnik joonistab skeemil juhtmed jalast jalani, annab võrkudele nimed ja näeb toite- ning maandussümboleid nagu päris skeemil. Plaadil tehtud ühendus on skeemil olemas ja vastupidi, sest see on sama ühendus. Jalu saab mõõta ja piiksutada otse skeemilt. Kasutaja `v0.8.0` tähelepanekute põhjal saavad komponent, jalad ja teek uue kujunduse (v2), komponendi info on kujundatud mullis ja NC-jalg on selgelt näha.
 
 **Alus:** `main` `4ed9e25` (`v0.8.0`). Uus haru `codex/m2-4` tehakse `main`-ist ja tööpuu luuakse esimese kaardiga.
 
@@ -11,7 +11,8 @@
 - [02 § 13.1 Skeem](../02-kasutaja-teekond.md#131-skeem-muudetav) ja [02 § 16](../02-kasutaja-teekond.md#16-vastuvõtustsenaarium-e2e-test-plaat-algusest-lõpuni) sammud 6–9 ja 13;
 - [03 § 8 Skeemivaade](../03-arhitektuur.md#8-skeemivaade) ja [ADR-004 § 2](../adr/ADR-004-kaks-vaadet-ja-uhendused.md#2-ühendus-on-teadlik-otsus-joonistus-on-eraldi) (üks ühendus, kaks joonistust);
 - [Astra arhitektuuriaudit](../review/2026-11-27-arhitektuuri-audit-cbd4d42.md#arhitekti-triaaž-2026-11-27), leiud 03, 04, 09 ja 10;
-- [M2.3 suitsukatse tulemus](M2-3-uleandmine.md#suitsukatse-tulemus) (NC-tähis ja komponendi info).
+- [M2.3 suitsukatse tulemus](M2-3-uleandmine.md#suitsukatse-tulemus) (NC-tähis ja komponendi info);
+- [komponentide kujundus v2](../design/komponendid-v2/kujundus-v2.md) ja selle arhitekti otsused (kasutaja võttis vastu 2026-11-28).
 
 **Failivorming ei muutu (O3).** Vajalikud väljad on vormingus v1 juba olemas:
 - ühenduse `schematic.waypoints`;
@@ -44,7 +45,7 @@ Kontrollitud `main`-is pärast `v0.8.0` liitmist.
 4. **Samad käsud, vaate parameeter.** Juhe skeemil on `connections.add` skeemijoonistusega. Kui otsad on juba otse ühendatud ja skeemijoonistust pole, saab olemasolev ühendus joonistuse ja uut ühendust ei teki. „Eemalda skeemijoonistus“ jätab ühenduse alles, „Kustuta ühendus“ eemaldab selle mõlemast vaatest.
 5. **Silt ja toitesümbol on võrgu esitus.** `L` seab võrgu nime ja rolli olemasoleva `nets.assign`-iga. Toite- ja maandusrolliga võrgu jalgadel on sümbol (O4). Sama nimi ega roll ei liida võrke (ADR-004).
 6. **Mõõtmine on sama mõlemas vaates.** Must sond, Piiks ja kiirühendus kasutavad skeemil samu käske ja mustandeid. Skeemi jala otsas on sama olekumärk kui plaadil.
-7. **Komponendi info on üks mull (O6).** Sama mull on mõlemas vaates ja selle tekst ei skaleeru suumiga.
+7. **Komponendi kujundus v2 ja infomull (O6).** Lõuendil on komponent ja jalad [kujunduse v2](../design/komponendid-v2/kujundus-v2.md) järgi. Detailinfo on ühes mullis, mis on sama mõlemas vaates ja mille tekst ei skaleeru suumiga.
 
 ```mermaid
 flowchart LR
@@ -62,14 +63,18 @@ flowchart LR
 - **O3 · Failivorming ei muutu.** Võrgusilt on ankru, see tähendab jala või liitepunkti juures automaatselt valitud küljel, ja seda ei saa vabalt lohistada. M2.1 leid 16 (kumera juhtme kuju harul) jääb lahtiseks, sest täpne kuju vajaks failis kaare kontrollpunkti. *Soovitus: jah. Vabalt paigutatav silt ja kaare kuju vajavad vormingu muudatust ning neid saab teha hiljem ühe vormingu otsusega.*
 - **O4 · Toite- ja maandussümbolid rolli järgi.** Toite- või maandusrolliga võrgu igal skeemil oleval jalal, millel pole skeemijuhet, on väike sümbol: maandus IEC kujul, toide rolli nimega (näiteks `5V`). Iga sellise võrgu juures on vähemalt üks sümbol. Selle võrgu joonistamata õhujooned on skeemil peidetud. *Soovitus: jah. GND-juhtmeid ei pea joonistama ja skeem loeb nagu päris skeem (02 § 16 samm 13).*
 - **O5 · Mõõtmine skeemilt.** Must sond (`M`), Piiks (`B`) ja kiirühendus (`C`) töötavad ka skeemil. Piiksuga salvestatud ühendus ilmub skeemil õhujoonena. *Soovitus: jah. Tehnik saab mõõta sealt, kus ta parasjagu vaatab.*
-- **O6 · Komponendi info mullis ja selgem NC (kasutaja tähelepanekud).**
-  - Valitud või kursori all oleval komponendil avaneb üks piiritletud infomull. Selles on tähis, väärtus, märgistus, korpus ja jalgade tabel: number, nimi ja viimane näit olekuvärviga.
+- **O6 · Komponendi kujundus, infomull ja selgem NC (kasutaja tähelepanekud; muudetud 2026-11-28 [kujunduse v2](../design/komponendid-v2/kujundus-v2.md) järgi).**
+  - Lõuendil on komponent ja jalad kujunduse v2 osade B ja C järgi:
+    - üks halo aluskiht ja täidetud padjad;
+    - jala number ja olekuääris on padja sees;
+    - tähis ja väärtus on kere sees, kui need mahuvad.
+  - Näidud jäävad jala juurde korrastatud pillidena: olekuvärv, märk ✓ või ! ja peen viitejoon padjani.
+  - Valitud või kursori all oleval komponendil avaneb infomull. Selles on tähis, väärtus, märgistus, korpus ja jalgade tabel: number, nimi ja viimane näit olekuvärviga.
   - Mull on mõlemas vaates sama. See ei kata komponenti, ekraanil on selle suurus püsiv ja see kaob, kui valik lõpeb.
-  - Muul ajal on komponendi juures ainult tähis. Jala juures on number (suumitud vaates) ja olekuvärv. Väärtuse ja näidu tekstid jala kõrval kaovad.
-  - NC on plaadil rist üle kogu padja 2 px joone ja kontrastse äärisega. Skeemil on see IEC ühendamata rist jala otsas.
+  - NC on plaadil tuhm padi ja rist keskel, numbrita. Risti joon on 2 px kontrastse äärisega. Skeemil on NC IEC ühendamata rist jala otsas.
   - Ehitaja teeb ekraanipildid mõlemas teemas ja kasutaja kinnitab kujunduse enne kaardi vastuvõttu.
 
-  *Soovitus: jah. Info on ühes kohas ja tööpind jääb puhtaks (tööpind enne menüüsid). Alternatiiv on jätta näidud jala kõrvale korrastatud siltidena.*
+  *Ajalugu: algne O6 viis näidud jala kõrvalt mulli. Kasutaja võttis samal päeval vastu kujunduse v2, kus näidud jäävad lõuendile pillidena, sest remondis on vaja pingeid ühe pilguga võrrelda.*
 - **O7 · Väljalase.** M2.4 lõpus tuleb `v0.9.0` ja suitsukatse oma plaadiga. Katses joonistad skeemil juhtmed, annad võrkudele rollid GND ja 5V ning mõõdad skeemilt. *Soovitus: jah. M2 on siis tervikuna valmis.*
 
 ## Globaalsed piirangud
@@ -85,8 +90,8 @@ Kehtivad M2.3 piirangud:
 - Codex kasutab ainult sünteetilisi projekte ja fotosid.
 
 Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
-- **rada B:** ülesanded 1, 3, 4 ja 7 (mootori leping, ühenduste andmed, vastuvõtt);
-- **rada A:** ülesanded 2, 5 ja 6.
+- **rada B:** ülesanded 1, 4, 5 ja 8 (mootori leping, ühenduste andmed, vastuvõtt);
+- **rada A:** ülesanded 2, 3, 6 ja 7.
 
 ## Ülesanded
 
@@ -99,29 +104,38 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
 
 **Osa B · Kasutaja tähelepanekud**
 
-2. **Komponendi infomull ja selge NC-tähis** (rada A, O6, otsus 7).
-   - Infomull plaadil ja skeemil O6 järgi. Selle kujundus kasutab teema märke (ääris, raadius, vari, tabelinumbrid) mõlemas teemas.
-   - Mull paigutub vabasse suunda ja jääb nähtava ala sisse. Pikk jalgade loend lõpeb reaga „+ veel N jalga“.
+2. **Komponendi kujundus v2, infomull ja selge NC** (rada A, O6, otsus 7, [kujunduse v2](../design/komponendid-v2/kujundus-v2.md) osad B ja C).
+   - Komponent ja jalad on lõuendil kujunduse v2 tabeli järgi. Kasutatakse ainult olemasolevaid tokeneid mõlemas teemas.
+   - Ühendatud padja rollivärv tuleb võrgumooduli `netRoleColor`-ist koostu kaudu.
+   - Näidud on pillides. Näitude ja tähiste paigutus arvestab pilli tegelikku kasti.
+   - Infomull on plaadil ja skeemil O6 järgi. Mull paigutub vabasse suunda ja jääb nähtava ala sisse. Pikk jalgade loend lõpeb reaga „+ veel N jalga“.
    - Tähise lohistamine plaadil (`labelOffset`) jääb alles.
    - NC-tähis plaadil ja skeemil O6 järgi.
-   - 06 jalgade olekute tabel ja tähiste kirjeldus uuendatakse.
+   - 06 jalgade olekute tabel ja komponentide kirjeldus uuendatakse. Ühenduste tabel ei muutu.
    - Ekraanipildid mõlemas teemas: tihe plaat, valitud komponent mõõdetud jalgadega, NC-jalg kummaski vaates. Kasutaja kinnitab kujunduse.
+   - Kaardi kirjutamisel võib ülesande jagada kaheks: lõuendi kujundus ja infomull.
+3. **Teegi ikoonid ja avatud kirje** (rada A, [kujunduse v2](../design/komponendid-v2/kujundus-v2.md) osa A).
+   - Teegi rea ikoon 44×30 ja avatud kirje pealtvaade on kujunduse v2 järgi: täidetud padjad, jalg 1 ruudu või lõigatud nurgaga, polaarsus ja tüübimärgid.
+   - Rea teine rida näitab korpust ja mõõte kümnendkomaga. Täpne vorm on kaardil jalajälje generaatori parameetrite järgi.
+   - Vaatel on miinimummõõt, et väike korpus ei paistaks sama suur kui suur.
+   - Geomeetria allikas on endiselt `@pcbk/domain/footprints`; muutub ainult joonistusstiil.
+   - Ekraanipildid mõlemas teemas.
 
 **Osa C · Ühendused skeemil**
 
-3. **Ühendused skeemil ja kahe vaate haru** (rada B, otsused 1–3, O1, O2, leid 03).
+4. **Ühendused skeemil ja kahe vaate haru** (rada B, otsused 1–3, O1, O2, leid 03).
    - Skeemi ühenduste kiht näitab joonistatud juhtmeid, õhujooni ja liitepunkte otsuse 1 järgi ning joone stiili otsuse 2 järgi.
    - Klõps juhtmel valib ühenduse. Valik on ühine plaadiga.
    - Haru jagab teise vaate joonistuse O1 järgi mõlemas suunas. Paigutamata liitepunkt kuvatakse naabrite keskel.
    - Vastuvõtukatse: kahes vaates joonistatud ühendus A–B, haru plaadil ja ühe `Ctrl+Z`-ga taastatakse mõlemad joonistused.
    - Skeemi õhujoonte nähtavus on sama lüliti kui plaadil.
-4. **Juhtmed skeemil** (rada B, otsus 4, O2).
+5. **Juhtmed skeemil** (rada B, otsus 4, O2).
    - Tööriist `W`: klõps jalal või liitepunktil, käänud klõpsuga, lõpp jalal, liitepunktil, juhtmel (haru) või tühjal kohal (lahtine ots liitepunktiga). Käänud on täisnurksed ja 2,54 mm ruudustikul. `Esc` katkestab jäljetult.
    - Olemasolev otseühendus saab skeemijoonistuse ja uut ühendust ei teki (otsus 4).
    - Sümboli liigutamisel järgib juhtme ots jalga ja lähim käänupunkt nihkub nii, et viimane lõik jääb täisnurkseks. See on sama `items.translate` samm.
    - Käänupunkti ja lõigu liigutamine. Kontekstimenüüs on „Eemalda skeemijoonistus“ ja „Kustuta ühendus“.
    - Iga tegevus on üks `Ctrl+Z` samm.
-5. **Võrgusildid ning toite- ja maandussümbolid** (rada A, otsus 5, O3, O4).
+6. **Võrgusildid ning toite- ja maandussümbolid** (rada A, otsus 5, O3, O4).
    - `L` ja klõps jalal või liitepunktil avab väikese sisendi: nimi ja valikuline roll. Salvestus on üks `nets.assign`.
    - Silt joonistub ankru juures automaatselt valitud küljel (O3). Rolliga silt joonistub toite- või maandussümbolina.
    - Toite- ja maandussümbolid jalgadel ning peidetud õhujooned O4 järgi.
@@ -130,33 +144,34 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
 
 **Osa D · Mõõtmine skeemilt**
 
-6. **Mõõtmine ja piiks skeemilt** (rada A, otsus 6, O5).
+7. **Mõõtmine ja piiks skeemilt** (rada A, otsus 6, O5).
    - Must sond, Piiks ja kiirühendus registreeritakse ka skeemivaates samade käskudega.
    - Jala valik skeemil avab Mõõda-ploki nagu plaadil.
    - Skeemi jala otsas on olekumärk: ühendatud, mõõdetud OK, kahtlane, NC ja musta sondi ankur.
-   - Piiksuga salvestatud ühendus ilmub skeemil õhujoonena. Näidud on infomullis (ülesanne 2).
+   - Piiksuga salvestatud ühendus ilmub skeemil õhujoonena. Näidud on pillides ja infomullis (ülesanne 2).
 
 **Osa E · Vastuvõtt**
 
-7. **Vastuvõtt, jõudlus ja `v0.9.0`** (rada B, O7).
+8. **Vastuvõtt, jõudlus ja `v0.9.0`** (rada B, O7).
    - E2E `full_flow_steps_6_to_9` failis `full-flow.spec.ts` (02 § 16). Samm 7 tähendab: R5 lisatakse skeemil ja ühendatakse juhtmetega, paigutatakse fotole ning ühendused on seal õhujoontena alles.
    - E2E: ühes vaates loodud ühendus on teises vaates olemas. Mõlemal juhul on maandusrolliga võrgul skeemil maandussümbol.
-   - Tauri jõudlus (`pnpm perf:native`): 300 sümbolit ja 1000 skeemijuhet kahe käänupunktiga püsivad [03 § 7.3](../03-arhitektuur.md#73-kihid-ja-jõudlus) eelarves. Pan ja suum on ≥ 57 fps ning sümboli lohistus koos juhtmetega ≥ 45 fps. Plaadi mõõdikud ei lange alla `v0.8.0` mediaanide −3 %.
+   - Tauri jõudlus (`pnpm perf:native`): 300 sümbolit ja 1000 skeemijuhet kahe käänupunktiga püsivad [03 § 7.3](../03-arhitektuur.md#73-kihid-ja-jõudlus) eelarves. Pan ja suum on ≥ 57 fps ning sümboli lohistus koos juhtmetega ≥ 45 fps. Plaadi mõõdikud koos kujunduse v2 ja näidupillidega ei lange alla `v0.8.0` mediaanide −3 %.
    - Näidisfail `v0.9.0` skeemijuhtmete, skeemil paigutatud liitepunkti ja võrgusildiga (03 § 9), katse-EXE ja kasutaja suitsukatse.
 
 ## M2.4 vastuvõtt: tingimus → tõend
 
 | Tingimus | Tõend |
 |---|---|
-| Ühes vaates loodud ühendus on teises vaates olemas | ülesanded 3, 4 ja 7, E2E |
-| 02 § 16 sammud 6–9 lähevad läbi (kogu M2) | ülesanne 7, `full_flow_steps_6_to_9` |
-| Haru säilitab teise vaate tee ja üks `Ctrl+Z` taastab mõlemad | ülesanne 3, vastuvõtukatse |
-| Juhe skeemil on täisnurkne ja ruudustikul; olemasolev ühendus saab joonistuse | ülesanne 4 |
-| Võrgusilt ning toite- ja maandussümbol; sama nimi ei liida võrke | ülesanne 5 |
-| Jala saab mõõta ja piiksutada skeemilt | ülesanne 6 |
-| Komponendi info on mullis ja NC on mõlemas vaates selge; kasutaja kinnitas kujunduse | ülesanne 2, ekraanipildid |
-| Arhitektuuriauditi leiud 03, 04, 09 ja 10 on parandatud | ülesanded 1, 3 ja 5 |
-| 300 sümbolit ja 1000 juhet püsivad eelarves; plaat ei lange | ülesanne 7, Tauri mõõtmine |
+| Ühes vaates loodud ühendus on teises vaates olemas | ülesanded 4, 5 ja 8, E2E |
+| 02 § 16 sammud 6–9 lähevad läbi (kogu M2) | ülesanne 8, `full_flow_steps_6_to_9` |
+| Haru säilitab teise vaate tee ja üks `Ctrl+Z` taastab mõlemad | ülesanne 4, vastuvõtukatse |
+| Juhe skeemil on täisnurkne ja ruudustikul; olemasolev ühendus saab joonistuse | ülesanne 5 |
+| Võrgusilt ning toite- ja maandussümbol; sama nimi ei liida võrke | ülesanne 6 |
+| Jala saab mõõta ja piiksutada skeemilt | ülesanne 7 |
+| Komponent ja jalad on kujunduse v2 järgi, info on mullis ja NC on mõlemas vaates selge; kasutaja kinnitas kujunduse | ülesanne 2, ekraanipildid |
+| Teegi ikoonid ja avatud kirje on kujunduse v2 järgi | ülesanne 3, ekraanipildid |
+| Arhitektuuriauditi leiud 03, 04, 09 ja 10 on parandatud | ülesanded 1, 4 ja 6 |
+| 300 sümbolit ja 1000 juhet püsivad eelarves; plaat ei lange | ülesanne 8, Tauri mõõtmine |
 | Kasutaja joonistab oma plaadi skeemi ja mõõdab skeemilt | kasutaja suitsukatse |
 
 ## Mis jääb järgmistesse plaanidesse

@@ -23,6 +23,7 @@ function typecheckFixture(files: Record<string, string>) {
     for (const filename of [
       'package.json',
       'tsconfig.json',
+      'tsconfig.app.json',
       'tsconfig.base.json',
       'tsconfig.backend.json',
       'tooling/types/host-timers.d.ts',

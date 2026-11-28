@@ -5,12 +5,12 @@ import { endKey, pinKey, resolveNets } from './nets';
 
 export interface NetInfo {
   key: string;
-  members: string[];
+  members: readonly string[];
   name: string;
-  named: boolean;
+  nameSource: 'user' | 'import' | 'auto';
   roleId?: string;
   roleConflict: boolean;
-  conflictingRoles: string[];
+  conflictingRoles: readonly string[];
   beepContradiction: boolean;
 }
 
@@ -91,14 +91,14 @@ export function describeNets(doc: BoardDoc): NetsDerived {
   for (const [key, members] of membership.members) {
     const netLabels = members.flatMap((member) => labels.get(member) ?? []);
     if (members.length < 2 && netLabels.length === 0) continue;
-    const name = netLabels.find((label) => label.name)?.name;
+    const namedLabel = netLabels.find((label) => label.name);
     const roles = [...new Set(netLabels.flatMap(({ roleId }) => (roleId ? [roleId] : [])))].sort();
     const roleConflict = roles.length > 1;
     list.push({
       key,
       members: [...members],
-      name: name ?? `N${++unnamed}`,
-      named: name !== undefined,
+      name: namedLabel?.name ?? `N${++unnamed}`,
+      nameSource: namedLabel?.source ?? 'auto',
       ...(roles.length === 1 ? { roleId: roles[0]! } : {}),
       roleConflict,
       conflictingRoles: roleConflict ? roles : [],

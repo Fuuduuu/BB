@@ -50,7 +50,7 @@ function NetList({
               onClick={() => select(net)}
             >
               <span className="pcbk-net-row__name">
-                {net.named ? <strong>{net.name}</strong> : <em>{net.name}</em>}
+                {net.nameSource !== 'auto' ? <strong>{net.name}</strong> : <em>{net.name}</em>}
                 {conflict && (
                   <span className="pcbk-net-conflict-icon" title={netsEt.conflict}>
                     ⚠
@@ -145,7 +145,7 @@ function NetView({
   const [choosingRole, setChoosingRole] = useState(false);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string>();
-  const name = net.named ? net.name : '';
+  const name = net.nameSource !== 'auto' ? net.name : '';
   const otherNets = nets.filter(({ key }) => key !== net.key);
   const conflictRoles = net.conflictingRoles.map((id) => roleLabel(snapshot.doc.roles, id));
   const memberComponents = new Set(details.pins.map(({ c }) => c));
@@ -218,7 +218,7 @@ function NetView({
       <Field
         label={netsEt.name}
         value={draft ?? name}
-        placeholder={net.named ? undefined : net.name}
+        placeholder={net.nameSource !== 'auto' ? undefined : net.name}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={saveName}
         onKeyDown={(event) => {

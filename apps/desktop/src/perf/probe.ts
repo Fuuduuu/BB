@@ -83,7 +83,7 @@ function boardCounts(snapshot: Snapshot) {
     noBeeps: continuity.filter(({ beep }) => beep === false).length,
     measuredTraces: levels.filter(({ level }) => level === 'measured').length,
     negativeTraces: levels.filter(({ noContinuity }) => noContinuity).length,
-    namedNets: snapshot.derived.nets?.list.filter((net) => net.named).length ?? 0,
+    namedNets: snapshot.derived.nets?.list.filter((net) => net.nameSource !== 'auto').length ?? 0,
   };
 }
 

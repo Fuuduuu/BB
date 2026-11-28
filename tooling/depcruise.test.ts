@@ -206,3 +206,42 @@ test('the dependency CLI fails for forbidden imports', () => {
   expect(result.stdout + result.stderr).toContain('feature-ui-not-engine');
   expect(result.stdout + result.stderr).toContain('bad-alias.ts');
 });
+
+test('feature_root_helper_cannot_bridge_layers', async () => {
+  const { modules, summary } = await cruiseFixture();
+  const demo = 'packages/features/demo';
+  const engine = `${demo}/engine/root-helper-bridge.ts`;
+  const ui = `${demo}/ui/root-helper-bridge.ts`;
+  const uiHelper = `${demo}/root-ui-helper.ts`;
+  const nodeHelper = `${demo}/root-node-helper.ts`;
+  const pureHelper = `${demo}/root-pure-helper.ts`;
+  const imports = [
+    [engine, uiHelper],
+    [ui, nodeHelper],
+    [engine, pureHelper],
+    [ui, pureHelper],
+    [uiHelper, `${demo}/ui/private.ts`],
+    [nodeHelper, 'path'],
+    [pureHelper, 'packages/domain/src/index.ts'],
+  ] as const;
+
+  for (const [from, to] of imports) {
+    const module = modules.find(({ source }) => source === from);
+    expect(
+      module?.dependencies.map(({ resolved }) => resolved),
+      from,
+    ).toContain(to);
+  }
+
+  const sources = new Set<string>(imports.map(([from]) => from));
+  const violations = summary.violations
+    .filter(({ from }) => sources.has(from))
+    .map(({ rule, from, to }) => [rule.name, from, to]);
+  expect(violations).toEqual(
+    expect.arrayContaining([
+      ['feature-root-pure', uiHelper, `${demo}/ui/private.ts`],
+      ['shared-code-no-node', nodeHelper, 'path'],
+    ]),
+  );
+  expect(violations).toHaveLength(2);
+});

@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    "dist",
+    "coverage",
+    ".superpowers",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/*.test-d.ts",
+    "**/__tests__/**",
+    "**/tests/**",
+    "tooling/**",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ]
+}

@@ -2,7 +2,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { BoardDoc, Component, EndRef, Vec2 } from '@pcbk/domain';
 import { monoLabelHalf, screenBoxesOverlap, useSessionStore } from '@pcbk/ui';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { connectionsEt } from './i18n/et';
 import { mountMeasurements, pointer } from '../../measurements/__tests__/workspace';
 
 const pinEnd = (c: string, p: string): EndRef => ({ pin: { c, p } });
@@ -71,6 +72,44 @@ function labelCenter(svg: SVGSVGElement, id: string) {
 function signal(svg: SVGSVGElement, type: string, at: Vec2) {
   pointer(svg, type, at.x, at.y);
 }
+
+test('trace_label_hides_auto_name_properties_show_it', () => {
+  const a = pinEnd('cmp_r1', '2');
+  const { engine, svg } = mountMeasurements({
+    seed(doc) {
+      const part = doc.components[0]!;
+      doc.components = [
+        placedPart(part, 'cmp_r1', 'R1', '2', { x: 100, y: 160 }),
+        placedPart(part, 'cmp_u1', 'U1', '5', { x: 360, y: 160 }),
+      ];
+      addTrace(doc, 'con_vbus', a, pinEnd('cmp_u1', '5'));
+    },
+  });
+  const automaticNets = engine.snapshot().derived.nets?.list;
+  expect(automaticNets).toHaveLength(1);
+  expect(traceLabel(svg, 'con_vbus')).toBeNull();
+
+  // An automatically named net should also come from the shared index.
+  const find = vi.spyOn(Array.prototype, 'find');
+  let searchedNetList: boolean;
+  try {
+    signal(svg, 'pointerdown', { x: 230, y: 160 });
+    signal(svg, 'pointerup', { x: 230, y: 160 });
+    searchedNetList = find.mock.contexts.includes(automaticNets);
+  } finally {
+    find.mockRestore();
+  }
+  expect(screen.getByText(connectionsEt.networkLabel('N1'))).toBeTruthy();
+
+  act(() => {
+    expect(engine.execute('nets.assign', { anchor: a, labelId: 'lbl_vbus', name: 'VBUS' }).ok).toBe(
+      true,
+    );
+  });
+  expect(traceLabel(svg, 'con_vbus')?.textContent).toBe('VBUS');
+  expect(screen.getByText(connectionsEt.networkLabel('VBUS'))).toBeTruthy();
+  expect(searchedNetList, 'connection properties searched the net list directly').toBe(false);
+});
 
 test('trace_label_drag_is_one_step_and_survives_reopen', () => {
   const app = mountMeasurements({

@@ -165,12 +165,12 @@ export const ItemRefSchema: ZodType<ItemRef>;
 ```ts
 export interface NetInfo {
     key: string;
-    members: string[];
+    members: readonly string[];
     name: string;
-    named: boolean;
+    nameSource: 'user' | 'import' | 'auto';
     roleId?: string;
     roleConflict: boolean;
-    conflictingRoles: string[];
+    conflictingRoles: readonly string[];
     beepContradiction: boolean;
 }
 ```

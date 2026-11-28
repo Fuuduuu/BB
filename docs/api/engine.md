@@ -40,7 +40,7 @@ export class CommandRejected extends Error {
 ### `CommandSpec`
 ```ts
 export interface CommandSpec<P> {
-    id: `${string}.${string}`;
+    id: CommandId;
     title: string;
     params: z.ZodType<P>;
     run(draft: Draft<BoardDoc>, params: P, ctx: CommandCtx): void;

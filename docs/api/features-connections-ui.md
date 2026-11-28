@@ -11,8 +11,8 @@ export function connectionPoints(doc: Doc, { a, b, board }: Pick<Connection, 'a'
 
 ### `createConnectionsUi`
 ```ts
-export function createConnectionsUi(ids: IdGen, { roleColor, netName }: {
+export function createConnectionsUi(ids: IdGen, { roleColor, netInfo }: {
     roleColor: ConnectionRoleColor;
-    netName: ConnectionNetName;
+    netInfo: ConnectionNetInfo;
 }): UiModule;
 ```

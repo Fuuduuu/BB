@@ -14,7 +14,10 @@ import type { HitItem, LabelObstacle, LayerSpec, SceneTransform } from '@pcbk/ui
 import { useLayoutEffect, useMemo } from 'react';
 import { connectionPoints } from './connection-geometry';
 
-export type ConnectionNetName = (snapshot: Snapshot, memberKey: string) => string | undefined;
+export type ConnectionNetInfo = (
+  snapshot: Snapshot,
+  memberKey: string,
+) => { name: string; nameSource: 'user' | 'import' | 'auto' } | undefined;
 
 const TRACE_LABEL_DRAG_OWNER = 'connections.traceLabel';
 const FONT_SIZE_PX = 11;
@@ -53,13 +56,14 @@ function traceSegments(points: readonly Vec2[]) {
     .sort((a, b) => b.length - a.length);
 }
 
-function labelCandidates(snapshot: Snapshot, zoom: number, netName: ConnectionNetName): Label[] {
+function labelCandidates(snapshot: Snapshot, zoom: number, netInfo: ConnectionNetInfo): Label[] {
   const labels: Label[] = [];
   for (const connection of snapshot.doc.connections) {
     const { id, a, board } = connection;
     if (!board) continue;
-    const text = netName(snapshot, endKey(a));
-    if (!text) continue;
+    const info = netInfo(snapshot, endKey(a));
+    if (!info?.name || info.nameSource === 'auto') continue;
+    const text = info.name;
     const points = connectionPoints(snapshot.doc, connection);
     if (!points) continue;
     const segments = traceSegments(points);
@@ -170,14 +174,14 @@ function TraceLabels({ snapshot, preview, zoom, candidates, publish }: LabelLaye
   );
 }
 
-export function createTraceLabelsLayer(netName: ConnectionNetName): LayerSpec {
+export function createTraceLabelsLayer(netInfo: ConnectionNetInfo): LayerSpec {
   const cache = new WeakMap<Snapshot['doc'], CandidateCache>();
   let published: PublishedLayout | undefined;
 
   function candidates(snapshot: Snapshot, zoom: number) {
     const cached = cache.get(snapshot.doc);
     if (cached?.zoom === zoom && cached.derived === snapshot.derived) return cached.labels;
-    const labels = labelCandidates(snapshot, zoom, netName);
+    const labels = labelCandidates(snapshot, zoom, netInfo);
     cache.set(snapshot.doc, { zoom, derived: snapshot.derived, labels });
     return labels;
   }

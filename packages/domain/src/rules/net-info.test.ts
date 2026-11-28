@@ -53,7 +53,7 @@ test('negative_beep_then_connect_flags_contradiction', () => {
       key: 'cmp_a:1',
       members: ['cmp_a:1', 'cmp_b:1'],
       name: 'N1',
-      named: false,
+      nameSource: 'auto',
       roleConflict: false,
       conflictingRoles: [],
       beepContradiction: true,

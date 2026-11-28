@@ -1,5 +1,5 @@
 import type { BoardDoc, DocKey } from '@pcbk/domain';
-import type { DeepReadonly, Derived, DomainEvent } from '@pcbk/contracts';
+import type { CommandId, DeepReadonly, Derived, DomainEvent } from '@pcbk/contracts';
 import type { Draft } from 'immer';
 import type { z } from 'zod';
 
@@ -12,7 +12,7 @@ export interface CommandCtx {
   emit(event: PendingEvent): void;
 }
 export interface CommandSpec<P> {
-  id: `${string}.${string}`;
+  id: CommandId;
   title: string;
   params: z.ZodType<P>;
   run(draft: Draft<BoardDoc>, params: P, ctx: CommandCtx): void;

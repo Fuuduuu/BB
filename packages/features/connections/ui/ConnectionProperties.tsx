@@ -4,6 +4,7 @@ import type { EndRef } from '@pcbk/domain';
 import { endKey } from '@pcbk/domain/rules';
 import type { Selection } from '@pcbk/ui';
 import { connectionsEt } from './i18n/et';
+import type { ConnectionNetInfo } from './trace-labels-layer';
 
 export function endLabel({ doc }: Snapshot, end: EndRef): string | null {
   if ('junction' in end) return connectionsEt.junctionEnd;
@@ -14,10 +15,10 @@ export function endLabel({ doc }: Snapshot, end: EndRef): string | null {
 
 export function ConnectionProperties({
   selection,
-  netName,
+  netInfo,
 }: {
   selection: Selection;
-  netName(snapshot: Snapshot, memberKey: string): string | undefined;
+  netInfo: ConnectionNetInfo;
 }) {
   const snapshot = useSnapshot((current) => current);
   const [item] = selection.items;
@@ -28,12 +29,7 @@ export function ConnectionProperties({
   const to = endLabel(snapshot, connection.b);
   if (from === null || to === null) return null;
 
-  const memberKey = endKey(connection.a);
-  const nets = snapshot.derived.nets;
-  const name = nets
-    ? (netName(snapshot, memberKey) ??
-      nets.list.find(({ key }) => key === nets.netOf[memberKey])?.name)
-    : undefined;
+  const name = netInfo(snapshot, endKey(connection.a))?.name;
   const { board, basis } = connection;
   const level = snapshot.derived.connectionLevels?.[connection.id];
   const drawing = board

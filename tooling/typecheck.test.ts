@@ -47,3 +47,67 @@ test('strict typecheck includes both application and package source files', () =
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('production_typecheck_rejects_test_and_typo_commands', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const appConfig = join(root, 'tsconfig.app.json');
+  const hasAppConfig = ts.sys.fileExists(appConfig);
+  const parsed = ts.getParsedCommandLineOfConfigFile(
+    hasAppConfig ? appConfig : join(root, 'tsconfig.json'),
+    {},
+    {
+      ...ts.sys,
+      onUnRecoverableConfigFileDiagnostic: ({ messageText }) => {
+        throw new Error(ts.flattenDiagnosticMessageText(messageText, '\n'));
+      },
+    },
+  );
+  if (!parsed) throw new Error('TypeScript project did not load');
+
+  const virtualPath = join(root, 'apps/web/src/command-typecheck-probe.ts').replaceAll('\\', '/');
+  const probe = [
+    "import type { DocumentEngine } from '@pcbk/contracts';",
+    "import type { CommandSpec } from '@pcbk/engine';",
+    'declare const engine: DocumentEngine;',
+    "engine.execute('test.mutate', {});",
+    "export const command: Pick<CommandSpec<unknown>, 'id'> = { id: 'project.renaem' };",
+  ].join('\n');
+  const host = ts.createCompilerHost(parsed.options);
+  const getSourceFile = host.getSourceFile.bind(host);
+  host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) =>
+    fileName.replaceAll('\\', '/') === virtualPath
+      ? ts.createSourceFile(fileName, probe, languageVersion)
+      : getSourceFile(fileName, languageVersion, onError, shouldCreateNewSourceFile);
+  const program = ts.createProgram([...parsed.fileNames, virtualPath], parsed.options, host);
+  const source = program.getSourceFile(virtualPath);
+  if (!source) throw new Error('Virtual production file missing from the program');
+  const diagnostics = program.getSemanticDiagnostics(source);
+  const codesFor = (marker: string) => {
+    const { line } = source.getLineAndCharacterOfPosition(probe.indexOf(marker));
+    return diagnostics
+      .filter(
+        ({ start }) =>
+          start !== undefined && source.getLineAndCharacterOfPosition(start).line === line,
+      )
+      .map(({ code }) => code);
+  };
+
+  expect.soft(codesFor('test.mutate'), 'test.mutate diagnostics').toContain(2345);
+  expect
+    .soft(
+      codesFor('project.renaem').some((code) => code === 2322 || code === 2820),
+      'project.renaem must fail assignment to the command spec id',
+    )
+    .toBe(true);
+  expect
+    .soft(
+      program
+        .getSourceFiles()
+        .some(({ fileName }) =>
+          fileName.replaceAll('\\', '/').endsWith('/packages/engine/src/__tests__/helpers.ts'),
+        ),
+      'test command declarations must be outside the application project',
+    )
+    .toBe(false);
+  expect(hasAppConfig, 'tsconfig.app.json must exist').toBe(true);
+});

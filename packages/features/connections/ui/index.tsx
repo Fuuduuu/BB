@@ -19,7 +19,7 @@ import type { ConnectionRoleColor } from './layers';
 import { distance } from './trace-geometry';
 import { connectionEditingLayer, selectedConnectionId } from './connection-editing-layer';
 import { createTraceLabelsLayer } from './trace-labels-layer';
-import type { ConnectionNetName } from './trace-labels-layer';
+import type { ConnectionNetInfo } from './trace-labels-layer';
 
 export { connectionPoints } from './connection-geometry';
 
@@ -54,7 +54,7 @@ function junctionConnectionCount({ doc }: Snapshot, ids: readonly string[]): num
 
 export function createConnectionsUi(
   ids: IdGen,
-  { roleColor, netName }: { roleColor: ConnectionRoleColor; netName: ConnectionNetName },
+  { roleColor, netInfo }: { roleColor: ConnectionRoleColor; netInfo: ConnectionNetInfo },
 ): UiModule {
   return {
     id: 'connections',
@@ -64,7 +64,7 @@ export function createConnectionsUi(
       createAirLinesLayer(roleColor),
       junctionsLayer,
       connectionEditingLayer,
-      createTraceLabelsLayer(netName),
+      createTraceLabelsLayer(netInfo),
     ],
     tools: [createTraceToolSpec(ids)],
     topBar: [{ id: 'connections.airLines', render: () => <AirLinesToggle /> }],
@@ -75,7 +75,7 @@ export function createConnectionsUi(
         id: 'connections.properties',
         appliesTo: ['connection'],
         order: 0,
-        render: ({ selection }) => <ConnectionProperties selection={selection} netName={netName} />,
+        render: ({ selection }) => <ConnectionProperties selection={selection} netInfo={netInfo} />,
       },
     ],
     keys: [

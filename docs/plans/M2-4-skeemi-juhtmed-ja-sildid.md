@@ -113,7 +113,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
    - NC-tähis plaadil ja skeemil O6 järgi.
    - 06 jalgade olekute tabel ja komponentide kirjeldus uuendatakse. Ühenduste tabel ei muutu.
    - Ekraanipildid mõlemas teemas: tihe plaat, valitud komponent mõõdetud jalgadega, NC-jalg kummaski vaates. Kasutaja kinnitab kujunduse.
-   - Ülesanne on jagatud kolmeks kaardiks: [M2-4-2](../tasks/M2-4-2.md) on komponent, jalad ja NC, [M2-4-2b](../tasks/M2-4-2b.md) on näidupillid, tähise suurus ja „?“ märk ning M2-4-2c on infomull.
+   - Ülesanne on jagatud kolmeks kaardiks: [M2-4-2](../tasks/M2-4-2.md) on komponent, jalad ja NC, [M2-4-2b](../tasks/M2-4-2b.md) on näidupillid, tähise suurus ja „?“ märk ning [M2-4-2c](../tasks/M2-4-2c.md) on infomull.
 3. **Teegi ikoonid ja avatud kirje** (rada A, [kujunduse v2](../design/komponendid-v2/kujundus-v2.md) osa A).
    - Teegi rea ikoon 44×30 ja avatud kirje pealtvaade on kujunduse v2 järgi: täidetud padjad, jalg 1 ruudu või lõigatud nurgaga, polaarsus ja tüübimärgid.
    - Rea teine rida näitab korpust ja mõõte kümnendkomaga. Täpne vorm on kaardil jalajälje generaatori parameetrite järgi.

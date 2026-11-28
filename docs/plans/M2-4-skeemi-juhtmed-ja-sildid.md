@@ -146,7 +146,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
 
 7. **Mõõtmine ja piiks skeemilt** (rada A, otsus 6, O5).
    - Must sond, Piiks ja kiirühendus registreeritakse ka skeemivaates samade käskudega.
-   - Jala valik skeemil avab Mõõda-ploki nagu plaadil.
+   - Jala valik skeemil avab Mõõda-ploki nagu plaadil. Pooleli sisestatud näit ja valitud jalg jäävad vaatevahetusel alles (Astra kasutatavuse katse 2026-11-28).
    - Skeemi jala otsas on olekumärk: ühendatud, mõõdetud OK, kahtlane, NC ja musta sondi ankur.
    - Piiksuga salvestatud ühendus ilmub skeemil õhujoonena. Näidud on pillides ja infomullis (ülesanne 2).
 
@@ -176,6 +176,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
 
 ## Mis jääb järgmistesse plaanidesse
 
+- **Teemakaart pärast M2.4 (kasutaja 2026-11-28):** kuld-must tume teema ja roheline lõuend Astra prototüübist, hele teema jääb alles. Tingimused on failis [teema must ja kuld](../design/teema-must-kuld/teema-must-kuld.md).
 - **Vormingu otsus (hiljem, kasutaja loaga):** vabalt paigutatav võrgusilt skeemil ja kumera juhtme kuju säilitamine harul (M2.1 leid 16, O3).
 - **M3:** arhitektuuriauditist tabamisindeksi ehitus ainult geomeetria muutusel, enne mõõdetakse Tauris (05), ja üks ajavõrdleja mõõtmistele (07).
 - **M4:** automaatpaigutus abilisena (ELK), tekstimärkused (`textNotes`, M4.1) ning foto ja lõuendi ühine teisendustabel ekspordi juures (leid 18).

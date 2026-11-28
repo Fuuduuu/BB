@@ -48,8 +48,8 @@ test('library_rows_show_silhouettes_at_240px', async ({ page }) => {
   );
   for (const metric of metrics) {
     expect(metric, metric.name ?? '').toMatchObject({
-      width: 28,
-      height: 18,
+      width: 44,
+      height: 30,
       hidden: 'true',
       shapeFits: true,
       nameFits: true,
@@ -81,9 +81,12 @@ test('library_rows_show_silhouettes_at_240px', async ({ page }) => {
   await library.getByRole('combobox', { name: 'Jalgu', exact: true }).selectOption('14');
   const preview = library.getByRole('img', { name: 'Pealtvaade: SOIC, 14 jalga', exact: true });
   const previewBox = await bounds(preview);
-  expect({ width: previewBox.width, height: previewBox.height }).toEqual({
-    width: 120,
-    height: 72,
+  const panelWidth = await library.locator('.pcbk-library__params').evaluate((panel) => {
+    const style = getComputedStyle(panel);
+    return panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   });
+  const previewWidth = Math.min(panelWidth, 280);
+  expect(previewBox.width).toBeCloseTo(previewWidth, 1);
+  expect(previewBox.height).toBeCloseTo((previewWidth * 3) / 5, 1);
   await expect(preview.locator('[data-pad]')).toHaveCount(14);
 });

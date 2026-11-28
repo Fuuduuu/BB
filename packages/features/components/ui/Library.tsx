@@ -4,7 +4,7 @@ import type { IdGen } from '@pcbk/contracts';
 import { Button, Field, useSessionStore, useViewStore } from '@pcbk/ui';
 import { schematicSymbolId } from '@pcbk/domain/schematic';
 import { footprintGeometry, type FootprintParams } from '@pcbk/domain/footprints';
-import type { LibraryEntry } from '../contract';
+import { COMPONENT_LIBRARY, type LibraryEntry } from '../contract';
 import { placementEt } from './i18n/et';
 import { FootprintPreview, FootprintSilhouette } from './FootprintPreview';
 import { FootprintParameters, validatedFootprintParams } from './FootprintParameters';
@@ -12,6 +12,41 @@ import { addPlacedComponent } from './PlaceTool';
 import { beginPlacement, updatePlacementParams, usePlaceStore } from './place-store';
 import type { PlacementAnchor } from './place-store';
 import { libraryName, searchLibrary } from './placement';
+
+function decimal(value: string | number, includeFraction = false): string {
+  if (typeof value === 'string') return value;
+  return includeFraction && Number.isInteger(value)
+    ? `${value},0`
+    : String(value).replace('.', ',');
+}
+
+function dimensionText({ footprint, params, paramSpec }: LibraryEntry): string {
+  const { size, case: caseCode, series, D, pitch, row, body, pins, ep } = params;
+  const family = size ?? caseCode ?? series;
+  const geometry = footprintGeometry(footprint, params);
+  const builtBody = geometry?.body;
+  const padCount = geometry?.pads.length ?? 0;
+  const labels = placementEt.library.dimensions;
+  const parts: string[] = [];
+  if (family !== undefined) parts.push(decimal(family));
+  if ((size !== undefined || caseCode !== undefined) && builtBody?.w && builtBody.h) {
+    parts.push(`${decimal(builtBody.w, true)}×${decimal(builtBody.h, true)}`);
+  }
+  if (D !== undefined) parts.push(`Ø${decimal(D)}`);
+  if (pitch !== undefined) parts.push(`${labels.pitch} ${decimal(pitch)}`);
+  if (row !== undefined) parts.push(`${labels.row} ${decimal(row)}`);
+  if (body !== undefined && Number(body) > 0) parts.push(`${labels.body} ${decimal(body)}`);
+  if (pins !== undefined) {
+    const countsPairs = paramSpec.some(({ key, label }) => key === 'pins' && label === 'pairs');
+    parts.push(`${decimal(countsPairs ? padCount : pins)} ${labels.pins}`);
+  }
+  if (ep === 'jah') parts.push(labels.exposedPad);
+  return parts.length ? parts.join(' · ') : `${padCount} ${labels.pins}`;
+}
+
+const libraryDimensions = new Map(
+  COMPONENT_LIBRARY.map((entry) => [entry.id, dimensionText(entry)]),
+);
 
 function cancelAnchor() {
   usePlaceStore.getState().reset();
@@ -74,6 +109,7 @@ function LibraryParameters({
       <FootprintPreview
         name={libraryName(entry.id)}
         footprint={entry.footprint}
+        kind={entry.kind}
         geometry={placementParams && footprintGeometry(entry.footprint, placementParams)}
       />
       {anchor && ids ? (
@@ -168,11 +204,15 @@ export function Library({ ids }: { ids?: IdGen }) {
                         </span>
                         <span className="pcbk-component-row__body">
                           <span>{libraryName(entry.id)}</span>
-                          {entry.id === 'unknown' && (
-                            <span id={subtitleId} className="pcbk-component-row__value">
-                              {placementEt.library.unknownSubtitle}
-                            </span>
-                          )}
+                          <span className="pcbk-library__dimensions">
+                            {libraryDimensions.get(entry.id)}
+                            {entry.id === 'unknown' && (
+                              <>
+                                {' · '}
+                                <span id={subtitleId}>{placementEt.library.unknownSubtitle}</span>
+                              </>
+                            )}
+                          </span>
                         </span>
                       </button>
                       {entryId === entry.id && (

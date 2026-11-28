@@ -150,6 +150,7 @@ export const placementEt = {
       point: 'Punktid plaadil',
     },
     unknownSubtitle: 'Kohandatud korpus',
+    dimensions: { pitch: 'samm', row: 'rida', body: 'keha', pins: 'jalga', exposedPad: 'EP' },
     preview: (name: string, pins: number) =>
       `Pealtvaade: ${name}${pins > 0 ? `, ${pins} ${pins === 1 ? 'jalg' : 'jalga'}` : ''}`,
     previewInvalid: 'Kontrolli parameetreid',

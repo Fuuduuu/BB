@@ -200,6 +200,8 @@ M2 jaguneb neljaks osaks. Iga osa võetakse eraldi vastu ja neid ehitatakse jär
 - [x] **Jõudlus:** 300 sümboliga skeem püsib [03 § 7.3](03-arhitektuur.md#73-kihid-ja-jõudlus) eelarves. _(Tauri mõõtmine M2-3-7: panoraam 59,34, suum 58,06, lohistus 58,53 fps.)_
 
 ### M2.4 · Skeemi juhtmed, sildid ja mõõtmine skeemilt
+**Olek:** plaani mustand 2026-11-28 ([M2.4 plaan](plans/M2-4-skeemi-juhtmed-ja-sildid.md), ootab kinnitust O1–O7), väljalase `v0.9.0`.
+
 **Sisu:** moodul `schematic`, teine pool.
 - ühendusjooned ja liitepunktid skeemil, võrgusildid, toite- ja maandussümbolid;
 - mõõtmine skeemilt.

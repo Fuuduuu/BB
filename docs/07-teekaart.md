@@ -186,7 +186,7 @@ M2 jaguneb neljaks osaks. Iga osa võetakse eraldi vastu ja neid ehitatakse jär
 - [x] Kasutaja tunneb oma plaadi fotol komponendid ära ja suurused vastavad fotole. _(Kasutaja vastas suitsukatse järel „korras“, 2026-11-25; samme eraldi ei raporteeritud.)_
 
 ### M2.3 · Skeemi sümbolid ja paigutus
-**Olek:** plaan kinnitatud 2026-11-26 ([M2.3 plaan](plans/M2-3-skeemi-sumbolid-ja-paigutus.md), O1–O6), väljalase `v0.8.0`.
+**Olek: valmis ja avaldatud** versioonina `v0.8.0` (2026-11-28), liidetud `4ed9e25`. Kaardid [M2-3-1](tasks/M2-3-1.md)–[M2-3-7](tasks/M2-3-7.md); tõendid, jõudlus, näidisfail ja kasutaja suitsukatse on [M2.3 üleandmises](plans/M2-3-uleandmine.md). Kasutaja tähelepanekud (NC-tähis ja komponendi info jutumullina) lähevad järgmise verstaposti plaani.
 
 **Sisu:** moodul `schematic`, esimene pool.
 - **algab lõuendi taaskasutuse prooviga:** sama lõuend teise koordinaadistikuga (skeemi ruudustik) ilma lõuendi koodi kopeerimata;
@@ -195,9 +195,9 @@ M2 jaguneb neljaks osaks. Iga osa võetakse eraldi vastu ja neid ehitatakse jär
 - ühine valik ja „Näita teises vaates“.
 
 **Valmis kui:**
-- [ ] Skeemil lisatud takisti paigutatakse hiljem fotole sama id-ga; tähise ümbernimetamine ei muuda ühendusi ega mõõtmisi.
-- [ ] Skeem kasutab sama lõuendi baasi ja tabamust nagu plaat (ühiskood, mitte koopia).
-- [ ] **Jõudlus:** 300 sümboliga skeem püsib [03 § 7.3](03-arhitektuur.md#73-kihid-ja-jõudlus) eelarves.
+- [x] Skeemil lisatud takisti paigutatakse hiljem fotole sama id-ga; tähise ümbernimetamine ei muuda ühendusi ega mõõtmisi. _(E2E `schematic_acceptance_end_to_end`.)_
+- [x] Skeem kasutab sama lõuendi baasi ja tabamust nagu plaat (ühiskood, mitte koopia). _(M2-3-2 ja M2-3-4.)_
+- [x] **Jõudlus:** 300 sümboliga skeem püsib [03 § 7.3](03-arhitektuur.md#73-kihid-ja-jõudlus) eelarves. _(Tauri mõõtmine M2-3-7: panoraam 59,34, suum 58,06, lohistus 58,53 fps.)_
 
 ### M2.4 · Skeemi juhtmed, sildid ja mõõtmine skeemilt
 **Sisu:** moodul `schematic`, teine pool.

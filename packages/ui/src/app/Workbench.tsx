@@ -27,6 +27,7 @@ function BoardCanvas({ registry }: { registry: UiRegistry }) {
   // Some layer hits are available only for the current selection.
   const selection = useSessionStore((state) => state.selection);
   const layers = useMemo(() => registry.canvasLayers(), [registry, selection]);
+  const huds = useMemo(() => registry.canvasHuds(), [registry]);
   const tools = useMemo(() => registry.tools(), [registry]);
   const keys = useMemo(() => registry.keys(), [registry]);
   const contextMenu = useMemo(() => registry.contextMenu.bind(registry), [registry]);
@@ -44,6 +45,7 @@ function BoardCanvas({ registry }: { registry: UiRegistry }) {
   return (
     <Canvas
       layers={layers}
+      huds={huds}
       tools={tools}
       keys={keys}
       contextMenu={contextMenu}

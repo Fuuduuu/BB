@@ -11,6 +11,7 @@ import { ComponentDetails } from './ComponentDetails';
 import { ComponentsPanel } from './ComponentsPanel';
 import { createDuplicateAction } from './duplicate';
 import { useHoverStore } from './hover-store';
+import { InfoBubble, type ComponentPinReading } from './InfoBubble';
 import { PinCard, usePinNameFocus } from './PinCard';
 import { Library } from './Library';
 import { OwnPinHint } from './OwnPinHint';
@@ -118,7 +119,7 @@ export type { ComponentPadStyle } from './layers/ComponentsLayer';
 
 export function createComponentsUi(
   ids: IdGen,
-  { padStyle }: { padStyle?: ComponentPadStyle } = {},
+  { padStyle, pinReading }: { padStyle?: ComponentPadStyle; pinReading?: ComponentPinReading } = {},
 ): UiModule {
   const duplicate = createDuplicateAction(ids);
   const layers = padStyle ? createComponentsLayers(padStyle) : COMPONENTS_LAYERS;
@@ -126,6 +127,22 @@ export function createComponentsUi(
     id: 'components',
     title: componentEt.title,
     canvasLayers: [...layers, HOVER_LAYER, ALIGN_LAYER],
+    canvasHuds: [
+      {
+        id: 'components.infoBubble',
+        render: ({ snapshot }) => (
+          <InfoBubble snapshot={snapshot} space="board" pinReading={pinReading} />
+        ),
+      },
+    ],
+    schematicHuds: [
+      {
+        id: 'components.infoBubble',
+        render: ({ snapshot }) => (
+          <InfoBubble snapshot={snapshot} space="schematic" pinReading={pinReading} />
+        ),
+      },
+    ],
     tools: [createPlaceToolSpec(ids), alignToolSpec(), ownPinToolSpec(ids)],
     schematicTools: [createPlaceSchematicToolSpec(ids)],
     keys: [

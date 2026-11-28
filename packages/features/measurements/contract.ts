@@ -1,5 +1,7 @@
 import { IdSchema, MeasuredPinSchema, MeasurementSchema, TimestampSchema } from '@pcbk/domain';
 import type { PinReading } from '@pcbk/domain';
+import type { Snapshot } from '@pcbk/contracts';
+import { formatReading } from '@pcbk/domain/measure';
 import { z } from 'zod';
 
 const MeasurementInputSchema = MeasurementSchema.pick({
@@ -35,6 +37,11 @@ export const BeepRecordSchema = z.strictObject({
 export type AddMeasurementParams = z.infer<typeof AddMeasurementSchema>;
 export type RemoveMeasurementParams = z.infer<typeof RemoveMeasurementSchema>;
 export type BeepRecordParams = z.infer<typeof BeepRecordSchema>;
+
+export function pinReadingText(snapshot: Snapshot, pinUid: string): string | undefined {
+  const reading = snapshot.derived.pinReadings?.[pinUid];
+  return reading && formatReading(reading, reading.mode);
+}
 
 declare module '@pcbk/contracts' {
   interface CommandMap {

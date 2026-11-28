@@ -1,4 +1,4 @@
-import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { Fragment, memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import type { PointerEvent } from 'react';
 import type { DocumentEngine, Snapshot } from '@pcbk/contracts';
 import type { Vec2 } from '@pcbk/domain';
@@ -6,7 +6,9 @@ import { et } from '../shell/i18n/et';
 import { useSessionStore } from '../shell/session-store';
 import type { Preview } from '../shell/session-store';
 import type { ContextMenuItemSpec, KeySpec, UiRegistry } from '../shell/UiRegistry';
+import { clearCanvasHover, trackCanvasHover } from './canvas-hover-store';
 import { CanvasHud } from './CanvasHud';
+import type { HudSpec } from './CanvasHud';
 import { ContextMenu } from './ContextMenu';
 import { createHitIndex } from './hit-index';
 import { LabelObstaclesContext } from './label-obstacles';
@@ -14,16 +16,18 @@ import { useCanvasContextMenu } from './use-canvas-context-menu';
 import { useCanvasControls } from './use-canvas-controls';
 import { useCanvasKeys } from './use-canvas-keys';
 import { GESTURE_OVERSCAN, useCanvasView } from './use-canvas-view';
+import { useCanvasWheel } from './use-canvas-wheel';
 import { createPanToolSpec } from './PanTool';
 import { createSelectToolSpec } from './SelectTool';
 import { SelectionFrameLayer } from './SelectionFrameLayer';
 import { SceneTransformContext } from './scene-text';
-import { pointerWorld, sceneMatrix, screenToScenePoint, zoomAt } from './stage';
+import { pointerWorld, sceneMatrix, screenToScenePoint } from './stage';
 import type { SceneTransform } from './stage';
 import type { CanvasPointer, CanvasTool, LayerSpec, ToolApi, ToolSpec } from './tools';
 type CanvasView = { zoom: number; pan: Vec2 };
 export interface CanvasProps {
   layers: readonly LayerSpec[];
+  huds?: readonly HudSpec[];
   tools: readonly ToolSpec[];
   keys?: readonly KeySpec[];
   contextMenu?: (kind: string) => ContextMenuItemSpec[];
@@ -72,6 +76,7 @@ const getSession = useSessionStore.getState;
 const emptyMoveRefs: UiRegistry['moveRefs'] = () => [];
 export function Canvas({
   layers,
+  huds,
   tools,
   keys,
   contextMenu,
@@ -222,29 +227,11 @@ export function Canvas({
     };
   }, [active, cancel, snapshot.sessionId, toolId, toolset.select]);
 
-  useLayoutEffect(() => {
-    const element = viewport.current;
-    if (!element) return;
-    function onWheel(event: WheelEvent) {
-      event.preventDefault();
-      if (!element || gesture.current || !Number.isFinite(event.deltaY)) return;
-      const before = viewRef.current;
-      const bounds = geometry.current;
-      if (!bounds) return;
-      const step = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? bounds.height : 1;
-      const zoom = Math.max(
-        Math.min(0.05, before.zoom),
-        Math.min(Math.max(32, before.zoom), before.zoom * Math.exp(-event.deltaY * step * 0.002)),
-      );
-      const at = {
-        x: (event.clientX - bounds.left) * bounds.scaleX,
-        y: (event.clientY - bounds.top) * bounds.scaleY,
-      };
-      changeView(zoomAt(before, at, zoom));
-    }
-    element.addEventListener('wheel', onWheel, { passive: false });
-    return () => element.removeEventListener('wheel', onWheel);
-  }, [changeView, geometry, viewRef]);
+  useLayoutEffect(
+    () => () => clearCanvasHover(coordinateSpace),
+    [coordinateSpace, snapshot.sessionId],
+  );
+  useCanvasWheel({ viewport, geometry, viewRef, changeView, isGesturing });
 
   const menu = useCanvasContextMenu({
     api,
@@ -306,6 +293,7 @@ export function Canvas({
       }}
       onContextMenu={menu.onContextMenu}
       onPointerDown={(event) => {
+        clearCanvasHover(coordinateSpace);
         if (gesture.current || (event.button !== 0 && event.button !== 1)) return;
         const tool = event.button === 1 || space.current ? toolset.pan : active;
         const at = pointer(event, tool === toolset.pan);
@@ -321,8 +309,11 @@ export function Canvas({
         const down = gesture.current;
         if (down && down.pointerId !== event.pointerId) return;
         const tool = down?.tool ?? active;
-        tool.onPointerMove(pointer(event, tool === toolset.pan), api);
+        const at = pointer(event, tool === toolset.pan);
+        if (!down) trackCanvasHover(coordinateSpace, at.hit);
+        tool.onPointerMove(at, api);
       }}
+      onPointerLeave={() => clearCanvasHover(coordinateSpace)}
       onPointerUp={(event) => {
         const down = gesture.current;
         if (!down || down.pointerId !== event.pointerId) return;
@@ -379,9 +370,12 @@ export function Canvas({
           </g>
         </g>
       </svg>
-      {active.hud && (
-        <CanvasHud value={{ viewport, scene, fitInsets }}>{active.hud(api, snapshot)}</CanvasHud>
-      )}
+      <CanvasHud value={{ viewport, scene, fitInsets }}>
+        {huds?.map((hud) => (
+          <Fragment key={hud.id}>{hud.render({ snapshot })}</Fragment>
+        ))}
+        {active.hud?.(api, snapshot)}
+      </CanvasHud>
       {menu.open && (
         <ContextMenu
           menuRef={menu.menuRef}

@@ -1,6 +1,8 @@
 export { Canvas } from './Canvas';
 export type { CanvasProps } from './Canvas';
 export { CanvasHudAnchor } from './CanvasHud';
+export type { HudSpec } from './CanvasHud';
+export { useCanvasHover } from './canvas-hover-store';
 export { createHitIndex, pickHit } from './hit-index';
 export type { HitDrag, HitIndex, HitItem, HitMatch, HitShape } from './hit-index';
 export { isToolKeyOrigin } from './tool-key-origin';

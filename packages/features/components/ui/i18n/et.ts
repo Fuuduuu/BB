@@ -1,5 +1,15 @@
 import type { ComponentKind } from '@pcbk/domain';
 
+export const infoBubbleEt = {
+  marking: 'Märgistus',
+  footprint: 'Korpus',
+  pin: 'Jalg',
+  name: 'Nimi',
+  reading: 'Näit',
+  nc: 'NC',
+  morePins: (n: number) => `+ veel ${n} jalga`,
+} as const;
+
 export const componentEt = {
   title: 'Komponendid',
   add: 'Lisa komponent',

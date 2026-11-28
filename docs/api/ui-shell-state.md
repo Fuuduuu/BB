@@ -348,6 +348,8 @@ export interface UiModule {
     bottomBar?: SlotSpec[];
     canvasLayers?: LayerSpec[];
     schematicLayers?: LayerSpec[];
+    canvasHuds?: HudSpec[];
+    schematicHuds?: HudSpec[];
     tools?: ToolSpec[];
     keys?: KeySpec[];
     contextMenu?: ContextMenuItemSpec[];
@@ -380,6 +382,8 @@ export class UiRegistry {
     bottomBar(): SlotSpec[];
     canvasLayers(): LayerSpec[];
     schematicLayers(): LayerSpec[];
+    canvasHuds(): HudSpec[];
+    schematicHuds(): HudSpec[];
     tools(): ToolSpec[];
     keys(): KeySpec[];
     schematicTools(): ToolSpec[];

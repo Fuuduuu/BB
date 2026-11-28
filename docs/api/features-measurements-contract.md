@@ -32,6 +32,11 @@ export type BeepRecordParams = {
 export const BeepRecordSchema: ZodType<BeepRecordParams>;
 ```
 
+### `pinReadingText`
+```ts
+export function pinReadingText(snapshot: Snapshot, pinUid: string): string | undefined;
+```
+
 ### `RemoveMeasurementParams`
 ```ts
 export type RemoveMeasurementParams = {

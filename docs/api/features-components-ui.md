@@ -11,7 +11,8 @@ export type ComponentPadStyle = (snapshot: Pick<Snapshot, 'doc' | 'derived'>, me
 
 ### `createComponentsUi`
 ```ts
-export function createComponentsUi(ids: IdGen, { padStyle }?: {
+export function createComponentsUi(ids: IdGen, { padStyle, pinReading }?: {
     padStyle?: ComponentPadStyle;
+    pinReading?: ComponentPinReading;
 }): UiModule;
 ```

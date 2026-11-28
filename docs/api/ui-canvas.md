@@ -6,13 +6,15 @@ Sisenemispunkt: `packages/ui/src/canvas/index.ts`
 
 ### `Canvas`
 ```ts
-export function Canvas({ layers, tools, keys, contextMenu, moveRefs, itemsInFrame, deleteIds, space: coordinateSpace, sceneTransform, view, onViewChange, snapshot, execute, surface, fitInsets, }: CanvasProps): import("react").JSX.Element;
+export function Canvas({ layers, huds, tools, keys, contextMenu, moveRefs, itemsInFrame, deleteIds, space: coordinateSpace, sceneTransform, view, onViewChange, snapshot, execute, surface, fitInsets, }: CanvasProps): import("react").JSX.Element;
 ```
 
 ### `CanvasHudAnchor`
 ```ts
-export function CanvasHudAnchor({ at: { x, y }, children }: {
+export function CanvasHudAnchor({ at: { x, y }, avoid, pointerEvents, children, }: {
     at: Vec2;
+    avoid?: HudAvoid;
+    pointerEvents?: 'none';
     children: ReactNode;
 }): import("react").JSX.Element;
 ```
@@ -33,6 +35,7 @@ export interface CanvasPointer {
 ```ts
 export interface CanvasProps {
     layers: readonly LayerSpec[];
+    huds?: readonly HudSpec[];
     tools: readonly ToolSpec[];
     keys?: readonly KeySpec[];
     contextMenu?: (kind: string) => ContextMenuItemSpec[];
@@ -140,6 +143,16 @@ export type HitShape = {
 } | {
     type: 'area';
     polygon: Vec2[];
+};
+```
+
+### `HudSpec`
+```ts
+export type HudSpec = {
+    id: string;
+    render(props: {
+        snapshot: Snapshot;
+    }): ReactNode;
 };
 ```
 
@@ -272,6 +285,11 @@ export type TranslatePreviewData = {
     dx: number;
     dy: number;
 };
+```
+
+### `useCanvasHover`
+```ts
+export const useCanvasHover: import("zustand").UseBoundStore<import("zustand").StoreApi<CanvasHover>>;
 ```
 
 ### `useLabelObstacles`

@@ -100,6 +100,7 @@ Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrg
 - Tuvastamata komponendil on 8 px raadiusega `--warn` ring ja selles monokirjas 600 „?“ värviga `--panel`. Märgi keskpunkt asub ekraanil kere ja selle padjandite ühise ümbriskasti paremast ülanurgast 5,6 px paremal ja 5,6 px kõrgemal.
 - DNP korral on kere läbipaistmatus 40%, tähis on läbi kriipsutatud ja kere ümbriskasti diagonaalidel on 1,2 px `--ink-2` rist.
 - Valitud: kontuur `--sel`, 8 käepidet (8 px ruudud), pöördekäepide üleval (ring, 16 px kaugusel).
+- **Infomull.** Plaadil ja skeemil avaneb mull üksiku valitud komponendi või jala kohta. Muudel juhtudel avaneb mull, kui kursor püsib komponendil või selle jalal vähemalt 500 ms. Mull kuvab tähise, väärtuse, märgistuse, korpuse ja jalgade tabeli koos näitudega. NC-jala näidu veerus on „NC“ ja valitud jala rida on esile tõstetud. Tabelis on kuni 12 jalga ning ülejäänute arv. Mull on ekraanil kuni 260 px lai ja proovib ruumi leida komponendi paremal, vasakul, all ja üleval. Mull laseb klõpsu lõuendile läbi ning peitub lohistuse või skaleerimise eelvaate ajal.
 
 ## Mõõda-plokk
 

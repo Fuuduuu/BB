@@ -2,7 +2,7 @@ import type { IdGen, Snapshot } from '@pcbk/contracts';
 import type { EndRef, Vec2 } from '@pcbk/domain';
 import { projectDrawingSegment } from '@pcbk/domain/geometry';
 import { useViewStore } from '@pcbk/ui';
-import type { Selection, UiModule } from '@pcbk/ui';
+import type { ContextMenuItemSpec, Selection, UiModule } from '@pcbk/ui';
 import { ConnectionProperties, endLabel } from './ConnectionProperties';
 import {
   createTraceToolSpec,
@@ -23,6 +23,7 @@ import { connectionEditingLayer, selectedConnectionId } from './connection-editi
 import { createTraceLabelsLayer } from './trace-labels-layer';
 import type { ConnectionNetInfo } from './trace-labels-layer';
 import { createSchematicConnectionsLayer } from './schematic-connections-layer';
+import { schematicEditingLayer } from './schematic-editing-layer';
 import { resetWireTool } from './wire-store';
 
 export { connectionPoints } from './connection-geometry';
@@ -35,6 +36,17 @@ function selectedConnection({ doc }: Snapshot, selection: Selection) {
   const id = selectedConnectionId(selection);
   return id === undefined ? undefined : doc.connections.find((connection) => connection.id === id);
 }
+
+const deleteConnection: ContextMenuItemSpec = {
+  id: 'connections.remove',
+  appliesTo: ['connection'],
+  order: 0,
+  label: () => connectionsEt.deleteConnection,
+  run(api, selection) {
+    const ids = idsOfKind(selection, 'connection');
+    return ids.length > 0 && api.execute('connections.remove', { ids }).ok;
+  },
+};
 
 function selectedPin(selection: Selection): EndRef | undefined {
   const item = selection.items.find(({ kind, componentId }) => kind === 'pin' && componentId);
@@ -70,7 +82,7 @@ export function createConnectionsUi(
       connectionEditingLayer,
       createTraceLabelsLayer(netInfo),
     ],
-    schematicLayers: [createSchematicConnectionsLayer(roleColor)],
+    schematicLayers: [createSchematicConnectionsLayer(roleColor), schematicEditingLayer],
     tools: [createTraceToolSpec(ids)],
     schematicTools: [createWireToolSpec(ids)],
     topBar: [{ id: 'connections.airLines', render: () => <AirLinesToggle /> }],
@@ -209,16 +221,7 @@ export function createConnectionsUi(
           );
         },
       },
-      {
-        id: 'connections.remove',
-        appliesTo: ['connection'],
-        order: 0,
-        label: () => connectionsEt.deleteConnection,
-        run(api, selection) {
-          const ids = idsOfKind(selection, 'connection');
-          return ids.length > 0 && api.execute('connections.remove', { ids }).ok;
-        },
-      },
+      deleteConnection,
       {
         id: 'junctions.remove',
         appliesTo: ['junction'],
@@ -257,6 +260,23 @@ export function createConnectionsUi(
           return !!end && startTraceFrom(api, end);
         },
       },
+    ],
+    schematicContextMenu: [
+      {
+        id: 'connections.removeSchematicDrawing',
+        appliesTo: ['connection'],
+        order: -1,
+        label: () => connectionsEt.removeSchematicDrawing,
+        available: (snapshot, selection) => !!selectedConnection(snapshot, selection)?.schematic,
+        run(api, selection) {
+          const connection = selectedConnection(api.snapshot(), selection);
+          return (
+            !!connection?.schematic &&
+            api.execute('connections.removeSchematicDrawing', { ids: [connection.id] }).ok
+          );
+        },
+      },
+      deleteConnection,
     ],
   };
 }

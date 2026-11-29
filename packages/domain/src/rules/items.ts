@@ -8,6 +8,7 @@ import type { RuleReport } from './connections';
 import { RuleRejected, RuleTargetNotFound } from './errors';
 import { endAcceptsDrawing } from './layers';
 import { pinKey, resolveNets } from './nets';
+import { withSchematicWireFollow } from './schematic-follow';
 
 export const ItemRefSchema = z.strictObject({ kind: z.literal('component'), id: z.string() });
 export type ItemRef = z.infer<typeof ItemRefSchema>;
@@ -63,17 +64,27 @@ export function translateItems(
 ): void {
   const ids = new Set(items.map(({ id }) => id));
   const components = new Map(doc.components.map((component) => [component.id, component]));
+  if (view === 'schematic') {
+    withSchematicWireFollow(
+      doc,
+      (end) => 'pin' in end && ids.has(end.pin.c),
+      () => {
+        for (const id of ids) {
+          const component = components.get(id);
+          if (!component) throw new RuleTargetNotFound(id);
+          const { schematic } = component;
+          if (!schematic) throw new RuleRejected('component_not_on_schematic');
+          const { at } = schematic;
+          const next = snapToSchematicGrid({ x: at.x + delta.x, y: at.y + delta.y });
+          if (next.x !== at.x || next.y !== at.y) schematic.at = next;
+        }
+      },
+    );
+    return;
+  }
   for (const id of ids) {
     const component = components.get(id);
     if (!component) throw new RuleTargetNotFound(id);
-    if (view === 'schematic') {
-      const { schematic } = component;
-      if (!schematic) throw new RuleRejected('component_not_on_schematic');
-      const { at } = schematic;
-      const next = snapToSchematicGrid({ x: at.x + delta.x, y: at.y + delta.y });
-      if (next.x !== at.x || next.y !== at.y) schematic.at = next;
-      continue;
-    }
     const { board } = component;
     if (!board) throw new RuleRejected('component_not_placed');
     if (delta.x !== 0) board.center.x += delta.x;

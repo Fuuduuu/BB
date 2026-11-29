@@ -2,42 +2,96 @@ import type { Snapshot } from '@pcbk/contracts';
 import type { Vec2 } from '@pcbk/domain';
 import { endKey, schematicEndpoints, schematicPath } from '@pcbk/domain/rules';
 import { useSessionStore } from '@pcbk/ui';
-import type { HitItem, LayerSpec } from '@pcbk/ui';
+import type { HitItem, LayerSpec, Preview } from '@pcbk/ui';
 import { airLineHitsEnabled, useAirLinesVisible } from './air-lines-view';
 import type { ConnectionRoleColor } from './layers';
+import {
+  previewSchematicEnd,
+  previewSchematicJunction,
+  previewSchematicPath,
+  SCHEMATIC_EDIT_OWNERS,
+  SCHEMATIC_JUNCTION_OWNER,
+  schematicEditMotion,
+} from './schematic-edit-geometry';
 
 type Doc = Snapshot['doc'];
 type Connection = Doc['connections'][number];
-type Drawing = Pick<Connection, 'id' | 'basis'> & {
+type DrawingBase = Pick<Connection, 'id' | 'basis' | 'a' | 'b'> & {
   memberKey: string;
-} & ({ kind: 'wire'; points: string } | { kind: 'air'; a: Vec2; b: Vec2 });
+};
+type Wire = DrawingBase & { kind: 'wire'; path: Vec2[]; points: string };
+type Drawing = Wire | (DrawingBase & { kind: 'air'; start: Vec2; end: Vec2 });
+type JunctionHit = HitItem & {
+  shape: { type: 'point'; at: Vec2; r: number };
+  drag: NonNullable<HitItem['drag']>;
+};
 type SchematicGeometry = {
   drawings: Drawing[];
   junctions: { id: string; at: Vec2; placed: boolean }[];
+  junctionPositions: Map<string, Vec2>;
+  origins: Map<string, Vec2>;
+  wires: Map<string, Wire>;
   hits: HitItem[];
+  junctionsAtPins: { hit: JunctionHit; rank: number }[];
 };
 
 const ink = 'var(--ink)';
 const junctionRadius = 0.5;
 const lineStyle = { strokeWidth: 1.5, vectorEffect: 'non-scaling-stroke' };
 const geometryCache = new WeakMap<Doc, SchematicGeometry>();
+const pointKey = ({ x, y }: Vec2) => `${x},${y}`;
+const pointList = (path: readonly Vec2[]) => path.map(({ x, y }) => `${x},${y}`).join(' ');
 
-function schematicGeometry(doc: Doc): SchematicGeometry {
+export function schematicGeometry(doc: Doc): SchematicGeometry {
   const cached = geometryCache.get(doc);
   if (cached) return cached;
   const endpoints = schematicEndpoints(doc);
-  const geometry: SchematicGeometry = { drawings: [], junctions: [], hits: [] };
+  const geometry: SchematicGeometry = {
+    drawings: [],
+    junctions: [],
+    junctionPositions: new Map(),
+    origins: new Map(),
+    wires: new Map(),
+    hits: [],
+    junctionsAtPins: [],
+  };
+  for (const { id, schematic } of doc.components) {
+    if (schematic) geometry.origins.set(id, schematic.at);
+  }
+  const junctionKeys = new Set(doc.junctions.map(({ id }) => endKey({ junction: id })));
+  const pins = new Set<string>();
+  for (const [key, at] of endpoints) {
+    if (!junctionKeys.has(key)) pins.add(pointKey(at));
+  }
+  const junctionCountAtPin = new Map<string, number>();
   for (const { id, schematic } of doc.junctions) {
     const at = endpoints.get(endKey({ junction: id }));
     if (!at) continue;
     geometry.junctions.push({ id, at, placed: schematic !== undefined });
-    geometry.hits.push({
+    geometry.junctionPositions.set(id, at);
+    const hit: JunctionHit = {
       kind: 'junction',
       id,
       shape: { type: 'point', at, r: junctionRadius },
       // An inferred junction can land on a pin. Prefer the pin over the junction there.
       priority: 1.5,
-    });
+      drag: {
+        owner: SCHEMATIC_JUNCTION_OWNER,
+        commit(delta, api) {
+          const current = schematicGeometry(api.snapshot().doc).junctionPositions.get(id);
+          if (!current) return;
+          const at = previewSchematicJunction(id, current, { kind: 'junction', id, delta });
+          api.execute('connections.moveSchematicJunction', { id, at });
+        },
+      },
+    };
+    geometry.hits.push(hit);
+    const key = pointKey(at);
+    if (pins.has(key)) {
+      const rank = junctionCountAtPin.get(key) ?? 0;
+      geometry.junctionsAtPins.push({ hit, rank });
+      junctionCountAtPin.set(key, rank + 1);
+    }
   }
   for (const connection of doc.connections) {
     const memberKey = endKey(connection.a);
@@ -46,17 +100,14 @@ function schematicGeometry(doc: Doc): SchematicGeometry {
     if (!a || !b) continue;
     const path = schematicPath(connection, endpoints);
     const { id, basis } = connection;
-    geometry.drawings.push(
-      path
-        ? {
-            kind: 'wire',
-            id,
-            basis,
-            memberKey,
-            points: path.map(({ x, y }) => `${x},${y}`).join(' '),
-          }
-        : { kind: 'air', id, basis, memberKey, a, b },
-    );
+    const drawing = { id, basis, memberKey, a: connection.a, b: connection.b };
+    if (path) {
+      const wire: Wire = { ...drawing, kind: 'wire', path, points: pointList(path) };
+      geometry.wires.set(id, wire);
+      geometry.drawings.push(wire);
+    } else {
+      geometry.drawings.push({ ...drawing, kind: 'air', start: a, end: b });
+    }
     const points = path ?? [a, b];
     for (let segment = 1; segment < points.length; segment += 1) {
       geometry.hits.push({
@@ -83,27 +134,31 @@ function SchematicConnections({
   snapshot,
   zoom,
   roleColor,
+  preview,
 }: {
   snapshot: Snapshot;
   zoom: number;
   roleColor: ConnectionRoleColor;
+  preview: Preview | null;
 }) {
   const airLinesVisible = useAirLinesVisible();
   const items = useSessionStore(({ selection }) => selection.items);
   const selected = new Set(items.filter(({ kind }) => kind === 'connection').map(({ id }) => id));
-  const { drawings, junctions } = schematicGeometry(snapshot.doc);
+  const { drawings, junctions, origins } = schematicGeometry(snapshot.doc);
+  const motion = schematicEditMotion(preview, origins);
   return (
     <g data-layer="connections.schematic" pointerEvents="none" aria-hidden="true">
       {drawings.map((drawing) => {
         const { id, kind, basis, memberKey } = drawing;
         const level = snapshot.derived.connectionLevels?.[id]?.level ?? basis;
         if (kind === 'wire') {
+          const path = previewSchematicPath(drawing.path, drawing, motion);
           return (
             <polyline
               key={id}
               data-connection={id}
               data-drawing={kind}
-              points={drawing.points}
+              points={path === drawing.path ? drawing.points : pointList(path)}
               fill="none"
               stroke={selected.has(id) ? 'var(--accent)' : ink}
               strokeDasharray={level === 'assumed' ? '6 4' : undefined}
@@ -112,7 +167,8 @@ function SchematicConnections({
           );
         }
         if (!airLinesVisible) return null;
-        const { a, b } = drawing;
+        const a = previewSchematicEnd(drawing.a, drawing.start, motion);
+        const b = previewSchematicEnd(drawing.b, drawing.end, motion);
         const { color, conflict } = roleColor(snapshot, memberKey);
         const coordinates = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
         const dash = level === 'measured' ? '2 3' : '6 4';
@@ -138,20 +194,23 @@ function SchematicConnections({
           </g>
         );
       })}
-      {junctions.map(({ id, at, placed }) => (
-        <circle
-          key={id}
-          data-junction={id}
-          data-placed={placed}
-          cx={at.x}
-          cy={at.y}
-          r={Math.max(junctionRadius, 2.5 / zoom)}
-          fill={placed ? ink : 'none'}
-          stroke={placed ? undefined : ink}
-          strokeWidth={1.5}
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
+      {junctions.map(({ id, at, placed }) => {
+        const position = previewSchematicJunction(id, at, motion);
+        return (
+          <circle
+            key={id}
+            data-junction={id}
+            data-placed={placed}
+            cx={position.x}
+            cy={position.y}
+            r={Math.max(junctionRadius, 2.5 / zoom)}
+            fill={placed ? ink : 'none'}
+            stroke={placed ? undefined : ink}
+            strokeWidth={1.5}
+            vectorEffect="non-scaling-stroke"
+          />
+        );
+      })}
     </g>
   );
 }
@@ -160,8 +219,14 @@ export function createSchematicConnectionsLayer(roleColor: ConnectionRoleColor):
   return {
     id: 'connections.schematic',
     z: 8,
-    render: ({ snapshot, zoom }) => (
-      <SchematicConnections snapshot={snapshot} zoom={zoom} roleColor={roleColor} />
+    previewOwners: SCHEMATIC_EDIT_OWNERS,
+    render: ({ snapshot, zoom, preview }) => (
+      <SchematicConnections
+        snapshot={snapshot}
+        zoom={zoom}
+        roleColor={roleColor}
+        preview={preview}
+      />
     ),
     hits: ({ doc }) => schematicGeometry(doc).hits,
   };

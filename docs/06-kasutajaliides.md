@@ -103,6 +103,10 @@ Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrg
 
 Haru jagab ka teise vaate olemasoleva joonistuse samas suhtelises kohas, kui selle mõlemad otsad on teada. Uus haru on teises vaates õhujoon. Üks tagasivõtmine taastab mõlema vaate joonistused.
 
+Valitud skeemijuhtmel on käepidemed käänupunktides ja lõikudel. Käänupunkt haakub ruudustikule ning naaberlõigud jäävad täisnurkseks. Lõiku saab lohistada risti selle suunaga. Liitepunkti lohistamine kinnitab selle asukoha ruudustikul. Juhtmed järgivad liitepunkti ning sümboli jalgu sümboli liigutamisel, pööramisel ja peegeldamisel. Üks `Ctrl+Z` võtab kogu muudatuse tagasi. `Esc` tühistab poolelioleva lohistuse.
+
+Skeemi ühenduse menüü „Eemalda skeemijoonistus“ jätab ühenduse skeemile õhujoonena ja säilitab plaadijoonistuse. „Kustuta ühendus“ eemaldab ühenduse mõlemast vaatest. `Del` kustutab valitud ühenduse.
+
 ## Komponendid
 
 - Kere täide on `--panel` (62%), kontuur `--body` (1,4 px) ja üks 4 px `--halo`-kontuur.

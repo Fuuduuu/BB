@@ -11,7 +11,9 @@ import {
   removeBoardDrawing,
   removeConnections,
   removeJunctions,
+  withSchematicWireFollow,
 } from '@pcbk/domain/rules';
+import { snapToSchematicGrid } from '@pcbk/domain/schematic';
 import { CommandTargetNotFound, reject } from '@pcbk/engine';
 import type { CommandSpec, EngineModule } from '@pcbk/engine';
 import {
@@ -23,9 +25,11 @@ import {
   DrawOnSchematicSchema,
   InsertWaypointSchema,
   MoveJunctionSchema,
+  MoveSchematicJunctionSchema,
   RemoveWaypointSchema,
   SetLabelOffsetSchema,
   UpdateConnectionSchema,
+  UpdateSchematicSchema,
 } from '../contract';
 import type {
   AddConnectionsParams,
@@ -36,9 +40,11 @@ import type {
   DrawOnSchematicParams,
   InsertWaypointParams,
   MoveJunctionParams,
+  MoveSchematicJunctionParams,
   RemoveWaypointParams,
   SetLabelOffsetParams,
   UpdateConnectionParams,
+  UpdateSchematicParams,
 } from '../contract';
 import { connectionLevelsDerive } from './derive';
 
@@ -139,6 +145,18 @@ const update: CommandSpec<UpdateConnectionParams> = {
   },
 };
 
+const updateSchematic: CommandSpec<UpdateSchematicParams> = {
+  id: 'connections.updateSchematic',
+  title: 'connections.updateSchematic',
+  params: UpdateSchematicSchema,
+  run(doc, { id, waypoints }) {
+    const connection = doc.connections.find((entry) => entry.id === id);
+    if (!connection) throw new CommandTargetNotFound(id);
+    if (!connection.schematic) reject('not_drawn');
+    connection.schematic.waypoints = waypoints;
+  },
+};
+
 const insertWaypoint: CommandSpec<InsertWaypointParams> = {
   id: 'connections.insertWaypoint',
   title: 'connections.insertWaypoint',
@@ -184,6 +202,25 @@ const moveJunction: CommandSpec<MoveJunctionParams> = {
   },
 };
 
+const moveSchematicJunction: CommandSpec<MoveSchematicJunctionParams> = {
+  id: 'connections.moveSchematicJunction',
+  title: 'connections.moveSchematicJunction',
+  params: MoveSchematicJunctionSchema,
+  run(doc, { id, at }) {
+    const junction = doc.junctions.find((entry) => entry.id === id);
+    if (!junction) throw new CommandTargetNotFound(id);
+    const next = snapToSchematicGrid(at);
+    if (junction.schematic?.at.x === next.x && junction.schematic.at.y === next.y) return;
+    withSchematicWireFollow(
+      doc,
+      (end) => 'junction' in end && end.junction === id,
+      () => {
+        junction.schematic = { at: next };
+      },
+    );
+  },
+};
+
 const attachJunction: CommandSpec<AttachJunctionToPinParams> = {
   id: 'junctions.attachToPin',
   title: 'junctions.attachToPin',
@@ -223,6 +260,18 @@ const removeDrawing: CommandSpec<ConnectionIdsParams> = {
   },
 };
 
+const removeSchematicDrawing: CommandSpec<ConnectionIdsParams> = {
+  id: 'connections.removeSchematicDrawing',
+  title: 'connections.removeSchematicDrawing',
+  params: ConnectionIdsSchema,
+  run(doc, { ids }) {
+    const selected = new Set(existingIds(doc.connections, ids));
+    for (const connection of doc.connections) {
+      if (selected.has(connection.id)) delete connection.schematic;
+    }
+  },
+};
+
 const removeJunction: CommandSpec<ConnectionIdsParams> = {
   id: 'junctions.remove',
   title: 'junctions.remove',
@@ -244,12 +293,15 @@ export const connectionsEngine: EngineModule = {
     drawOnSchematic,
     branch,
     update,
+    updateSchematic,
     insertWaypoint,
     removeWaypoint,
     setLabelOffset,
     remove,
     removeDrawing,
+    removeSchematicDrawing,
     moveJunction,
+    moveSchematicJunction,
     attachJunction,
     removeJunction,
   ],

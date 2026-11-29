@@ -7,6 +7,7 @@ export const connectionsEt = {
   insertWaypoint: 'Lisa käänupunkt',
   removeWaypoint: 'Eemalda käänupunkt',
   removeBoardDrawing: 'Eemalda joonistus',
+  removeSchematicDrawing: 'Eemalda skeemijoonistus',
   deleteConnection: 'Kustuta ühendus',
   deleteJunction: (count: number) =>
     `Kustuta liitepunkt (${count} ${count === 1 ? 'ühendus' : 'ühendust'})`,

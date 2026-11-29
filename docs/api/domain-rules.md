@@ -117,6 +117,14 @@ export function endsAcceptSchematic(doc: SchematicPositions, ends: readonly EndR
 export function flipComponentSides(doc: BoardDoc, ids: readonly string[]): void;
 ```
 
+### `followSchematicPath`
+
+Adjust a wire for new endpoint positions and return its full route, including both ends.
+
+```ts
+export function followSchematicPath(path: readonly Vec2[], nextA: Vec2, nextB: Vec2): Vec2[];
+```
+
 ### `inferredBoardEndpoints`
 
 Board junction positions for rendering, including inferred endpoints for air lines.
@@ -300,6 +308,14 @@ export function schematicEndpoints(doc: SchematicPositions, ends?: readonly EndR
 export function schematicPath(connection: SchematicConnection, endpoints: ReadonlyMap<string, Vec2>): Vec2[] | undefined;
 ```
 
+### `simplifySchematicPath`
+
+Keep the endpoints while removing adjacent duplicates and intermediate straight-line points.
+
+```ts
+export function simplifySchematicPath(points: readonly Vec2[]): Vec2[];
+```
+
 ### `translateItems`
 ```ts
 export function translateItems(doc: BoardDoc, items: readonly ItemRef[], delta: Vec2, view?: 'board' | 'schematic'): void;
@@ -310,4 +326,12 @@ export function translateItems(doc: BoardDoc, items: readonly ItemRef[], delta: 
 export function validateJunctionAttachment(doc: DrawingPositions & {
     readonly connections: readonly AttachmentConnection[];
 }, id: string, pin: PinRef): void;
+```
+
+### `withSchematicWireFollow`
+
+Update directly affected sketches in the same transaction as moving their endpoints.
+
+```ts
+export function withSchematicWireFollow(doc: BoardDoc, moves: (end: EndRef) => boolean, change: () => void): void;
 ```

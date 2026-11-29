@@ -25,3 +25,8 @@ export type { NetInfo, NetsDerived } from './net-info';
 export { pinSpacingMm, scaleFromPins } from './scale-from-pins';
 export type { PhysicalPin } from './scale-from-pins';
 export { endsAcceptSchematic, schematicEndpoints, schematicPath } from './schematic-drawing';
+export {
+  followSchematicPath,
+  simplifySchematicPath,
+  withSchematicWireFollow,
+} from './schematic-follow';

@@ -67,6 +67,8 @@ export const SetLabelOffsetSchema = z.strictObject({
 });
 export const MoveJunctionSchema = z.strictObject({ id: z.string(), at: Vec2Schema });
 export const AttachJunctionToPinSchema = z.strictObject({ id: z.string(), pin: PinRefSchema });
+export const UpdateSchematicSchema = UpdateConnectionSchema;
+export const MoveSchematicJunctionSchema = MoveJunctionSchema;
 
 export const ConnectionLevelsSchema = z.record(
   IdSchema,
@@ -87,6 +89,8 @@ export type RemoveWaypointParams = z.infer<typeof RemoveWaypointSchema>;
 export type SetLabelOffsetParams = z.infer<typeof SetLabelOffsetSchema>;
 export type MoveJunctionParams = z.infer<typeof MoveJunctionSchema>;
 export type AttachJunctionToPinParams = z.infer<typeof AttachJunctionToPinSchema>;
+export type UpdateSchematicParams = z.infer<typeof UpdateSchematicSchema>;
+export type MoveSchematicJunctionParams = z.infer<typeof MoveSchematicJunctionSchema>;
 
 declare module '@pcbk/contracts' {
   interface CommandMap {
@@ -100,6 +104,9 @@ declare module '@pcbk/contracts' {
     'connections.setLabelOffset': SetLabelOffsetParams;
     'connections.remove': ConnectionIdsParams;
     'connections.removeBoardDrawing': ConnectionIdsParams;
+    'connections.updateSchematic': UpdateSchematicParams;
+    'connections.moveSchematicJunction': MoveSchematicJunctionParams;
+    'connections.removeSchematicDrawing': ConnectionIdsParams;
     'junctions.move': MoveJunctionParams;
     'junctions.attachToPin': AttachJunctionToPinParams;
     'junctions.remove': ConnectionIdsParams;

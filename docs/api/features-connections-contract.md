@@ -120,6 +120,19 @@ export type MoveJunctionParams = {
 export const MoveJunctionSchema: ZodType<MoveJunctionParams>;
 ```
 
+### `MoveSchematicJunctionParams`
+```ts
+export type MoveSchematicJunctionParams = {
+    id: string;
+    at: { x: number; y: number; };
+};
+```
+
+### `MoveSchematicJunctionSchema`
+```ts
+export const MoveSchematicJunctionSchema: ZodType<MoveSchematicJunctionParams>;
+```
+
 ### `RemoveWaypointParams`
 ```ts
 export type RemoveWaypointParams = {
@@ -162,6 +175,19 @@ export type UpdateConnectionParams = {
 ### `UpdateConnectionSchema`
 ```ts
 export const UpdateConnectionSchema: ZodType<UpdateConnectionParams>;
+```
+
+### `UpdateSchematicParams`
+```ts
+export type UpdateSchematicParams = {
+    id: string;
+    waypoints: { x: number; y: number; }[];
+};
+```
+
+### `UpdateSchematicSchema`
+```ts
+export const UpdateSchematicSchema: ZodType<UpdateSchematicParams>;
 ```
 
 ### `WIRE_WIDTH_MM`

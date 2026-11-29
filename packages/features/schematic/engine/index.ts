@@ -1,4 +1,5 @@
 import type { BoardDoc } from '@pcbk/domain';
+import { withSchematicWireFollow } from '@pcbk/domain/rules';
 import { schematicContacts, schematicSymbolId, snapToSchematicGrid } from '@pcbk/domain/schematic';
 import { CommandTargetNotFound, reject } from '@pcbk/engine';
 import type { CommandSpec, EngineModule } from '@pcbk/engine';
@@ -19,20 +20,27 @@ const place: CommandSpec<SchematicPlaceParams> = {
   id: 'schematic.place',
   title: 'schematic.place',
   params: SchematicPlaceSchema,
-  alsoWrites: ['components'],
+  alsoWrites: ['components', 'connections'],
   run(doc, { items }) {
-    for (const { id, at, rot, mirror } of items) {
-      const target = component(doc, id);
-      const symbol = schematicSymbolId(target.kind);
-      if (symbol === null) reject('no_symbol');
-      target.schematic = {
-        ...target.schematic,
-        symbol,
-        at: snapToSchematicGrid(at),
-        rot,
-        mirror,
-      };
-    }
+    const ids = new Set(items.map(({ id }) => id));
+    withSchematicWireFollow(
+      doc,
+      (end) => 'pin' in end && ids.has(end.pin.c),
+      () => {
+        for (const { id, at, rot, mirror } of items) {
+          const target = component(doc, id);
+          const symbol = schematicSymbolId(target.kind);
+          if (symbol === null) reject('no_symbol');
+          target.schematic = {
+            ...target.schematic,
+            symbol,
+            at: snapToSchematicGrid(at),
+            rot,
+            mirror,
+          };
+        }
+      },
+    );
   },
 };
 

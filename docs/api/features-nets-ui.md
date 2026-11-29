@@ -8,3 +8,8 @@ Sisenemispunkt: `packages/features/nets/ui/index.tsx`
 ```ts
 export function createNetsUi(ids: IdGen, connectionPoints: ConnectionPoints, saveTextFile?: AppHost['saveTextFile']): UiModule;
 ```
+
+### `hideSchematicAirLine`
+```ts
+export function hideSchematicAirLine(snapshot: Snapshot, memberKey: string): boolean;
+```

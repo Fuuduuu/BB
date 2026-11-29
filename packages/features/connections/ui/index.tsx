@@ -23,6 +23,7 @@ import { connectionEditingLayer, selectedConnectionId } from './connection-editi
 import { createTraceLabelsLayer } from './trace-labels-layer';
 import type { ConnectionNetInfo } from './trace-labels-layer';
 import { createSchematicConnectionsLayer } from './schematic-connections-layer';
+import type { HideSchematicAirLine } from './schematic-connections-layer';
 import { schematicEditingLayer } from './schematic-editing-layer';
 import { resetWireTool } from './wire-store';
 
@@ -70,7 +71,15 @@ function junctionConnectionCount({ doc }: Snapshot, ids: readonly string[]): num
 
 export function createConnectionsUi(
   ids: IdGen,
-  { roleColor, netInfo }: { roleColor: ConnectionRoleColor; netInfo: ConnectionNetInfo },
+  {
+    roleColor,
+    netInfo,
+    hideSchematicAirLine,
+  }: {
+    roleColor: ConnectionRoleColor;
+    netInfo: ConnectionNetInfo;
+    hideSchematicAirLine?: HideSchematicAirLine;
+  },
 ): UiModule {
   return {
     id: 'connections',
@@ -82,7 +91,10 @@ export function createConnectionsUi(
       connectionEditingLayer,
       createTraceLabelsLayer(netInfo),
     ],
-    schematicLayers: [createSchematicConnectionsLayer(roleColor), schematicEditingLayer],
+    schematicLayers: [
+      createSchematicConnectionsLayer(roleColor, hideSchematicAirLine),
+      schematicEditingLayer,
+    ],
     tools: [createTraceToolSpec(ids)],
     schematicTools: [createWireToolSpec(ids)],
     topBar: [{ id: 'connections.airLines', render: () => <AirLinesToggle /> }],

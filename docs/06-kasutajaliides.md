@@ -107,6 +107,10 @@ Valitud skeemijuhtmel on käepidemed käänupunktides ja lõikudel. Käänupunkt
 
 Skeemi ühenduse menüü „Eemalda skeemijoonistus“ jätab ühenduse skeemile õhujoonena ja säilitab plaadijoonistuse. „Kustuta ühendus“ eemaldab ühenduse mõlemast vaatest. `Del` kustutab valitud ühenduse.
 
+Vajuta skeemil `L` ja klõpsa jalal või liitepunktil. Sama sisendi avab kontekstimenüü „Võrgusilt…“. `Enter` salvestab võrgu nime ja rolli ühe tagasivõetava sammuna. `Esc` sulgeb sisendi muutmata. Sama nimi või roll ei ühenda eri võrke.
+
+Maandusrolliga võrk saab IEC maandussümboli ning toiterolliga võrk rolli nimega noole. Sümbol kuvatakse igal skeemil oleval jalal, millel pole joonistatud juhet. Täielikult juhtmestatud võrgul saab sümboli esimene jalg tähiste loomulikus järjestuses. Kasutaja antud nimi jääb oma ankru juurde. Nende võrkude õhujooned on skeemil peidetud ja tabamuseta. Rollikonfliktiga võrgul jäävad õhujooned nähtavaks.
+
 ## Komponendid
 
 - Kere täide on `--panel` (62%), kontuur `--body` (1,4 px) ja üks 4 px `--halo`-kontuur.

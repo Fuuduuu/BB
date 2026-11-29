@@ -16,6 +16,7 @@ import {
 
 type Doc = Snapshot['doc'];
 type Connection = Doc['connections'][number];
+export type HideSchematicAirLine = (snapshot: Snapshot, memberKey: string) => boolean;
 type DrawingBase = Pick<Connection, 'id' | 'basis' | 'a' | 'b'> & {
   memberKey: string;
 };
@@ -31,6 +32,7 @@ type SchematicGeometry = {
   junctionPositions: Map<string, Vec2>;
   origins: Map<string, Vec2>;
   wires: Map<string, Wire>;
+  airLineMembers: Map<string, string>;
   hits: HitItem[];
   junctionsAtPins: { hit: JunctionHit; rank: number }[];
 };
@@ -52,6 +54,7 @@ export function schematicGeometry(doc: Doc): SchematicGeometry {
     junctionPositions: new Map(),
     origins: new Map(),
     wires: new Map(),
+    airLineMembers: new Map(),
     hits: [],
     junctionsAtPins: [],
   };
@@ -107,6 +110,7 @@ export function schematicGeometry(doc: Doc): SchematicGeometry {
       geometry.drawings.push(wire);
     } else {
       geometry.drawings.push({ ...drawing, kind: 'air', start: a, end: b });
+      geometry.airLineMembers.set(id, memberKey);
     }
     const points = path ?? [a, b];
     for (let segment = 1; segment < points.length; segment += 1) {
@@ -134,11 +138,13 @@ function SchematicConnections({
   snapshot,
   zoom,
   roleColor,
+  hideSchematicAirLine,
   preview,
 }: {
   snapshot: Snapshot;
   zoom: number;
   roleColor: ConnectionRoleColor;
+  hideSchematicAirLine: HideSchematicAirLine | undefined;
   preview: Preview | null;
 }) {
   const airLinesVisible = useAirLinesVisible();
@@ -166,7 +172,7 @@ function SchematicConnections({
             />
           );
         }
-        if (!airLinesVisible) return null;
+        if (!airLinesVisible || hideSchematicAirLine?.(snapshot, memberKey)) return null;
         const a = previewSchematicEnd(drawing.a, drawing.start, motion);
         const b = previewSchematicEnd(drawing.b, drawing.end, motion);
         const { color, conflict } = roleColor(snapshot, memberKey);
@@ -215,7 +221,10 @@ function SchematicConnections({
   );
 }
 
-export function createSchematicConnectionsLayer(roleColor: ConnectionRoleColor): LayerSpec {
+export function createSchematicConnectionsLayer(
+  roleColor: ConnectionRoleColor,
+  hideSchematicAirLine?: HideSchematicAirLine,
+): LayerSpec {
   return {
     id: 'connections.schematic',
     z: 8,
@@ -225,9 +234,17 @@ export function createSchematicConnectionsLayer(roleColor: ConnectionRoleColor):
         snapshot={snapshot}
         zoom={zoom}
         roleColor={roleColor}
+        hideSchematicAirLine={hideSchematicAirLine}
         preview={preview}
       />
     ),
-    hits: ({ doc }) => schematicGeometry(doc).hits,
+    hits: (snapshot) => {
+      const { hits, airLineMembers } = schematicGeometry(snapshot.doc);
+      if (!hideSchematicAirLine) return hits;
+      return hits.filter(({ id, kind }) => {
+        const memberKey = kind === 'connection' ? airLineMembers.get(id) : undefined;
+        return memberKey === undefined || !hideSchematicAirLine(snapshot, memberKey);
+      });
+    },
   };
 }

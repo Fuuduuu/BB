@@ -9,6 +9,8 @@ import { drawingEndpoint, endAcceptsDrawing } from './layers';
 import type { DrawingPositions } from './layers';
 import { endKey, endRefsByKey, pinKey, resolveNets } from './nets';
 import type { NetMembership } from './nets';
+import { splitBoardBranchSchematic } from './schematic-drawing';
+import type { BranchPlan, BranchTarget, SchematicPositions } from './schematic-drawing';
 
 export interface RuleReport {
   removedLabels: NetLabel[];
@@ -318,11 +320,6 @@ export function attachJunctionToPin(doc: BoardDoc, id: string, pin: PinRef): Rul
   return { removedLabels: [] };
 }
 
-type BranchTarget = Pick<Connection, 'id' | 'a' | 'b' | 'basis'> & {
-  readonly board?:
-    (Omit<Drawing, 'waypoints'> & { readonly waypoints: readonly Vec2[] }) | undefined;
-};
-
 interface BranchInput {
   target: string;
   segment: number;
@@ -332,18 +329,10 @@ interface BranchInput {
   trace: Pick<Connection, 'id' | 'a' | 'b' | 'board'>;
 }
 
-interface BranchPlan {
-  targetIndex: number;
-  junction: Junction;
-  targetEnd: EndRef;
-  targetWaypoints: Vec2[];
-  split: Connection;
-  trace: Connection;
-}
-
 /** Prepare all edits together so the preview and the command validate the same branch. */
 export function branchConnection(
-  doc: DrawingPositions & { readonly connections: readonly BranchTarget[] },
+  doc: DrawingPositions &
+    Omit<SchematicPositions, 'connections'> & { readonly connections: readonly BranchTarget[] },
   input: BranchInput,
 ): BranchPlan {
   const { at, junctionId, segment, splitId, trace } = input;
@@ -375,16 +364,23 @@ export function branchConnection(
     throw new RuleRejected('branch_point_off_trace');
   }
 
+  const schematic = projected && splitBoardBranchSchematic(doc, target, segment, projected);
   return {
     targetIndex,
-    junction: { id: junctionId, board: { at, layer: board.layer } },
+    junction: {
+      id: junctionId,
+      board: { at, layer: board.layer },
+      ...(schematic && { schematic: { at: schematic.at } }),
+    },
     targetEnd: { junction: junctionId },
     targetWaypoints: board.waypoints.slice(0, segment),
+    targetSchematic: schematic && { waypoints: schematic.before },
     split: {
       id: splitId,
       a: { junction: junctionId },
       b: target.b,
       basis: target.basis,
+      ...(schematic && { schematic: { waypoints: schematic.after } }),
       board: {
         kind: board.kind,
         layer: board.layer,

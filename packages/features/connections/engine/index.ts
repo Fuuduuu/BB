@@ -90,6 +90,8 @@ const branch: CommandSpec<BranchConnectionParams> = {
     const target = doc.connections[plan.targetIndex]!;
     target.b = plan.targetEnd;
     target.board!.waypoints = plan.targetWaypoints;
+    if (plan.targetSchematic) target.schematic = plan.targetSchematic;
+    else if (target.schematic) delete target.schematic;
     doc.junctions.push(plan.junction);
     doc.connections.push(plan.split, plan.trace);
   },

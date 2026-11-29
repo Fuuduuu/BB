@@ -28,7 +28,7 @@ export type BeepOutcome = {
 Prepare all edits together so the preview and the command validate the same branch.
 
 ```ts
-export function branchConnection(doc: DrawingPositions & {
+export function branchConnection(doc: DrawingPositions & Omit<SchematicPositions, 'connections'> & {
     readonly connections: readonly BranchTarget[];
 }, input: BranchInput): BranchPlan;
 ```
@@ -271,6 +271,16 @@ export function scaleFromPins(doc: BoardDoc, { componentId, pinA, pinB, targetA,
     targetB: Vec2;
     mm: number;
 }): void;
+```
+
+### `schematicEndpoints`
+```ts
+export function schematicEndpoints(doc: SchematicPositions): ReadonlyMap<string, Vec2>;
+```
+
+### `schematicPath`
+```ts
+export function schematicPath(connection: SchematicConnection, endpoints: ReadonlyMap<string, Vec2>): Vec2[] | undefined;
 ```
 
 ### `translateItems`

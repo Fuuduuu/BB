@@ -20,6 +20,7 @@ import { distance } from './trace-geometry';
 import { connectionEditingLayer, selectedConnectionId } from './connection-editing-layer';
 import { createTraceLabelsLayer } from './trace-labels-layer';
 import type { ConnectionNetInfo } from './trace-labels-layer';
+import { createSchematicConnectionsLayer } from './schematic-connections-layer';
 
 export { connectionPoints } from './connection-geometry';
 
@@ -66,6 +67,7 @@ export function createConnectionsUi(
       connectionEditingLayer,
       createTraceLabelsLayer(netInfo),
     ],
+    schematicLayers: [createSchematicConnectionsLayer(roleColor)],
     tools: [createTraceToolSpec(ids)],
     topBar: [{ id: 'connections.airLines', render: () => <AirLinesToggle /> }],
     bottomBar: [{ id: 'connections.trace', render: () => <TraceHint /> }],

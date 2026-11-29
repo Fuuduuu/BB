@@ -87,12 +87,17 @@ Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrg
 | Juhe | pidev, kumer kaar (juhe on plaadist kõrgemal) |
 | Õhujoon, oletatud (ühendus ilma fotojoonistuseta) | 1,5 px katkendjoon `6 4`; kihina peidetav |
 | Õhujoon, mõõdetud | 1,5 px punktiirjoon `2 3` + ✓ |
-| Liitepunkt (haru) | täidetud täpp 2,5 × raja laius (vähemalt 5 px) nii plaadil kui ka skeemil; ristuvad jooned ilma täpita **ei ole** ühendatud |
+| Liitepunkt plaadil | täidetud täpp 2,5 × raja laius (vähemalt 5 px); ristuvad jooned ilma täpita **ei ole** ühendatud |
+| Juhe skeemil | 1,5 px `--ink` murdjoon; oletatud ühendus on katkendjoon `6 4`, nähtud ja mõõdetud ühendus on pidevad. Valitud juhe on `--accent`. |
+| Õhujoon skeemil | sirge joon skeemijoonistuseta ühenduse teadaolevate otste vahel, samade kriipsude ja värviga kui plaadil. Õhujoonte lüliti peidab joone ja selle tabamuse mõlemas vaates. |
+| Liitepunkt skeemil | raadius 0,5 mm (vähemalt 2,5 px ekraanil). Paigutatud liitepunkt on täidetud `--ink` täpp. Paigutamata liitepunkt on naabrite keskel kontuurina. |
 | Lahtine ots | tühi ring raja lõpus |
 | Mõõtmine aegunud või kustutatud | joonistatakse algse taseme järgi (nähtud rada või oletatud õhujoon) ilma ✓-märgita; kontekstis „Mõõda uuesti“ |
 | Raja silt | võrgu nimi raja kõrval; lohistatav nihe, vaikimisi peidetud kaugel suumil |
 | Alumine kiht | 70 % läbipaistvusega, kui vaadatakse pealmist poolt |
 | Rollikonflikt | punane 2 px halo ümber kogu võrgu |
+
+Ühenduse valik püsib plaadi ja skeemi vahel. Plaadil haru loomine jagab olemasoleva skeemitee samas suhtelises kohas, kui tee mõlemad otsad on skeemil teada. Uus haru kuvatakse skeemil õhujoonena. Üks tagasivõtmine taastab mõlema vaate joonistused.
 
 ## Komponendid
 

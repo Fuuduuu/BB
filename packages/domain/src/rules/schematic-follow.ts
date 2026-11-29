@@ -84,6 +84,27 @@ export function followSchematicPath(path: readonly Vec2[], nextA: Vec2, nextB: V
   return simplifySchematicPath(route);
 }
 
+function reconnectSchematicPath(points: readonly Vec2[]): Vec2[] {
+  const route = [points[0]!];
+  for (let i = 1; i < points.length; i++) {
+    const start = points[i - 1]!;
+    const end = points[i]!;
+    if (!near(start.x, end.x) && !near(start.y, end.y)) {
+      const following = points[i + 1];
+      const preceding = points[i - 2];
+      // Join the retained route across a corner rather than overshooting a hand-set bend.
+      const horizontalFirst = following
+        ? horizontal(end, following)
+        : preceding
+          ? !horizontal(preceding, start)
+          : horizontal(start, end);
+      route.push(adjacentPoint(end, start, horizontalFirst));
+    }
+    route.push(end);
+  }
+  return simplifySchematicPath(route);
+}
+
 /** Update directly affected sketches in the same transaction as moving their endpoints. */
 export function withSchematicWireFollow(
   doc: BoardDoc,
@@ -101,13 +122,20 @@ export function withSchematicWireFollow(
   const before = schematicEndpoints(doc, ends);
   const paths = drawings.map((wire) => schematicPath(wire, before)?.map(({ x, y }) => ({ x, y })));
   change();
-  const after = schematicEndpoints(doc, ends);
+  const after = schematicEndpoints(
+    doc,
+    drawings.flatMap(({ a, b }) => [a, b]),
+  );
   for (const [index, wire] of drawings.entries()) {
     const path = paths[index];
     const nextA = after.get(endKey(wire.a));
     const nextB = after.get(endKey(wire.b));
-    if (!path || !nextA || !nextB || !wire.schematic) continue;
-    if (samePoint(path[0]!, nextA) && samePoint(path.at(-1)!, nextB)) continue;
-    wire.schematic.waypoints = followSchematicPath(path, nextA, nextB).slice(1, -1);
+    if (!nextA || !nextB || !wire.schematic) continue;
+    if (path && samePoint(path[0]!, nextA) && samePoint(path.at(-1)!, nextB)) continue;
+    // A removed placement has no previous endpoint. The saved bends still anchor the route.
+    const route = path
+      ? followSchematicPath(path, nextA, nextB)
+      : reconnectSchematicPath([nextA, ...wire.schematic.waypoints, nextB]);
+    wire.schematic.waypoints = route.slice(1, -1);
   }
 }

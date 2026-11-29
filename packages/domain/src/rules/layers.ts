@@ -3,6 +3,7 @@ import type { BoardDoc } from '../model/board';
 import type { Component } from '../model/component';
 import type { Connection, Junction } from '../model/connection';
 import type { EndRef, Layer, PinRef, Vec2 } from '../model/primitives';
+import { RuleRejected } from './errors';
 
 export type DrawingKind = NonNullable<Connection['board']>['kind'];
 
@@ -47,4 +48,20 @@ export function endAcceptsDrawing(
     placement !== undefined &&
     (kind === 'wire' || placement.pad.through || placement.side === layer)
   );
+}
+
+export function validateBoardPlacementLayers(doc: BoardDoc, componentId: string): void {
+  for (const { a, b, board } of doc.connections) {
+    if (board?.kind !== 'trace') continue;
+    for (const end of [a, b]) {
+      if (
+        'pin' in end &&
+        end.pin.c === componentId &&
+        drawingEndpoint(doc, end) &&
+        !endAcceptsDrawing(doc, end, board.kind, board.layer)
+      ) {
+        throw new RuleRejected('layer_mismatch');
+      }
+    }
+  }
 }

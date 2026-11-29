@@ -9,7 +9,11 @@ import { drawingEndpoint, endAcceptsDrawing } from './layers';
 import type { DrawingPositions } from './layers';
 import { endKey, endRefsByKey, pinKey, resolveNets } from './nets';
 import type { NetMembership } from './nets';
-import { branchOnSchematic, splitBoardBranchSchematic } from './schematic-drawing';
+import {
+  branchOnSchematic,
+  schematicEndpoints,
+  splitBoardBranchSchematic,
+} from './schematic-drawing';
 import type { BranchDocument, BranchInput, BranchPlan } from './schematic-drawing';
 
 export interface RuleReport {
@@ -31,14 +35,13 @@ function newId(base: string, used: Set<string>): string {
 }
 
 export function newJunction(
-  component: Component,
-  pinId: string,
+  { c, p }: PinRef,
   used: Set<string>,
-  board?: Junction['board'],
+  { board, schematic }: Omit<Junction, 'id'>,
 ): Junction {
-  const result: Junction = { id: newId(`jun_${component.id}_${pinId}`, used) };
+  const result: Junction = { id: newId(`jun_${c}_${p}`, used) };
   if (board) result.board = { at: { ...board.at }, layer: board.layer };
-  if (component.schematic) result.schematic = { at: { ...component.schematic.at } };
+  if (schematic) result.schematic = { at: { ...schematic.at } };
   return result;
 }
 
@@ -90,6 +93,10 @@ export function detachPins(
     record(a, board);
     record(b, board);
   }
+  const schematicPositions = schematicEndpoints(
+    doc,
+    [...contacts.values()].map(({ component, pinId }) => ({ pin: { c: component.id, p: pinId } })),
+  );
 
   const usedJunctions = new Set(doc.junctions.map(({ id }) => id));
   const usedConnections = new Set(doc.connections.map(({ id }) => id));
@@ -106,17 +113,21 @@ export function detachPins(
         : traces.size === 0 && wires.size === 1
           ? wires.values().next().value
           : board?.side;
-    const primary = newJunction(
-      component,
-      pinId,
-      usedJunctions,
-      pad && layer ? { at: pad.at, layer } : undefined,
-    );
+    const pin = { c: component.id, p: pinId };
+    const at = schematicPositions.get(key);
+    const schematic = at && { at };
+    const primary = newJunction(pin, usedJunctions, {
+      board: pad && layer ? { at: pad.at, layer } : undefined,
+      schematic,
+    });
     doc.junctions.push(primary);
     const replacement: ContactJunctions = { primary: primary.id };
     if (board && pad?.through && traces.size === 2) {
       const layer = otherLayer(board.side);
-      const secondary = newJunction(component, pinId, usedJunctions, { at: pad.at, layer });
+      const secondary = newJunction(pin, usedJunctions, {
+        board: { at: pad.at, layer },
+        schematic,
+      });
       doc.junctions.push(secondary);
       replacement.secondary = { layer, id: secondary.id };
       bridges.push({

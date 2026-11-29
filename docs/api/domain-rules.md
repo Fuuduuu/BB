@@ -321,6 +321,11 @@ export function simplifySchematicPath(points: readonly Vec2[]): Vec2[];
 export function translateItems(doc: BoardDoc, items: readonly ItemRef[], delta: Vec2, view?: 'board' | 'schematic'): void;
 ```
 
+### `validateBoardPlacementLayers`
+```ts
+export function validateBoardPlacementLayers(doc: BoardDoc, componentId: string): void;
+```
+
 ### `validateJunctionAttachment`
 ```ts
 export function validateJunctionAttachment(doc: DrawingPositions & {

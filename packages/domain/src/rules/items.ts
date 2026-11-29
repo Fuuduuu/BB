@@ -122,7 +122,10 @@ export function flipComponentSides(doc: BoardDoc, ids: readonly string[]): void 
     const key = `${pinKey(end.pin)}:${layer}`;
     const existing = replacements.get(key);
     if (existing !== undefined) return { junction: existing };
-    const junction = newJunction(previous.component, end.pin.p, used, { at, layer });
+    const junction = newJunction(end.pin, used, {
+      board: { at, layer },
+      schematic: previous.component.schematic,
+    });
     doc.junctions.push(junction);
     replacements.set(key, junction.id);
     return { junction: junction.id };

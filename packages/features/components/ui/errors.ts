@@ -17,8 +17,12 @@ export function commandError(error: EngineError): string {
             return ownPinEt.footprintPinLocked;
           case 'footprint_pins_mismatch':
             return ownPinEt.footprintPinsMismatch;
+          case 'layer_mismatch':
+            return componentEt.layerMismatch;
           case 'duplicate_pin':
             return ownPinEt.duplicatePin;
+          case 'no_symbol':
+            return componentEt.kindNeedsSchematicRemoval;
           case 'pins_coincide':
             return alignEt.errors.pins_coincide;
           case 'scale_from_pins_out_of_range':

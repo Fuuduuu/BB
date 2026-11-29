@@ -40,7 +40,10 @@ export const componentEt = {
   clearNc: 'Eemalda NC-märge',
   ncPin: (id: string) => `Jalg ${id}: kinnitatud ühendamata`,
   invalid: 'Kontrolli sisestatud väärtust.',
+  layerMismatch:
+    'Vaskraja kiht ei sobi komponendi padjandiga. Vali sobiv korpus või paiguta komponent teisele poolele.',
   duplicateRef: 'See tähis on juba kasutusel.',
+  kindNeedsSchematicRemoval: 'Sellel tüübil pole skeemisümbolit. Eemalda esmalt skeemipaigutus.',
   missing: 'Komponenti või jalga ei leitud (võib-olla kustutati).',
   readOnly: 'Projekt on kirjutuskaitstud.',
   failed: 'Muudatust ei saanud teha. Proovi uuesti.',

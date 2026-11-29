@@ -15,7 +15,7 @@ export * from './errors';
 export * from './invariants';
 export * from './items';
 export { inferredBoardEndpoints } from './junction-positions';
-export { endAcceptsDrawing } from './layers';
+export { endAcceptsDrawing, validateBoardPlacementLayers } from './layers';
 export type { DrawingKind } from './layers';
 export { connectionLevels } from './levels';
 export type { ConnectionLevel } from './levels';

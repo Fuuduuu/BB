@@ -31,6 +31,8 @@ Visuaalne keel tuleb prototüübist ([prototype/src/app.css](../prototype/src/ap
 - Paigutatud komponendi kokkupandav jaotis „Korpus“ näitab praegust korpust ja jalgade arvu. „Muuda“ avab teegikirjete valiku samade parameetriväljade ja pealtvaatega. Vahetus säilitab komponendi liigi, asendi ning sama numbriga jalgade nimed, NC ja mõõtmiste seose; uued jalad saavad korpuses määratud nimed.
 - Kui kaduval jalal on mõõtmine, nimi või NC-märge, küsib „Vaheta korpus“ kinnitust ning loetleb jalad vahemikena ja mõju. Mõõtmised jäävad ajaloolistena alles. Korpuse uuesti suurendamine neid ei aktiveeri; `Ctrl+Z` taastab senised jalad ja mõõtmiste aktiivsuse. Ilma mõjuta vahetus ei ava dialoogi.
 - „Tundmatu komponent“ sihtkorpusena säilitab kõik senised jalad ja mõõtmiste seosed ning rakendub kinnitusdialoogita.
+- Kui jala uus padjand ei sobi olemasoleva vaskraja kihiga, lükatakse korpusevahetus või plaadile taaspaigutus tagasi. Veateade selgitab kihi ja padjandi vastuolu.
+- Skeemil järgivad juhtmed tüübi muutmisel, jalakaardi salvestamisel ja taaspaigutamisel samu füüsilisi jalgu ning säilitavad täisnurksed lõigud. Kui uuel tüübil pole skeemisümbolit, tuleb enne tüübi muutmist eemaldada skeemipaigutus.
 - Tahvli paigutus tuleb M5-s (navigaator sahtlina, kontekst alt üles tõusva lehena).
 
 ## Disainitokenid

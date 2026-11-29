@@ -6,6 +6,7 @@ import {
   endAcceptsDrawing,
   endKey,
   endRefsByKey,
+  endsAcceptSchematic,
   isEmptyReport,
   removeBoardDrawing,
   removeConnections,
@@ -19,6 +20,7 @@ import {
   BranchConnectionSchema,
   ConnectionIdsSchema,
   DrawOnBoardSchema,
+  DrawOnSchematicSchema,
   InsertWaypointSchema,
   MoveJunctionSchema,
   RemoveWaypointSchema,
@@ -31,6 +33,7 @@ import type {
   BranchConnectionParams,
   ConnectionIdsParams,
   DrawOnBoardParams,
+  DrawOnSchematicParams,
   InsertWaypointParams,
   MoveJunctionParams,
   RemoveWaypointParams,
@@ -43,6 +46,10 @@ function verifyDrawing(doc: BoardDoc, a: EndRef, b: EndRef, board: DrawOnBoardPa
   const { kind, layer } = board;
   if (!endAcceptsDrawing(doc, a, kind, layer) || !endAcceptsDrawing(doc, b, kind, layer))
     reject('layer_mismatch');
+}
+
+function verifySchematicDrawing(doc: BoardDoc, a: EndRef, b: EndRef) {
+  if (!endsAcceptSchematic(doc, [a, b])) reject('not_on_schematic');
 }
 
 const add: CommandSpec<AddConnectionsParams> = {
@@ -60,8 +67,9 @@ const add: CommandSpec<AddConnectionsParams> = {
       if (!endpoints.has(b)) throw new CommandTargetNotFound(b);
       if (a === b) reject('connection_ends_equal');
       if (item.board) verifyDrawing(doc, item.a, item.b, item.board);
+      if (item.schematic) verifySchematicDrawing(doc, item.a, item.b);
       if (connectivity && connectivity.find(a) === connectivity.find(b)) continue;
-      doc.connections.push({ ...item, basis });
+      doc.connections.push({ ...item, basis: item.schematic && !item.board ? 'assumed' : basis });
       connectivity?.union(a, b);
     }
   },
@@ -81,6 +89,19 @@ const drawOnBoard: CommandSpec<DrawOnBoardParams> = {
   },
 };
 
+const drawOnSchematic: CommandSpec<DrawOnSchematicParams> = {
+  id: 'connections.drawOnSchematic',
+  title: 'connections.drawOnSchematic',
+  params: DrawOnSchematicSchema,
+  run(doc, { id, waypoints }) {
+    const connection = doc.connections.find((entry) => entry.id === id);
+    if (!connection) throw new CommandTargetNotFound(id);
+    if (connection.schematic) reject('already_drawn');
+    verifySchematicDrawing(doc, connection.a, connection.b);
+    connection.schematic = { waypoints };
+  },
+};
+
 const branch: CommandSpec<BranchConnectionParams> = {
   id: 'connections.branch',
   title: 'connections.branch',
@@ -89,7 +110,8 @@ const branch: CommandSpec<BranchConnectionParams> = {
     const plan = branchConnection(doc, input);
     const target = doc.connections[plan.targetIndex]!;
     target.b = plan.targetEnd;
-    target.board!.waypoints = plan.targetWaypoints;
+    if (plan.targetWaypoints) target.board!.waypoints = plan.targetWaypoints;
+    else if (target.board) delete target.board;
     if (plan.targetSchematic) target.schematic = plan.targetSchematic;
     else if (target.schematic) delete target.schematic;
     doc.junctions.push(plan.junction);
@@ -219,6 +241,7 @@ export const connectionsEngine: EngineModule = {
   commands: [
     add,
     drawOnBoard,
+    drawOnSchematic,
     branch,
     update,
     insertWaypoint,

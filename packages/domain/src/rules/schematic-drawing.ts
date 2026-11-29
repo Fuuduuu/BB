@@ -1,7 +1,10 @@
+import { projectDrawingSegment } from '../geometry/board';
 import type { Component, Pin } from '../model/component';
 import type { Connection, Junction } from '../model/connection';
 import type { EndRef, Vec2 } from '../model/primitives';
 import { schematicSymbol, snapToSchematicGrid, symbolToSchematic } from '../schematic';
+import { RuleRejected } from './errors';
+import { junctionEnds, resolveJunctionEndpoints } from './junction-positions';
 import { drawingEndpoint, type DrawingPositions } from './layers';
 import { endKey } from './nets';
 
@@ -28,74 +31,74 @@ export type BranchTarget = Pick<Connection, 'id' | 'basis'> &
       | undefined;
   };
 
+export type BranchDocument = DrawingPositions &
+  Omit<SchematicPositions, 'connections'> & { readonly connections: readonly BranchTarget[] };
+
+export interface BranchInput {
+  view?: 'board' | 'schematic' | undefined;
+  target: string;
+  segment: number;
+  at: Vec2;
+  junctionId: string;
+  splitId: string;
+  trace: Pick<Connection, 'id' | 'a' | 'b' | 'board' | 'schematic'>;
+}
+
 export interface BranchPlan {
   targetIndex: number;
   junction: Junction;
   targetEnd: EndRef;
-  targetWaypoints: Vec2[];
+  targetWaypoints: Vec2[] | undefined;
   targetSchematic: Connection['schematic'];
   split: Connection;
   trace: Connection;
 }
 
-export function schematicEndpoints(doc: SchematicPositions): ReadonlyMap<string, Vec2> {
-  const positions = new Map<string, Vec2>();
-  for (const component of doc.components) {
-    if (!component.schematic) continue;
-    for (const { pinId, end } of schematicSymbol(component)?.pins ?? []) {
-      positions.set(
-        endKey({ pin: { c: component.id, p: pinId } }),
-        symbolToSchematic(component.schematic, end),
-      );
-    }
-  }
-
-  const junctions = new Map(
-    doc.junctions.map(({ id, schematic }) => [endKey({ junction: id }), schematic]),
+function schematicPinPositions(component: SchematicComponent) {
+  const { schematic } = component;
+  if (!schematic) return [];
+  return (schematicSymbol(component)?.pins ?? []).map(
+    ({ pinId, end }) => [pinId, symbolToSchematic(schematic, end)] as const,
   );
-  const unplaced = new Map<string, string[]>();
-  for (const key of [...junctions.keys()].sort()) {
-    const schematic = junctions.get(key);
-    if (schematic) positions.set(key, schematic.at);
-    else unplaced.set(key, []);
-  }
-  for (const { a, b } of doc.connections) {
-    const aKey = endKey(a);
-    const bKey = endKey(b);
-    unplaced.get(aKey)?.push(bKey);
-    unplaced.get(bKey)?.push(aKey);
-  }
+}
 
-  let frontier = [...unplaced]
-    .filter(([, neighbors]) => neighbors.some((neighbor) => positions.has(neighbor)))
-    .map(([key]) => key);
-  while (frontier.length) {
-    const round = new Map<string, Vec2>();
-    for (const key of frontier.sort()) {
-      let x = 0;
-      let y = 0;
-      let count = 0;
-      // Sum in key order so rounding cannot depend on connection order.
-      for (const neighbor of unplaced.get(key)!.sort()) {
-        const at = positions.get(neighbor);
-        if (!at) continue;
-        x += at.x;
-        y += at.y;
-        count++;
-      }
-      round.set(key, { x: x / count, y: y / count });
-    }
-    // Publish together, then only revisit neighbors reached in this round.
-    for (const [key, at] of round) positions.set(key, at);
-    const next = new Set<string>();
-    for (const key of round.keys()) {
-      for (const neighbor of unplaced.get(key)!) {
-        if (unplaced.has(neighbor) && !positions.has(neighbor)) next.add(neighbor);
+/** Resolve all endpoints, or only the requested endpoints and their junction neighbors. */
+export function schematicEndpoints(
+  doc: SchematicPositions,
+  ends?: readonly EndRef[],
+): ReadonlyMap<string, Vec2> {
+  const positions = new Map<string, Vec2>();
+  const pinsByComponent = new Map<string, ReadonlyMap<string, Vec2>>();
+  const junctions = ends
+    ? undefined
+    : new Map(doc.junctions.map(({ id, schematic }) => [id, schematic]));
+  if (!ends) {
+    for (const component of doc.components) {
+      for (const [p, at] of schematicPinPositions(component)) {
+        positions.set(endKey({ pin: { c: component.id, p } }), at);
       }
     }
-    frontier = [...next];
   }
-  return positions;
+  return resolveJunctionEndpoints(
+    doc,
+    ends ?? junctionEnds(doc),
+    (end) => {
+      if ('junction' in end) {
+        if (junctions) return junctions.get(end.junction)?.at;
+        return doc.junctions.find(({ id }) => id === end.junction)?.schematic?.at;
+      }
+      if (!ends) return;
+      const { c, p } = end.pin;
+      let pins = pinsByComponent.get(c);
+      if (!pins) {
+        const component = doc.components.find(({ id }) => id === c);
+        pins = new Map(component && schematicPinPositions(component));
+        pinsByComponent.set(c, pins);
+      }
+      return pins.get(p);
+    },
+    positions,
+  );
 }
 
 export function schematicPath(
@@ -106,6 +109,18 @@ export function schematicPath(
   const a = endpoints.get(endKey(connection.a));
   const b = endpoints.get(endKey(connection.b));
   if (a && b) return [a, ...connection.schematic.waypoints, b];
+}
+
+/** A new drawing needs placed ends. Inferred junctions can move as edges are added. */
+export function endsAcceptSchematic(doc: SchematicPositions, ends: readonly EndRef[]): boolean {
+  const pins: EndRef[] = [];
+  for (const end of ends) {
+    if ('pin' in end) pins.push(end);
+    else if (!doc.junctions.some(({ id, schematic }) => id === end.junction && schematic))
+      return false;
+  }
+  const positions = schematicEndpoints(doc, pins);
+  return pins.every((pin) => positions.has(endKey(pin)));
 }
 
 const clamp = (value: number, a: number, b: number) =>
@@ -124,7 +139,7 @@ function lengthOf(parts: ReturnType<typeof segments>) {
   return parts.reduce((length, { length: chord }) => length + chord, 0);
 }
 
-function boardFraction(path: readonly Vec2[], segment: number, projected: Vec2) {
+function pathFraction(path: readonly Vec2[], segment: number, projected: Vec2) {
   const parts = segments(path);
   const chord = parts[segment]!;
   // A board wire bends off its chord; transfer only its longitudinal progress.
@@ -137,7 +152,17 @@ function boardFraction(path: readonly Vec2[], segment: number, projected: Vec2) 
   return total ? (prefix + clamp(along, 0, chord.length)) / total : 0;
 }
 
-function splitAtFraction(path: readonly Vec2[], fraction: number) {
+function splitAtPoint(path: readonly Vec2[], index: number, at: Vec2) {
+  const matches = (point: Vec2) =>
+    Math.abs(point.x - at.x) < 1e-9 && Math.abs(point.y - at.y) < 1e-9;
+  let before = index + 1;
+  let after = index + 1;
+  while (before > 1 && matches(path[before - 1]!)) before--;
+  while (after < path.length - 1 && matches(path[after]!)) after++;
+  return { at, before: path.slice(1, before), after: path.slice(after, -1) };
+}
+
+function splitAtFraction(path: readonly Vec2[], fraction: number, snap: boolean) {
   const parts = segments(path);
   let remaining = lengthOf(parts) * fraction;
   let index = 0;
@@ -148,24 +173,20 @@ function splitAtFraction(path: readonly Vec2[], fraction: number) {
 
   const { start, end, dx, dy, length } = parts[index]!;
   const along = length ? clamp(remaining / length, 0, 1) : 0;
-  const snapped = snapToSchematicGrid({ x: start.x + dx * along, y: start.y + dy * along });
+  const point = { x: start.x + dx * along, y: start.y + dy * along };
+  if (!snap) return splitAtPoint(path, index, point);
+  const snapped = snapToSchematicGrid(point);
   const at =
     dy === 0
       ? { x: clamp(snapped.x, start.x, end.x), y: start.y }
       : dx === 0
         ? { x: start.x, y: clamp(snapped.y, start.y, end.y) }
         : snapped;
-  const matches = (point: Vec2) =>
-    Math.abs(point.x - at.x) < 1e-9 && Math.abs(point.y - at.y) < 1e-9;
-  let before = index + 1;
-  let after = index + 1;
-  while (before > 1 && matches(path[before - 1]!)) before--;
-  while (after < path.length - 1 && matches(path[after]!)) after++;
-  return { at, before: path.slice(1, before), after: path.slice(after, -1) };
+  return splitAtPoint(path, index, at);
 }
 
 export function splitBoardBranchSchematic(
-  doc: DrawingPositions & SchematicPositions,
+  doc: BranchDocument,
   target: BranchTarget,
   segment: number,
   projected: Vec2,
@@ -174,10 +195,70 @@ export function splitBoardBranchSchematic(
   const a = drawingEndpoint(doc, target.a);
   const b = drawingEndpoint(doc, target.b);
   if (!a || !b) return;
-  const path = schematicPath(target, schematicEndpoints(doc));
+  const path = schematicPath(target, schematicEndpoints(doc, [target.a, target.b]));
   if (!path) return;
   return splitAtFraction(
     path,
-    boardFraction([a, ...target.board.waypoints, b], segment, projected),
+    pathFraction([a, ...target.board.waypoints, b], segment, projected),
+    true,
   );
+}
+
+export function branchOnSchematic(
+  doc: BranchDocument,
+  target: BranchTarget,
+  targetIndex: number,
+  { at, junctionId, segment, splitId, trace }: BranchInput,
+): BranchPlan {
+  if (!target.schematic || !trace.schematic) throw new RuleRejected('not_drawn');
+  if (!Number.isInteger(segment) || segment < 0 || segment > target.schematic.waypoints.length)
+    throw new RuleRejected('invalid_segment');
+  if (!('junction' in trace.b) || trace.b.junction !== junctionId)
+    throw new RuleRejected('branch_end_mismatch');
+
+  const endpoints = schematicEndpoints(doc, [target.a, target.b]);
+  const path = schematicPath(target, endpoints);
+  if (!path || !endsAcceptSchematic(doc, [trace.a])) throw new RuleRejected('not_on_schematic');
+  const projected = projectDrawingSegment(at, path[segment]!, path[segment + 1]!, 'trace');
+  if (!(Math.hypot(at.x - projected.x, at.y - projected.y) <= 0.01)) {
+    throw new RuleRejected('branch_point_off_trace');
+  }
+
+  const schematic = splitAtPoint(path, segment, at);
+  const board = target.board;
+  const a = board && drawingEndpoint(doc, target.a);
+  const b = board && drawingEndpoint(doc, target.b);
+  const boardSplit =
+    board &&
+    a &&
+    b &&
+    splitAtFraction([a, ...board.waypoints, b], pathFraction(path, segment, projected), false);
+  return {
+    targetIndex,
+    junction: {
+      id: junctionId,
+      schematic: { at },
+      ...(board && boardSplit && { board: { at: boardSplit.at, layer: board.layer } }),
+    },
+    targetEnd: { junction: junctionId },
+    targetWaypoints: boardSplit?.before,
+    targetSchematic: { waypoints: schematic.before },
+    split: {
+      id: splitId,
+      a: { junction: junctionId },
+      b: target.b,
+      basis: target.basis,
+      schematic: { waypoints: schematic.after },
+      ...(board &&
+        boardSplit && {
+          board: {
+            kind: board.kind,
+            layer: board.layer,
+            widthMm: board.widthMm,
+            waypoints: boardSplit.after,
+          },
+        }),
+    },
+    trace: { id: trace.id, a: trace.a, b: trace.b, schematic: trace.schematic, basis: 'assumed' },
+  };
 }

@@ -14,6 +14,8 @@ export const connectionsEt = {
   traceTop: 'Rada · pealmine',
   traceBottom: 'Rada · alumine',
   traceWire: 'Juhe',
+  wireTool: 'Juhe',
+  wireFailed: 'Juhet ei saanud salvestada.',
   startTrace: 'Alusta rada siit',
   resetLabelOffset: 'Lähtesta sildi asukoht',
   basisVisual: 'Alus: nähtud',

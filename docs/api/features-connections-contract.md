@@ -7,10 +7,10 @@ Sisenemispunkt: `packages/features/connections/contract.ts`
 ### `AddConnectionsParams`
 ```ts
 export type AddConnectionsParams = {
-    items: { id: string; a: { pin: { c: string; p: string; }; } | { junction: string; }; b: { pin: { c: string; p: string; }; } | { junction: string; }; board?: { kind: "trace" | "wire"; layer: "top" | "bottom"; waypoints: { x: number; y: number; }[]; widthMm: number; } | undefined; }[];
+    items: { id: string; a: { pin: { c: string; p: string; }; } | { junction: string; }; b: { pin: { c: string; p: string; }; } | { junction: string; }; board?: { kind: "trace" | "wire"; layer: "top" | "bottom"; waypoints: { x: number; y: number; }[]; widthMm: number; } | undefined; schematic?: { waypoints: { x: number; y: number; }[]; } | undefined; }[];
     basis: "assumed" | "visual";
     skipJoined: boolean;
-    junctions?: { id: string; board: { at: { x: number; y: number; }; layer: "top" | "bottom"; }; }[] | undefined;
+    junctions?: { id: string; board?: { at: { x: number; y: number; }; layer: "top" | "bottom"; } | undefined; schematic?: { at: { x: number; y: number; }; } | undefined; }[] | undefined;
 };
 ```
 
@@ -40,7 +40,8 @@ export type BranchConnectionParams = {
     at: { x: number; y: number; };
     junctionId: string;
     splitId: string;
-    trace: { id: string; a: { pin: { c: string; p: string; }; } | { junction: string; }; b: { pin: { c: string; p: string; }; } | { junction: string; }; board?: { kind: "trace" | "wire"; layer: "top" | "bottom"; waypoints: { x: number; y: number; }[]; widthMm: number; } | undefined; };
+    trace: { id: string; a: { pin: { c: string; p: string; }; } | { junction: string; }; b: { pin: { c: string; p: string; }; } | { junction: string; }; board?: { kind: "trace" | "wire"; layer: "top" | "bottom"; waypoints: { x: number; y: number; }[]; widthMm: number; } | undefined; schematic?: { waypoints: { x: number; y: number; }[]; } | undefined; };
+    view?: "board" | "schematic" | undefined;
 };
 ```
 
@@ -77,6 +78,19 @@ export type DrawOnBoardParams = {
 ### `DrawOnBoardSchema`
 ```ts
 export const DrawOnBoardSchema: ZodType<DrawOnBoardParams>;
+```
+
+### `DrawOnSchematicParams`
+```ts
+export type DrawOnSchematicParams = {
+    id: string;
+    waypoints: { x: number; y: number; }[];
+};
+```
+
+### `DrawOnSchematicSchema`
+```ts
+export const DrawOnSchematicSchema: ZodType<DrawOnSchematicParams>;
 ```
 
 ### `InsertWaypointParams`

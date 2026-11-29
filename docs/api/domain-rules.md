@@ -28,9 +28,7 @@ export type BeepOutcome = {
 Prepare all edits together so the preview and the command validate the same branch.
 
 ```ts
-export function branchConnection(doc: DrawingPositions & Omit<SchematicPositions, 'connections'> & {
-    readonly connections: readonly BranchTarget[];
-}, input: BranchInput): BranchPlan;
+export function branchConnection(doc: BranchDocument, input: BranchInput): BranchPlan;
 ```
 
 ### `componentTopology`
@@ -106,9 +104,25 @@ export const endKey: (end: EndRef) => string;
 export function endRefsByKey(doc: BoardDoc): ReadonlyMap<string, EndRef>;
 ```
 
+### `endsAcceptSchematic`
+
+A new drawing needs placed ends.
+
+```ts
+export function endsAcceptSchematic(doc: SchematicPositions, ends: readonly EndRef[]): boolean;
+```
+
 ### `flipComponentSides`
 ```ts
 export function flipComponentSides(doc: BoardDoc, ids: readonly string[]): void;
+```
+
+### `inferredBoardEndpoints`
+
+Board junction positions for rendering, including inferred endpoints for air lines.
+
+```ts
+export function inferredBoardEndpoints(doc: DrawingPositions & JunctionGraph, lookup?: EndpointLookup): ReadonlyMap<string, Vec2>;
 ```
 
 ### `Invariant`
@@ -274,8 +288,11 @@ export function scaleFromPins(doc: BoardDoc, { componentId, pinA, pinB, targetA,
 ```
 
 ### `schematicEndpoints`
+
+Resolve all endpoints, or only the requested endpoints and their junction neighbors.
+
 ```ts
-export function schematicEndpoints(doc: SchematicPositions): ReadonlyMap<string, Vec2>;
+export function schematicEndpoints(doc: SchematicPositions, ends?: readonly EndRef[]): ReadonlyMap<string, Vec2>;
 ```
 
 ### `schematicPath`

@@ -3,14 +3,14 @@ import type { BoardDoc } from '../model/board';
 import type { Component } from '../model/component';
 import type { Connection, Junction } from '../model/connection';
 import type { NetLabel } from '../model/net';
-import type { EndRef, Layer, PinRef, Vec2 } from '../model/primitives';
+import type { EndRef, Layer, PinRef } from '../model/primitives';
 import { RuleRejected, RuleTargetNotFound } from './errors';
 import { drawingEndpoint, endAcceptsDrawing } from './layers';
 import type { DrawingPositions } from './layers';
 import { endKey, endRefsByKey, pinKey, resolveNets } from './nets';
 import type { NetMembership } from './nets';
-import { splitBoardBranchSchematic } from './schematic-drawing';
-import type { BranchPlan, BranchTarget, SchematicPositions } from './schematic-drawing';
+import { branchOnSchematic, splitBoardBranchSchematic } from './schematic-drawing';
+import type { BranchDocument, BranchInput, BranchPlan } from './schematic-drawing';
 
 export interface RuleReport {
   removedLabels: NetLabel[];
@@ -320,25 +320,13 @@ export function attachJunctionToPin(doc: BoardDoc, id: string, pin: PinRef): Rul
   return { removedLabels: [] };
 }
 
-interface BranchInput {
-  target: string;
-  segment: number;
-  at: Vec2;
-  junctionId: string;
-  splitId: string;
-  trace: Pick<Connection, 'id' | 'a' | 'b' | 'board'>;
-}
-
 /** Prepare all edits together so the preview and the command validate the same branch. */
-export function branchConnection(
-  doc: DrawingPositions &
-    Omit<SchematicPositions, 'connections'> & { readonly connections: readonly BranchTarget[] },
-  input: BranchInput,
-): BranchPlan {
+export function branchConnection(doc: BranchDocument, input: BranchInput): BranchPlan {
   const { at, junctionId, segment, splitId, trace } = input;
   const targetIndex = doc.connections.findIndex(({ id }) => id === input.target);
   const target = doc.connections[targetIndex];
   if (!target) throw new RuleTargetNotFound(input.target);
+  if (input.view === 'schematic') return branchOnSchematic(doc, target, targetIndex, input);
 
   const board = target.board;
   if (!board) throw new RuleRejected('not_drawn');
@@ -388,6 +376,6 @@ export function branchConnection(
         waypoints: board.waypoints.slice(segment),
       },
     },
-    trace: { ...trace, basis: 'visual' },
+    trace: { id: trace.id, a: trace.a, b: trace.b, board: newDrawing, basis: 'visual' },
   };
 }

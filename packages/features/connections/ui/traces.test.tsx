@@ -4,7 +4,7 @@ import type { Measurement } from '@pcbk/domain';
 import { projectDrawingSegment, wirePath } from '@pcbk/domain/geometry';
 import { useSessionStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef } from '../../measurements/__tests__/workspace';
+import { mountMeasurements, pinRef, pointer } from '../../measurements/__tests__/workspace';
 
 const end = (junction: string) => ({ junction });
 const pinEnd = (p: string) => ({ pin: { c: 'cmp_u1', p } });
@@ -259,4 +259,50 @@ test('level_marks_draw_above_crossing_traces', () => {
     'polyline',
     'text',
   ]);
+});
+
+test('unplaced_junction_on_board_uses_neighbour_centroid', () => {
+  const anchors = [
+    { id: 'jun_left', at: { x: 80, y: 220 } },
+    { id: 'jun_right', at: { x: 280, y: 220 } },
+    { id: 'jun_bottom', at: { x: 180, y: 340 } },
+  ];
+  const junction = 'jun_schematic_branch';
+  const { svg, engine } = mountMeasurements({
+    seed(doc) {
+      // The saved result of a schematic branch on a wire without a board drawing.
+      doc.junctions.push(
+        { id: junction, schematic: { at: { x: 50.8, y: 50.8 } } },
+        ...anchors.map(({ id, at }, index) => ({
+          id,
+          board: { at, layer: 'top' as const },
+          schematic: { at: { x: (index + 1) * 25.4, y: 25.4 } },
+        })),
+      );
+      doc.connections.push(
+        ...anchors.map(({ id }) => ({
+          id: `con_${id}`,
+          a: end(id),
+          b: end(junction),
+          basis: 'assumed' as const,
+          schematic: { waypoints: [] },
+        })),
+      );
+    },
+  });
+  const { x, y } = { x: 180, y: 260 };
+  const dot = svg.querySelector(
+    `[data-layer="connections.junctions"] circle[cx="${x}"][cy="${y}"]`,
+  );
+  expect.soft(dot?.getAttribute('fill')).toBe('none');
+  expect.soft(dot?.getAttribute('stroke')).toBeTruthy();
+  const airLines = Array.from(
+    svg.querySelectorAll('[data-layer="connections.airLines"] line'),
+    (line) => ['x1', 'y1', 'x2', 'y2'].map((key) => Number(line.getAttribute(key))),
+  );
+  expect.soft(airLines).toEqual(anchors.map(({ at }) => [at.x, at.y, x, y]));
+  pointer(svg, 'pointerdown', x, y);
+  pointer(svg, 'pointerup', x, y);
+  expect(useSessionStore.getState().selection.items).toEqual([{ kind: 'junction', id: junction }]);
+  expect(engine.snapshot().doc.junctions.find(({ id }) => id === junction)?.board).toBeUndefined();
 });

@@ -11,6 +11,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { FakeProjects } from '../../../client/src/__tests__/fakes';
 import { idGenerator, setupWithAllFeatures } from '../../__tests__/helpers';
 import { uiFeatures } from '../../ui';
+import { createAirLinesLayer, createTracesLayer } from './layers';
 
 function resistor(ref: string, boardAt: Vec2, schematicAt?: Vec2): Component {
   const id = `cmp_${ref.toLowerCase()}`;
@@ -259,4 +260,78 @@ test('schematic_wire_click_selects_connection_in_both_views', async () => {
 
   fireEvent.click(schematicButton);
   expect(wire()?.getAttribute('stroke')).toBe('var(--accent)');
+});
+
+test('selected_connection_is_highlighted_in_both_views', () => {
+  const doc = newBoardDoc('Sünteetiline ühenduse esiletõst');
+  const r1 = resistor('R1', { x: 30, y: 20 }, { x: 25.4, y: 25.4 });
+  const r2 = resistor('R2', { x: 90, y: 20 }, { x: 76.2, y: 25.4 });
+  doc.scale.pxPerMm = 10;
+  doc.components.push(r1, r2);
+  doc.connections.push(
+    {
+      id: 'con_drawn',
+      a: pinEnd(r1, '1'),
+      b: pinEnd(r2, '1'),
+      basis: 'visual',
+      board: { kind: 'trace', layer: 'top', widthMm: 0.4, waypoints: [] },
+      schematic: { waypoints: [] },
+    },
+    { id: 'con_air', a: pinEnd(r1, '2'), b: pinEnd(r2, '2'), basis: 'assumed' },
+  );
+  const { engine } = setupWithAllFeatures(doc);
+  const registry = new UiRegistry(uiFeatures(idGenerator(), () => {}));
+  const layerIds = ['connections.traces', 'connections.airLines', 'connections.schematic'];
+  const layers = [...registry.canvasLayers(), ...registry.schematicLayers()].filter(({ id }) =>
+    layerIds.includes(id),
+  );
+  expect(layers).toHaveLength(3);
+  const snapshot = engine.snapshot();
+  const zoom = 2;
+  const { container, rerender } = render(
+    <>
+      {layers.map((layer) => (
+        <svg key={layer.id}>{layer.render({ snapshot, zoom, preview: null })}</svg>
+      ))}
+    </>,
+  );
+  const select = (id: string) =>
+    act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'connection', id }] }));
+  const trace = container.querySelector('[data-layer="connections.traces"] polyline');
+  const traceUnderlay = () =>
+    container.querySelector('[data-layer="connections.traces"] path[stroke="var(--sel)"]');
+  const airUnderlay = () =>
+    container.querySelector('[data-layer="connections.airLines"] path[stroke="var(--sel)"]');
+  const schematicStroke = (id: string) =>
+    container
+      .querySelector(`[data-layer="connections.schematic"] [data-connection="${id}"]`)
+      ?.getAttribute('stroke');
+
+  expect(trace?.getAttribute('stroke-width')).toBe('4');
+  select('con_drawn');
+  expect.soft(traceUnderlay()?.getAttribute('d')).toBe(`M ${trace?.getAttribute('points')}`);
+  // The 4-unit trace is 8 px on screen at zoom 2. A 2 px margin on either side adds 2 units.
+  expect.soft(traceUnderlay()?.getAttribute('stroke-width')).toBe('6');
+  expect.soft(airUnderlay()).toBeNull();
+  expect(schematicStroke('con_drawn')).toBe('var(--accent)');
+
+  select('con_air');
+  expect.soft(traceUnderlay()).toBeNull();
+  // The air line's stroke does not scale, so 1.5 px + 2 px on each side is 5.5 px.
+  expect.soft(airUnderlay()?.getAttribute('stroke-width')).toBe('5.5');
+  expect.soft(airUnderlay()?.getAttribute('vector-effect')).toBe('non-scaling-stroke');
+  expect(schematicStroke('con_air')).toBe('var(--accent)');
+
+  const conflictingRole = () => ({ conflict: true });
+  rerender(
+    <>
+      {[createTracesLayer(conflictingRole), createAirLinesLayer(conflictingRole)].map((layer) => (
+        <svg key={layer.id}>{layer.render({ snapshot, zoom, preview: null })}</svg>
+      ))}
+    </>,
+  );
+  // The conflict stroke is 3.5 px on the air line and 5 units (10 px) on the trace.
+  expect.soft(airUnderlay()?.getAttribute('stroke-width')).toBe('7.5');
+  select('con_drawn');
+  expect.soft(traceUnderlay()?.getAttribute('stroke-width')).toBe('7');
 });

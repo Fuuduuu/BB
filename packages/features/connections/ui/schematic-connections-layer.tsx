@@ -71,7 +71,7 @@ function schematicGeometry(doc: Doc): SchematicGeometry {
         },
         // The layer is below symbols, whose bodies and pins keep their hits.
         priority: -1,
-        ...(!path && { enabled: airLineHitsEnabled }),
+        ...(path ? { data: { segment: segment - 1 } } : { enabled: airLineHitsEnabled }),
       });
     }
   }
@@ -132,7 +132,7 @@ function SchematicConnections({
               {...lineStyle}
               data-connection={id}
               data-drawing={kind}
-              stroke={color ?? 'var(--wire)'}
+              stroke={selected.has(id) ? 'var(--accent)' : (color ?? 'var(--wire)')}
               strokeDasharray={dash}
             />
           </g>

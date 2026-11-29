@@ -11,6 +11,8 @@ import {
   startTraceFrom,
 } from './TraceTool';
 import { TraceHint } from './TraceHint';
+import { WireHint } from './WireOverlay';
+import { createWireToolSpec } from './WireTool';
 import { AirLinesToggle } from './air-lines-view';
 import { connectionPoints } from './connection-geometry';
 import { connectionsEt } from './i18n/et';
@@ -21,6 +23,7 @@ import { connectionEditingLayer, selectedConnectionId } from './connection-editi
 import { createTraceLabelsLayer } from './trace-labels-layer';
 import type { ConnectionNetInfo } from './trace-labels-layer';
 import { createSchematicConnectionsLayer } from './schematic-connections-layer';
+import { resetWireTool } from './wire-store';
 
 export { connectionPoints } from './connection-geometry';
 
@@ -69,9 +72,16 @@ export function createConnectionsUi(
     ],
     schematicLayers: [createSchematicConnectionsLayer(roleColor)],
     tools: [createTraceToolSpec(ids)],
+    schematicTools: [createWireToolSpec(ids)],
     topBar: [{ id: 'connections.airLines', render: () => <AirLinesToggle /> }],
-    bottomBar: [{ id: 'connections.trace', render: () => <TraceHint /> }],
-    onSessionReset: resetTraceTool,
+    bottomBar: [
+      { id: 'connections.trace', render: () => <TraceHint /> },
+      { id: 'connections.wire', render: () => <WireHint /> },
+    ],
+    onSessionReset() {
+      resetTraceTool();
+      resetWireTool();
+    },
     contextSections: [
       {
         id: 'connections.properties',

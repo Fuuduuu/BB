@@ -87,9 +87,9 @@ Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrg
 | Juhe | pidev, kumer kaar (juhe on plaadist kõrgemal) |
 | Õhujoon, oletatud (ühendus ilma fotojoonistuseta) | 1,5 px katkendjoon `6 4`; kihina peidetav |
 | Õhujoon, mõõdetud | 1,5 px punktiirjoon `2 3` + ✓ |
-| Liitepunkt plaadil | täidetud täpp 2,5 × raja laius (vähemalt 5 px); ristuvad jooned ilma täpita **ei ole** ühendatud |
+| Liitepunkt plaadil | paigutatud liitepunkt on täidetud täpp 2,5 × raja laius (vähemalt 5 px). Plaadikohata liitepunkt on valitav kontuur naabrite keskel, kuhu ulatuvad õhujooned. Ristuvad jooned ilma täpita **ei ole** ühendatud. |
 | Juhe skeemil | 1,5 px `--ink` murdjoon; oletatud ühendus on katkendjoon `6 4`, nähtud ja mõõdetud ühendus on pidevad. Valitud juhe on `--accent`. |
-| Õhujoon skeemil | sirge joon skeemijoonistuseta ühenduse teadaolevate otste vahel, samade kriipsude ja värviga kui plaadil. Õhujoonte lüliti peidab joone ja selle tabamuse mõlemas vaates. |
+| Õhujoon skeemil | sirge joon skeemijoonistuseta ühenduse teadaolevate otste vahel, samade kriipsude ja värviga kui plaadil. Valitud õhujoon on `--accent`. Õhujoonte lüliti peidab joone ja selle tabamuse mõlemas vaates. |
 | Liitepunkt skeemil | raadius 0,5 mm (vähemalt 2,5 px ekraanil). Paigutatud liitepunkt on täidetud `--ink` täpp. Paigutamata liitepunkt on naabrite keskel kontuurina. |
 | Lahtine ots | tühi ring raja lõpus |
 | Mõõtmine aegunud või kustutatud | joonistatakse algse taseme järgi (nähtud rada või oletatud õhujoon) ilma ✓-märgita; kontekstis „Mõõda uuesti“ |
@@ -97,7 +97,11 @@ Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrg
 | Alumine kiht | 70 % läbipaistvusega, kui vaadatakse pealmist poolt |
 | Rollikonflikt | punane 2 px halo ümber kogu võrgu |
 
-Ühenduse valik püsib plaadi ja skeemi vahel. Plaadil haru loomine jagab olemasoleva skeemitee samas suhtelises kohas, kui tee mõlemad otsad on skeemil teada. Uus haru kuvatakse skeemil õhujoonena. Üks tagasivõtmine taastab mõlema vaate joonistused.
+Ühenduse valik püsib plaadi ja skeemi vahel. Plaadil ulatub valitud raja või õhujoone `--sel` aluskiht joonest 2 px välja.
+
+`W` valib skeemil tööriista „Juhe“. Alusta ja lõpeta jalal või skeemile paigutatud liitepunktil. Tühja koha klõps lisab ruudustikule haagitud täisnurkse käänu. Olemasolev õhujoon nende otste vahel saab skeemijoonistuse ja säilitab ühenduse senise aluse. Joonistatud juhtmel klõpsamine loob haru. Viimase punkti kordusklõps jätab lahtise otsa.
+
+Haru jagab ka teise vaate olemasoleva joonistuse samas suhtelises kohas, kui selle mõlemad otsad on teada. Uus haru on teises vaates õhujoon. Üks tagasivõtmine taastab mõlema vaate joonistused.
 
 ## Komponendid
 
@@ -143,7 +147,7 @@ Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrg
 | `K` | Kalibreeri | `Esc` | katkesta → tagasi Vali tööriista → tühjenda valik |
 | `X` | Märgi kahjustatud ala | `?` | kiirklahvide abi |
 
-**Skeemivaates** lisaks: `W` juhe · `L` võrgusilt · `R` pööra sümbolit. „Näita teises vaates“ on kontekstimenüüs ja käsupaletis.
+**Skeemivaates** lisaks: `W` Juhe · `L` võrgusilt · `R` pööra sümbolit. Juhtme joonistamisel eemaldab `Backspace` viimase punkti ja katkestab mustandi, kui punkte pole. `Esc` katkestab joonistamise. „Näita teises vaates“ on kontekstimenüüs ja käsupaletis.
 
 **Väärtuse väljas** (mõõtmine): `Enter` salvesta · `Alt+↓` / `Alt+↑` järgmine/eelmine jalg · `Tab` / `Shift+Tab` järgmine/eelmine vormiväli · `Alt+1…4` režiim · `Alt+P` toide · `Esc` tühjenda mustand ja välju. Sisestusväljas ei käivitu ükski lõuendi täheklahv.
 Mitme jalaga komponendil on „Salvesta“ nupu all nähtav vihje „Alt+↓ järgmine jalg · Alt+↑ eelmine“. Vihje ei lisa fookuspeatust; `Tab` ja `Shift+Tab` liiguvad vormiväljade vahel.

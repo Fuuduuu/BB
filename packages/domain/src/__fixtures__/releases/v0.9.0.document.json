@@ -1,0 +1,310 @@
+{
+  "format_version": 1,
+  "rev": 11,
+  "name": "M2-4-8-v090-synteetiline",
+  "status": "mapping",
+  "scale": {
+    "pxPerMm": 10,
+    "calibrated": false
+  },
+  "photos": [
+    {
+      "id": "pho_sdZjmF4qsz",
+      "side": "top",
+      "name": "m24-v090-synteetiline.png",
+      "widthPx": 800,
+      "heightPx": 600,
+      "transform": "none"
+    }
+  ],
+  "components": [
+    {
+      "id": "cmp_Qnw9LalRGG",
+      "kind": "resistor",
+      "ref": "R1",
+      "marking": "",
+      "value": "",
+      "identified": false,
+      "dnp": false,
+      "note": "",
+      "pins": [
+        {
+          "id": "1",
+          "uid": "pin_5-MvZy_EG7",
+          "nc": false
+        },
+        {
+          "id": "2",
+          "uid": "pin_QrVCLabCO_",
+          "nc": false
+        }
+      ],
+      "board": {
+        "footprint": "chip",
+        "params": {
+          "size": "0805"
+        },
+        "center": {
+          "x": 215.99999314546596,
+          "y": 185.99999453127393
+        },
+        "rotationDeg": 0,
+        "side": "top",
+        "scaleX": 1,
+        "scaleY": 1,
+        "customPads": {}
+      },
+      "schematic": {
+        "symbol": "resistor",
+        "at": {
+          "x": 129.54,
+          "y": 101.6
+        },
+        "rot": 0,
+        "mirror": false
+      }
+    },
+    {
+      "id": "cmp__tsStNqwRp",
+      "kind": "ic",
+      "ref": "U1",
+      "marking": "",
+      "value": "",
+      "identified": false,
+      "dnp": false,
+      "note": "",
+      "pins": [
+        {
+          "id": "1",
+          "uid": "pin_hUvkbvW1et",
+          "nc": false
+        },
+        {
+          "id": "2",
+          "uid": "pin_oVIETz2Elg",
+          "nc": false
+        },
+        {
+          "id": "3",
+          "uid": "pin_PAohU6zpNR",
+          "nc": false,
+          "name": "FB"
+        },
+        {
+          "id": "4",
+          "uid": "pin_d3GbYjrY3S",
+          "nc": false
+        },
+        {
+          "id": "5",
+          "uid": "pin_8geVE8hzOA",
+          "nc": false
+        },
+        {
+          "id": "6",
+          "uid": "pin_YfNOd7Q3Q_",
+          "nc": false
+        },
+        {
+          "id": "7",
+          "uid": "pin_KTxLe93NeT",
+          "nc": false
+        },
+        {
+          "id": "8",
+          "uid": "pin_Gdsi3EbrV4",
+          "nc": true
+        }
+      ],
+      "board": {
+        "footprint": "soic",
+        "params": {
+          "pins": 8,
+          "body": 3.9
+        },
+        "center": {
+          "x": 543.9999882578852,
+          "y": 281.9999931007625
+        },
+        "rotationDeg": 0,
+        "side": "top",
+        "scaleX": 1,
+        "scaleY": 1,
+        "customPads": {}
+      },
+      "schematic": {
+        "symbol": "box",
+        "at": {
+          "x": 284.48,
+          "y": 104.14
+        },
+        "rot": 0,
+        "mirror": false
+      }
+    },
+    {
+      "id": "cmp_za-9iXsFPY",
+      "kind": "capacitor",
+      "ref": "C1",
+      "marking": "",
+      "value": "",
+      "identified": false,
+      "dnp": false,
+      "note": "",
+      "pins": [
+        {
+          "id": "1",
+          "uid": "pin_vnyekYvewb",
+          "nc": false
+        },
+        {
+          "id": "2",
+          "uid": "pin__poAQsvOdH",
+          "nc": false
+        }
+      ],
+      "schematic": {
+        "at": {
+          "x": 200.66,
+          "y": 190.5
+        },
+        "rot": 0,
+        "mirror": false,
+        "symbol": "capacitor"
+      }
+    }
+  ],
+  "junctions": [
+    {
+      "id": "jun_j9T9796fER",
+      "schematic": {
+        "at": {
+          "x": 205.74,
+          "y": 101.6
+        }
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "con_zKDO8bfM_C",
+      "a": {
+        "pin": {
+          "c": "cmp_Qnw9LalRGG",
+          "p": "2"
+        }
+      },
+      "b": {
+        "junction": "jun_j9T9796fER"
+      },
+      "schematic": {
+        "waypoints": []
+      },
+      "basis": "assumed"
+    },
+    {
+      "id": "con_44DpHceSu7",
+      "a": {
+        "junction": "jun_j9T9796fER"
+      },
+      "b": {
+        "pin": {
+          "c": "cmp__tsStNqwRp",
+          "p": "1"
+        }
+      },
+      "basis": "assumed",
+      "schematic": {
+        "waypoints": []
+      }
+    },
+    {
+      "id": "con_l1kjx9OAB9",
+      "a": {
+        "pin": {
+          "c": "cmp_za-9iXsFPY",
+          "p": "1"
+        }
+      },
+      "b": {
+        "junction": "jun_j9T9796fER"
+      },
+      "schematic": {
+        "waypoints": [
+          {
+            "x": 195.57999999999998,
+            "y": 101.6
+          }
+        ]
+      },
+      "basis": "assumed"
+    }
+  ],
+  "netLabels": [
+    {
+      "id": "lbl_-Bo29xnrYw",
+      "anchor": {
+        "junction": "jun_j9T9796fER"
+      },
+      "source": "user",
+      "name": "VSUP",
+      "roleId": "rol_5v"
+    }
+  ],
+  "roles": [
+    {
+      "id": "rol_gnd",
+      "label": "GND",
+      "kind": "ground",
+      "nominalV": 0,
+      "color": "#1f2523"
+    },
+    {
+      "id": "rol_3v3",
+      "label": "3V3",
+      "kind": "power",
+      "nominalV": 3.3,
+      "color": "#e8891c"
+    },
+    {
+      "id": "rol_5v",
+      "label": "5V",
+      "kind": "power",
+      "nominalV": 5,
+      "color": "#d9342b"
+    },
+    {
+      "id": "rol_12v",
+      "label": "12V",
+      "kind": "power",
+      "nominalV": 12,
+      "color": "#2a64d6"
+    },
+    {
+      "id": "rol_sig",
+      "label": "Signaal",
+      "kind": "signal",
+      "color": "#8a4fd3"
+    },
+    {
+      "id": "rol_unk",
+      "label": "Teadmata",
+      "kind": "unknown",
+      "color": "#8c9692"
+    }
+  ],
+  "measurements": [],
+  "measureSettings": {
+    "voltageTolerancePct": 10,
+    "voltageToleranceMinV": 0.1
+  },
+  "repairs": [],
+  "areas": [],
+  "dimensions": [],
+  "textNotes": [],
+  "importChecks": [],
+  "guide": {
+    "skipped": []
+  },
+  "activePhotoId": "pho_sdZjmF4qsz"
+}

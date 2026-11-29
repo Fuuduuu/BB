@@ -4,6 +4,7 @@ import type { Vec2 } from '@pcbk/domain';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import type { createRuntime } from '../runtime';
 import { frameStats } from './frame-stats';
+import { gestureBudgets } from './probe-budgets.mjs';
 import { canvasCounts, nextFrame, sampleFrames, waitFor } from './probe-dom';
 import { dragComponent } from './probe-input';
 import { saveQuiet } from './probe-workbench';
@@ -84,17 +85,21 @@ export async function measureGestures(
   await nextFrame();
   await saveQuiet(runtime);
 
+  performance.mark(`probe.${space}.pan.start`);
   const pan = frameStats(
     await sampleFrames(180, (frame) =>
       setView(view(baseZoom, Math.sin(frame / 30) * 80, Math.cos(frame / 30) * 50)),
     ),
   );
+  performance.mark(`probe.${space}.pan.end`);
   await saveQuiet(runtime);
+  performance.mark(`probe.${space}.zoom.start`);
   const zoom = frameStats(
     await sampleFrames(180, (frame) =>
       setView(view(baseZoom * (1 + 0.15 * Math.sin((frame / 180) * Math.PI * 2)))),
     ),
   );
+  performance.mark(`probe.${space}.zoom.end`);
   const zoomSettle = isBoard ? await measureZoomSettle() : undefined;
   await saveQuiet(runtime);
   setView(view(baseZoom));
@@ -103,13 +108,16 @@ export async function measureGestures(
   await saveQuiet(runtime);
 
   beforeDrag?.();
+  performance.mark(`probe.${space}.drag.start`);
   const { intervals, ...drag } = await dragComponent(runtime, canvas, target.id, space);
+  performance.mark(`probe.${space}.drag.end`);
   await saveQuiet(runtime);
+  const budgets = gestureBudgets[space];
   return {
-    pan: { ...pan, budgetFps: isBoard ? 57.2 : 57 },
-    zoom: { ...zoom, budgetFps: isBoard ? 58.2 : 57 },
+    pan: { ...pan, budgetFps: budgets.pan },
+    zoom: { ...zoom, budgetFps: budgets.zoom },
     zoomSettle,
-    drag: { ...frameStats(intervals), ...drag, budgetFps: isBoard ? 40.6 : 45 },
+    drag: { ...frameStats(intervals), ...drag, budgetFps: budgets.drag },
     baseZoom,
   };
 }

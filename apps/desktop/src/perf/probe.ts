@@ -23,6 +23,7 @@ import {
 } from './probe-workbench';
 import { generateSyntheticBoard } from './synthetic-board';
 import { createSyntheticPhoto } from './synthetic-photo';
+import { withSyntheticWires } from './synthetic-schematic';
 
 export { measureZoomSettle, probeBaseZoom, probeViewportCenter } from './probe-gestures';
 
@@ -52,7 +53,8 @@ async function populate(runtime: Runtime) {
   await saveQuiet(runtime);
   for (const measurement of synthetic.measurements)
     unwrap(runtime.engine.execute('measurements.add', measurement), 'measurements.add');
-  unwrap(runtime.engine.execute('connections.add', synthetic.connections), 'connections.add');
+  const connections = withSyntheticWires(runtime.engine.snapshot().doc, synthetic.connections);
+  unwrap(runtime.engine.execute('connections.add', connections), 'connections.add');
   for (const measurement of synthetic.continuity)
     unwrap(runtime.engine.execute('measurements.add', measurement), 'continuity measurements.add');
   for (const label of synthetic.netLabels)
@@ -90,14 +92,17 @@ function boardCounts(snapshot: Snapshot) {
 function readInput(
   snapshot: Snapshot,
   synthetic: SyntheticBoard,
-  symbols: number,
+  schematic: { schematicSymbols: number; renderedSchematicWires: number },
   board: ReturnType<typeof boardCounts>,
 ) {
   return {
     components: snapshot.doc.components.length,
     pins: snapshot.doc.components.reduce((total, component) => total + component.pins.length, 0),
     traces: board.traces,
-    schematicSymbols: symbols,
+    ...schematic,
+    schematicWires: snapshot.doc.connections.filter(
+      ({ schematic }) => schematic?.waypoints.length === 2,
+    ).length,
     measurements: board.measurements,
     namedNets: board.namedNets,
     expected: {
@@ -167,7 +172,12 @@ async function measure(runtime: Runtime) {
 
     const first = await openWorkbench(runtime, created.path);
     const schematicCanvas = await openSchematic();
-    const symbols = schematicCanvas.querySelectorAll('[data-symbol]').length;
+    const schematicInputs = {
+      schematicSymbols: schematicCanvas.querySelectorAll('[data-symbol]').length,
+      renderedSchematicWires: Array.from(
+        schematicCanvas.querySelectorAll<SVGPolylineElement>('polyline[data-drawing="wire"]'),
+      ).filter(({ points }) => points.numberOfItems === 4).length,
+    };
     await closeWorkbench(runtime);
     const second = await openWorkbench(runtime, created.path);
     await closeWorkbench(runtime);
@@ -176,7 +186,7 @@ async function measure(runtime: Runtime) {
     const openMs = [first.elapsed, second.elapsed, third.elapsed];
     const snapshot = runtime.engine.snapshot();
     const board = boardCounts(snapshot);
-    const input = readInput(snapshot, synthetic, symbols, board);
+    const input = readInput(snapshot, synthetic, schematicInputs, board);
     const validation = checkProbeInputs(input);
     if (!validation.ok)
       return inputFailure(input, validation.mismatched, created.path, foreground.reasons());
@@ -184,6 +194,11 @@ async function measure(runtime: Runtime) {
 
     const target = selectDenseTarget(snapshot.doc.components, synthetic.surface);
     if (!target?.board || !target.schematic) throw new Error('No placed drag target');
+    const targetWires = snapshot.doc.connections.filter(
+      ({ a, b, schematic }) =>
+        schematic && [a, b].some((end) => 'pin' in end && end.pin.c === target.id),
+    ).length;
+    if (!targetWires) throw new Error('Schematic drag target has no wires');
     const boardFrames = await measureGestures(runtime, canvas, target, 'board');
     const marks = (kind: string) =>
       canvas.querySelectorAll(`[data-layer="components.bodies"] [data-mark="${kind}"]`).length;
@@ -208,7 +223,7 @@ async function measure(runtime: Runtime) {
         return {
           ...frames,
           drag: { ...frames.drag, ...observeDrag.commit(target.id) },
-          target: { id: target.id, at: target.schematic!.at },
+          target: { id: target.id, at: target.schematic!.at, wires: targetWires },
         };
       } finally {
         observeDrag.stop();

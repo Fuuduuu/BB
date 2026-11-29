@@ -8,6 +8,8 @@ test('probe_checks_inputs_before_timing', () => {
     pins: 3000,
     traces: 1000,
     schematicSymbols: 300,
+    schematicWires: 1000,
+    renderedSchematicWires: 1000,
     measurements: 2000,
     namedNets: 12,
     anchorPins: 51,

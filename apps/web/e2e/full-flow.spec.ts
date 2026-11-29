@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { bothViewsShareConnections, completeElectricalFlow } from './full-flow-connections';
 import { bounds, canvas, center, dropPhoto, photo, reopen } from './photo-flow-helpers';
 
 type Point = { x: number; y: number };
@@ -133,7 +134,7 @@ function decimal(text: string) {
   return Number.parseFloat(text.replace(',', '.'));
 }
 
-test('full_flow_steps_1_to_5', async ({ page }) => {
+async function prepareBoard(page: Page) {
   await test.step('Foto lohistamine avalehele avab töölaua', async () => {
     await page.goto('/');
     await dropPhoto(
@@ -269,4 +270,21 @@ test('full_flow_steps_1_to_5', async ({ page }) => {
     await expect(field(page, 'Mõõtkava X')).toHaveValue(scaledX);
     await expect(field(page, 'Mõõtkava Y')).toHaveValue(scaledY);
   });
+  return name;
+}
+
+test('full_flow_steps_1_to_5', async ({ page }) => {
+  await prepareBoard(page);
+});
+
+test('full_flow_steps_6_to_9', async ({ page }) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(10_000);
+  await completeElectricalFlow(page, await prepareBoard(page), (point) => clickPhoto(page, point));
+});
+
+test('both_views_share_connections', async ({ page }) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(10_000);
+  await bothViewsShareConnections(page, await prepareBoard(page));
 });

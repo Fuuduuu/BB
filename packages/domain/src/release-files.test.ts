@@ -80,3 +80,34 @@ test('release_document_v080_keeps_schematic', () => {
   expect(c2?.schematic).toBeDefined();
   expect(c2?.board).toBeUndefined();
 });
+
+test('release_document_v090_keeps_wires_and_labels', () => {
+  const file = new URL('./__fixtures__/releases/v0.9.0.document.json', import.meta.url);
+  const raw = JSON.parse(readFileSync(file, 'utf8')) as { format_version: number };
+  const migrated = migrateDoc(raw, raw.format_version);
+  const doc = validateDocument(BoardDocSchema.parse(migrated));
+
+  expect(doc.junctions).toHaveLength(1);
+  const junction = doc.junctions[0]!;
+  expect(junction.schematic).toBeDefined();
+  for (const coordinate of [junction.schematic!.at.x, junction.schematic!.at.y]) {
+    const steps = coordinate / SCHEMATIC_GRID_MM;
+    expect(steps).toBeCloseTo(Math.round(steps));
+  }
+
+  const anchor = { junction: junction.id };
+  const wires = doc.connections.filter(({ schematic }) => schematic);
+  expect(wires).toHaveLength(3);
+  const pins = wires.map(({ a, b }) => {
+    expect([a, b]).toContainEqual(anchor);
+    const end = 'pin' in a ? a : b;
+    expect(end).toHaveProperty('pin');
+    if (!('pin' in end)) throw new Error('Expected the other wire end to be a pin');
+    const component = doc.components.find(({ id }) => id === end.pin.c);
+    return `${component?.ref}.${end.pin.p}`;
+  });
+  expect(pins.sort()).toEqual(['C1.1', 'R1.2', 'U1.1']);
+  expect(doc.netLabels).toContainEqual(
+    expect.objectContaining({ anchor, name: 'VSUP', roleId: 'rol_5v', source: 'user' }),
+  );
+});

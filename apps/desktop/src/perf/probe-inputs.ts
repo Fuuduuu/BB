@@ -3,6 +3,8 @@ export type ProbeInputCounts = {
   pins: number;
   traces: number;
   schematicSymbols: number;
+  schematicWires: number;
+  renderedSchematicWires: number;
   measurements: number;
   namedNets: number;
   expected: { measurements: number; namedNets: number };
@@ -17,6 +19,8 @@ export function checkProbeInputs(
     pins: 3000,
     traces: 1000,
     schematicSymbols: 300,
+    schematicWires: 1000,
+    renderedSchematicWires: 1000,
     measurements: actual.expected.measurements,
     namedNets: actual.expected.namedNets,
     ...(actual.anchorPins === undefined ? {} : { anchorPins: 51 }),

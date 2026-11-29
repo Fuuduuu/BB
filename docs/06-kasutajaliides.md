@@ -111,7 +111,9 @@ Skeemi ühenduse menüü „Eemalda skeemijoonistus“ jätab ühenduse skeemile
 
 Vajuta skeemil `L` ja klõpsa jalal või liitepunktil. Sama sisendi avab kontekstimenüü „Võrgusilt…“. `Enter` salvestab võrgu nime ja rolli ühe tagasivõetava sammuna. `Esc` sulgeb sisendi muutmata. Sama nimi või roll ei ühenda eri võrke.
 
-Maandusrolliga võrk saab IEC maandussümboli ning toiterolliga võrk rolli nimega noole. Sümbol kuvatakse igal skeemil oleval jalal, millel pole joonistatud juhet. Täielikult juhtmestatud võrgul saab sümboli esimene jalg tähiste loomulikus järjestuses. Kasutaja antud nimi jääb oma ankru juurde. Nende võrkude õhujooned on skeemil peidetud ja tabamuseta. Rollikonfliktiga võrgul jäävad õhujooned nähtavaks.
+Iga skeemil eraldi joonistatud maandus- või toiterühm saab ühe märgi. Maandust tähistab IEC sümbol ning toidet rolli nimega nool. Rühma kuuluvad samas võrgus olevad jalad ja liitepunktid, mida ühendab nähtavatest juhtmetest koosnev tee. Üksik juhtmeta jalg moodustab oma rühma. Märgi saab rühma esimene jalg tähiste loomulikus järjestuses. Ainult liitepunktidest joonistatud harul valitakse esimene liitepunkt ID järgi. Kasutaja antud nimi jääb oma ankru juurde. Maandus- ja toitevõrkude õhujooned on skeemil peidetud ja tabamuseta. Rollikonfliktiga võrgul jäävad õhujooned nähtavaks.
+
+Silt ja rollimärk liiguvad jala või liitepunktiga kaasa juba lohistamise ajal. `Esc` taastab algasendi. Hiirenupu vabastamine kinnitab eelvaates nähtud asukoha ühe tagasivõetava sammuna.
 
 ## Komponendid
 

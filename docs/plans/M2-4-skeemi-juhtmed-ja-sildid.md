@@ -136,7 +136,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
    - Sümboli liigutamisel järgib juhtme ots jalga ja lähim käänupunkt nihkub nii, et viimane lõik jääb täisnurkseks. See on sama `items.translate` samm.
    - Käänupunkti ja lõigu liigutamine. Kontekstimenüüs on „Eemalda skeemijoonistus“ ja „Kustuta ühendus“.
    - Iga tegevus on üks `Ctrl+Z` samm.
-   - Ülesanne on jagatud kaheks kaardiks: [M2-4-5](../tasks/M2-4-5.md) on `W` joonistamine, haru skeemilt, plaadikohata liitepunkt ja valitud ühenduse esiletõst; M2-4-5b on käänupunktide ja lõikude liigutamine, sümboli liigutamisel juhtme järgimine ja kontekstimenüü.
+   - Ülesanne on jagatud kaheks kaardiks: [M2-4-5](../tasks/M2-4-5.md) on `W` joonistamine, haru skeemilt, plaadikohata liitepunkt ja valitud ühenduse esiletõst; [M2-4-5b](../tasks/M2-4-5b.md) on käänupunktide ja lõikude liigutamine, sümboli liigutamisel juhtme järgimine ja kontekstimenüü. Ülejäänud ülesannete kaardid on ette kirjutatud: [M2-4-6](../tasks/M2-4-6.md), [M2-4-7](../tasks/M2-4-7.md) ja [M2-4-8](../tasks/M2-4-8.md); [töö ilma arhitektita](M2-4-ilma-arhitektita.md).
 6. **Võrgusildid ning toite- ja maandussümbolid** (rada A, otsus 5, O3, O4).
    - `L` ja klõps jalal või liitepunktil avab väikese sisendi: nimi ja valikuline roll. Salvestus on üks `nets.assign`.
    - Silt joonistub ankru juures automaatselt valitud küljel (O3). Rolliga silt joonistub toite- või maandussümbolina.

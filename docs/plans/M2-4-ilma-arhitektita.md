@@ -1,6 +1,6 @@
 # M2.4 · Töö ilma arhitektita: Codex ehitab, Astra kontrollib
 
-**Olek:** kehtib ajutiselt alates 2026-11-29, kuni Claude'i (arhitekti) kasutusmaht taastub (kasutaja: „astra kontrolliks“). Kaardid `M2-4-5`, `M2-4-5b`, `M2-4-6`, `M2-4-7` ja `M2-4-8` (`docs/tasks/`) on ette kirjutatud.
+**Olek:** kehtib ajutiselt alates 2026-11-29, kuni Claude'i (arhitekti) kasutusmaht taastub (kasutaja: „astra kontrolliks“). Kaardid [M2-4-5](../tasks/M2-4-5.md), [M2-4-5b](../tasks/M2-4-5b.md), [M2-4-6](../tasks/M2-4-6.md), [M2-4-7](../tasks/M2-4-7.md) ja [M2-4-8](../tasks/M2-4-8.md) on ette kirjutatud.
 
 ## Järjekord
 

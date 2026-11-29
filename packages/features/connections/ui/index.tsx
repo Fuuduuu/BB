@@ -2,7 +2,7 @@ import type { IdGen, Snapshot } from '@pcbk/contracts';
 import type { EndRef, Vec2 } from '@pcbk/domain';
 import { projectDrawingSegment } from '@pcbk/domain/geometry';
 import { useViewStore } from '@pcbk/ui';
-import type { ContextMenuItemSpec, Selection, UiModule } from '@pcbk/ui';
+import type { ContextMenuItemSpec, KeySpec, Selection, UiModule } from '@pcbk/ui';
 import { ConnectionProperties, endLabel } from './ConnectionProperties';
 import {
   createTraceToolSpec,
@@ -81,6 +81,22 @@ export function createConnectionsUi(
     hideSchematicAirLine?: HideSchematicAirLine;
   },
 ): UiModule {
+  const quickConnect: KeySpec = {
+    id: 'connections.quickConnect',
+    key: 'C',
+    run(api, selection) {
+      const ends = selection.items.flatMap(({ kind, id, componentId }) =>
+        kind === 'pin' && componentId ? [{ pin: { c: componentId, p: id } }] : [],
+      );
+      if (ends.length < 2) return false;
+      const items = ends.slice(1).map((b, index) => ({
+        id: ids.newId('con'),
+        a: ends[index]!,
+        b,
+      }));
+      return api.execute('connections.add', { items, basis: 'assumed', skipJoined: true }).ok;
+    },
+  };
   return {
     id: 'connections',
     title: connectionsEt.title,
@@ -114,24 +130,8 @@ export function createConnectionsUi(
         render: ({ selection }) => <ConnectionProperties selection={selection} netInfo={netInfo} />,
       },
     ],
-    keys: [
-      {
-        id: 'connections.quickConnect',
-        key: 'C',
-        run(api, selection) {
-          const ends = selection.items.flatMap(({ kind, id, componentId }) =>
-            kind === 'pin' && componentId ? [{ pin: { c: componentId, p: id } }] : [],
-          );
-          if (ends.length < 2) return false;
-          const items = ends.slice(1).map((b, index) => ({
-            id: ids.newId('con'),
-            a: ends[index]!,
-            b,
-          }));
-          return api.execute('connections.add', { items, basis: 'assumed', skipJoined: true }).ok;
-        },
-      },
-    ],
+    keys: [quickConnect],
+    schematicKeys: [quickConnect],
     selectionKinds: [
       {
         kind: 'connection',

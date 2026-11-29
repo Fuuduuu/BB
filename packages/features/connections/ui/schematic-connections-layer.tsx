@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { Snapshot } from '@pcbk/contracts';
 import type { Vec2 } from '@pcbk/domain';
 import { endKey, schematicEndpoints, schematicPath } from '@pcbk/domain/rules';
@@ -5,6 +6,7 @@ import { useSessionStore } from '@pcbk/ui';
 import type { HitItem, LayerSpec, Preview } from '@pcbk/ui';
 import { airLineHitsEnabled, useAirLinesVisible } from './air-lines-view';
 import type { ConnectionRoleColor } from './layers';
+import { drawingMidpoint, LevelMark } from './level-mark';
 import {
   previewSchematicEnd,
   previewSchematicJunction,
@@ -12,6 +14,7 @@ import {
   SCHEMATIC_EDIT_OWNERS,
   SCHEMATIC_JUNCTION_OWNER,
   schematicEditMotion,
+  segmentMidpoint,
 } from './schematic-edit-geometry';
 
 type Doc = Snapshot['doc'];
@@ -152,6 +155,14 @@ function SchematicConnections({
   const selected = new Set(items.filter(({ kind }) => kind === 'connection').map(({ id }) => id));
   const { drawings, junctions, origins } = schematicGeometry(snapshot.doc);
   const motion = schematicEditMotion(preview, origins);
+  const marks: ReactElement[] = [];
+  const addMark = (id: string, at: Vec2, color: string) => {
+    marks.push(
+      <g key={id} data-measured-connection={id}>
+        <LevelMark at={at} color={color} zoom={zoom} />
+      </g>,
+    );
+  };
   return (
     <g data-layer="connections.schematic" pointerEvents="none" aria-hidden="true">
       {drawings.map((drawing) => {
@@ -159,6 +170,8 @@ function SchematicConnections({
         const level = snapshot.derived.connectionLevels?.[id]?.level ?? basis;
         if (kind === 'wire') {
           const path = previewSchematicPath(drawing.path, drawing, motion);
+          const stroke = selected.has(id) ? 'var(--accent)' : ink;
+          if (level === 'measured') addMark(id, drawingMidpoint(path, false, zoom), stroke);
           return (
             <polyline
               key={id}
@@ -166,7 +179,7 @@ function SchematicConnections({
               data-drawing={kind}
               points={path === drawing.path ? drawing.points : pointList(path)}
               fill="none"
-              stroke={selected.has(id) ? 'var(--accent)' : ink}
+              stroke={stroke}
               strokeDasharray={level === 'assumed' ? '6 4' : undefined}
               {...lineStyle}
             />
@@ -176,8 +189,10 @@ function SchematicConnections({
         const a = previewSchematicEnd(drawing.a, drawing.start, motion);
         const b = previewSchematicEnd(drawing.b, drawing.end, motion);
         const { color, conflict } = roleColor(snapshot, memberKey);
+        const stroke = selected.has(id) ? 'var(--accent)' : (color ?? 'var(--wire)');
         const coordinates = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
         const dash = level === 'measured' ? '2 3' : '6 4';
+        if (level === 'measured') addMark(id, segmentMidpoint(a, b), stroke);
         return (
           <g key={id}>
             {conflict && (
@@ -194,7 +209,7 @@ function SchematicConnections({
               {...lineStyle}
               data-connection={id}
               data-drawing={kind}
-              stroke={selected.has(id) ? 'var(--accent)' : (color ?? 'var(--wire)')}
+              stroke={stroke}
               strokeDasharray={dash}
             />
           </g>
@@ -217,6 +232,7 @@ function SchematicConnections({
           />
         );
       })}
+      {marks}
     </g>
   );
 }

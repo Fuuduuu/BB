@@ -88,8 +88,8 @@ Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrg
 | Õhujoon, oletatud (ühendus ilma fotojoonistuseta) | 1,5 px katkendjoon `6 4`; kihina peidetav |
 | Õhujoon, mõõdetud | 1,5 px punktiirjoon `2 3` + ✓ |
 | Liitepunkt plaadil | paigutatud liitepunkt on täidetud täpp 2,5 × raja laius (vähemalt 5 px). Plaadikohata liitepunkt on valitav kontuur naabrite keskel, kuhu ulatuvad õhujooned. Ristuvad jooned ilma täpita **ei ole** ühendatud. |
-| Juhe skeemil | 1,5 px `--ink` murdjoon; oletatud ühendus on katkendjoon `6 4`, nähtud ja mõõdetud ühendus on pidevad. Valitud juhe on `--accent`. |
-| Õhujoon skeemil | sirge joon skeemijoonistuseta ühenduse teadaolevate otste vahel, samade kriipsude ja värviga kui plaadil. Valitud õhujoon on `--accent`. Õhujoonte lüliti peidab joone ja selle tabamuse mõlemas vaates. |
+| Juhe skeemil | 1,5 px `--ink` murdjoon. Oletatud ühendus on katkendjoon `6 4`, nähtud ühendus pidev ja mõõdetud ühendus pidev koos ✓-märgiga. Valitud juhe on `--accent`. |
+| Õhujoon skeemil | sirge joon skeemijoonistuseta ühenduse teadaolevate otste vahel, samade kriipsude ja värviga kui plaadil. Mõõdetud ühendusel on ✓-märk. Valitud õhujoon on `--accent`. Õhujoonte lüliti peidab joone ja selle tabamuse mõlemas vaates. |
 | Liitepunkt skeemil | raadius 0,5 mm (vähemalt 2,5 px ekraanil). Paigutatud liitepunkt on täidetud `--ink` täpp. Paigutamata liitepunkt on naabrite keskel kontuurina. |
 | Lahtine ots | tühi ring raja lõpus |
 | Mõõtmine aegunud või kustutatud | joonistatakse algse taseme järgi (nähtud rada või oletatud õhujoon) ilma ✓-märgita; kontekstis „Mõõda uuesti“ |
@@ -132,6 +132,10 @@ Maandusrolliga võrk saab IEC maandussümboli ning toiterolliga võrk rolli nime
 - Sisendite ja sekundaarsete nuppude raam kasutab `--control-border` tokenit: heledas teemas `#7d8a82`, tumedas `#63786d`. Kontrast paneeli taustaga on ümardatult 3,38 : 1 ja 3,67 : 1, mõlemas vähemalt 3 : 1; fookuse ning vea värvid säilivad.
 
 ## Mõõtmiste loend
+
+Mõõda, musta sondi valik, Piiks ja kiirühendus töötavad ka skeemil. Jala valik näitab Mõõda-plokki avatud omaduste paneelis. Peidetud paneeli avab `M` või jala kontekstimenüü „Mõõda“. Valitud jalg, must sond ja salvestamata näit püsivad ülariba nuppudega vaadet vahetades. Iga mustand kuulub oma sondipaarile.
+
+Skeemil on mõõdetud jala otsas 1,5 px neutraalne `--ink-2` ring. Musta sondi otsa tähistavad sinine `--bottom` ring ja tekst „Must sond“. Piiksu nupud ning ankrumärk järgivad skeemijala otsa ka suumides.
 
 - Ajaloo rea esimene rida on 15 px poolpaksus monokirjas väärtus, teine rida 12 px monokirjas sondipaar. Toiteolek ja kellaaeg on kolmandal real 11 px kõrvaltekstina ning jäävad samale reale.
 - Paremal on 28 px veerus prügikastiikooniga kustutamisnupp. Nupu ligipääsetav nimi on „Kustuta mõõtmine {väärtus} {paar}“, kohtspikker „Kustuta mõõtmine“ ja klaviatuurifookus nähtav. Kustutamise, tagasivõtmise ning veateate käitumine säilib.

@@ -340,8 +340,20 @@ function createBeepTool(ids: IdGen, view: ProbeView): CanvasTool {
     },
     overlay: () => <BeepOverlay view={view} />,
     hud: (api) => <BeepHud api={api} ids={ids} view={view} />,
-    onCancel() {
+    onCancel(api) {
       gesture = undefined;
+      const snapshot = api.snapshot();
+      const session = useSessionStore.getState();
+      // A view switch replaces the canvas, but leaves the active tool and project in place.
+      if (
+        session.toolId === toolId &&
+        session.sessionId === snapshot.sessionId &&
+        useViewStore.getState().activeView !== view
+      ) {
+        clearTarget();
+        expireBeepState(snapshot);
+        return;
+      }
       resetBeepTool();
     },
   };

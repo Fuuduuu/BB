@@ -137,6 +137,8 @@ Mõõda, musta sondi valik, Piiks ja kiirühendus töötavad ka skeemil. Jala va
 
 Skeemil on mõõdetud jala otsas 1,5 px neutraalne `--ink-2` ring. Musta sondi otsa tähistavad sinine `--bottom` ring ja tekst „Must sond“. Piiksu nupud ning ankrumärk järgivad skeemijala otsa ka suumides.
 
+Aktiivse Piiksu (`B`) must ankur säilib sama projekti Plaat ↔ Skeem vahetusel. Märk järgib sama jala asukohta uues vaates. Vaatevahetus sulgeb punase sihi ja küsimuse „Ühenda ikkagi“ ning katkestab poolelioleva hiirežesti. Vaatevahetusega mõõtmist, ühendust ega ajaloosammu ei lisandu. Kaitseküsimusele eelnenud salvestatud mõõtmine jääb ajalukku.
+
 - Ajaloo rea esimene rida on 15 px poolpaksus monokirjas väärtus, teine rida 12 px monokirjas sondipaar. Toiteolek ja kellaaeg on kolmandal real 11 px kõrvaltekstina ning jäävad samale reale.
 - Paremal on 28 px veerus prügikastiikooniga kustutamisnupp. Nupu ligipääsetav nimi on „Kustuta mõõtmine {väärtus} {paar}“, kohtspikker „Kustuta mõõtmine“ ja klaviatuurifookus nähtav. Kustutamise, tagasivõtmise ning veateate käitumine säilib.
 - Mõõtevorm ja viimase salvestuse plokk mahuvad 280 px omaduste paani; ajalugu mahub 240 ja 300 px navigaatorisse ilma horisontaalse kerimiseta.
@@ -163,7 +165,7 @@ Skeemil on mõõdetud jala otsas 1,5 px neutraalne `--ink-2` ring. Musta sondi o
 
 **Väärtuse väljas** (mõõtmine): `Enter` salvesta · `Alt+↓` / `Alt+↑` järgmine/eelmine jalg · `Tab` / `Shift+Tab` järgmine/eelmine vormiväli · `Alt+1…4` režiim · `Alt+P` toide · `Esc` tühjenda mustand ja välju. Sisestusväljas ei käivitu ükski lõuendi täheklahv.
 Mitme jalaga komponendil on „Salvesta“ nupu all nähtav vihje „Alt+↓ järgmine jalg · Alt+↑ eelmine“. Vihje ei lisa fookuspeatust; `Tab` ja `Shift+Tab` liiguvad vormiväljade vahel.
-**Piiksumisrežiimi nuppudel:** `Enter` „Piiksub ja ühenda“ · `Shift+Enter` „Ainult mõõtmine“ · `N` „Ei piiksu“ · `Esc` katkesta (ei salvesta midagi). Klahvid on nuppude peal kirjas.
+**Piiksumisrežiimi nuppudel** on klahvid `Enter` „Piiksub ja ühenda“, `Shift+Enter` „Ainult mõõtmine“ ning `N` „Ei piiksu“. Esimene `Esc` sulgeb avatud sihi või kaitseküsimuse. Järgmine `Esc` lõpetab Piiksu. Tööriistast lahkumine, projektivahetus või ankurjala UID aegumine tühjendab Piiksu ankru.
 
 Kontekstiklahvid (piiksu nupud, raja joonistamine, skeemivaade) kehtivad ainult selles olekus ja on registris kontekstiga seotud.
 

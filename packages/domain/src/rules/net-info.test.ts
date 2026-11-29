@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { newBoardDoc } from '../doc';
 import type { Component } from '../model/component';
 import type { Measurement } from '../model/measurement';
+import type { MeasuredPin } from '../model/primitives';
 import { describeNets } from './index';
 
 function component(id: string, ref: string, kind: Component['kind'], count: number): Component {
@@ -65,6 +66,65 @@ test('negative_beep_then_connect_flags_contradiction', () => {
   measurement.at.uid = 'pin_cmp_a_1';
   measurement.ref!.uid = 'pin_replaced';
   expect(describeNets(doc).list[0]?.beepContradiction).toBe(false);
+});
+
+test('net_warning_follows_latest_valid_continuity_per_pair', () => {
+  const doc = newBoardDoc('Continuity pairs test');
+  function addPin(id: string, ref: string): MeasuredPin {
+    const part = component(id, ref, 'ic', 1);
+    doc.components.push(part);
+    return { c: id, p: '1', uid: part.pins[0]!.uid };
+  }
+  const a = addPin('cmp_a', 'U1');
+  const b = addPin('cmp_b', 'U2');
+  const c = addPin('cmp_c', 'U3');
+  const d = addPin('cmp_d', 'U4');
+  doc.connections.push(
+    { id: 'con_ab', a: endpoint(a.c, a.p), b: endpoint(b.c, b.p), basis: 'visual' },
+    { id: 'con_bc', a: endpoint(b.c, b.p), b: endpoint(c.c, c.p), basis: 'visual' },
+  );
+
+  function record(at: MeasuredPin, ref: MeasuredPin, beep: boolean, time: string) {
+    const measurement: Measurement = {
+      id: `msr_${doc.measurements.length + 1}`,
+      mode: 'continuity',
+      at,
+      ref,
+      atLabel: `${at.c}.${at.p}`,
+      refLabel: `${ref.c}.${ref.p}`,
+      beep,
+      power: 'off',
+      takenAt: `2026-11-20T09:00:00${time}Z`,
+      source: 'manual',
+    };
+    doc.measurements.push(measurement);
+    return measurement;
+  }
+
+  const warning = () =>
+    describeNets(doc).list.find(({ key }) => key === 'cmp_a:1')?.beepContradiction;
+  record(a, b, false, '.0000001');
+  expect(warning(), 'the initial negative reading').toBe(true);
+  record(b, a, true, '.0000002');
+  expect(warning(), 'a newer positive reading in the reverse direction').toBe(false);
+  record(a, b, false, '.00000015');
+  expect(warning(), 'a later list entry with an older actual timestamp').toBe(false);
+  record(a, b, false, '.000000200');
+  expect(warning(), 'the last entry at the same instant').toBe(true);
+  record(b, a, true, '.00000020');
+  expect(warning(), 'the subsequent entry at the same instant').toBe(false);
+
+  record(a, b, false, '.001').staleByRepairId = 'rpr_test';
+  record({ ...a, uid: 'pin_a_replaced' }, b, false, '.002');
+  record(b, { ...a, uid: 'pin_a_replaced' }, false, '.003');
+  expect(warning(), 'stale and historical-contact readings').toBe(false);
+
+  record(b, c, false, '.004');
+  record(a, b, true, '.005');
+  expect(warning(), 'a negative reading on another pair in the same net').toBe(true);
+  record(c, d, false, '.006');
+  record(c, b, true, '.007');
+  expect(warning(), 'a negative reading spanning separate nets').toBe(false);
 });
 
 test('shorted_two_pin_component_is_reported', () => {

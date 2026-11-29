@@ -147,6 +147,38 @@ test('beep_record_same_net_adds_only_measurement', () => {
   expect(events).toStrictEqual([]);
 });
 
+test('undo_rebeep_restores_net_warning_and_previous_level', () => {
+  const doc = board();
+  doc.connections.push({ id: 'con_link', a: end(anchor), b: end(pin), basis: 'visual' });
+  const { engine } = load(doc);
+  record(engine, { measurementId: 'msr_initial', beep: false });
+  const before = engine.snapshot();
+  expect(before.derived.nets?.list[0]?.beepContradiction).toBe(true);
+  expect(before.derived.connectionLevels).toEqual({
+    con_link: { level: 'visual', noContinuity: true },
+  });
+  expect(before.doc.measurements.map(({ id }) => id)).toEqual(['msr_initial']);
+
+  record(engine, {
+    measurementId: 'msr_rebeep',
+    anchor: pin,
+    pin: anchor,
+    takenAt: '2026-11-21T10:00:01.000Z',
+  });
+  const after = engine.snapshot();
+  expect(after.derived.connectionLevels).toEqual({ con_link: { level: 'measured' } });
+  expect(after.derived.nets?.list[0]?.beepContradiction).toBe(false);
+  expect(after.doc.measurements.map(({ id }) => id)).toEqual(['msr_initial', 'msr_rebeep']);
+  expect(after.doc.connections).toEqual(before.doc.connections);
+
+  expect(engine.undo().ok).toBe(true);
+  const undone = engine.snapshot();
+  expect(undone.doc.measurements).toEqual(before.doc.measurements);
+  expect(undone.doc.connections).toEqual(before.doc.connections);
+  expect(undone.derived.nets).toEqual(before.derived.nets);
+  expect(undone.derived.connectionLevels).toEqual(before.derived.connectionLevels);
+});
+
 test('beep_guard_blocks_passive_ends_and_new_shorts', () => {
   const isolated = load();
   const passive = record(isolated.engine, { anchor: resistorLeft, pin: resistorRight });

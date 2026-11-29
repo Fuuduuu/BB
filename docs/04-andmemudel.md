@@ -192,7 +192,7 @@ Tumedas teemas joonistatakse GND heledama halliga (`#9aa5a0`), et see paistaks t
   Seda reeglit järgivad joonistustööriist ja import.
 - **Võrgu võti** on väikseima liikme võti (jala võti või liitepunkti id). See on ainult esituse jaoks; püsivad viited (sildid, remont) kasutavad ankruid.
 - **Nimi ja roll** tulevad siltidest, mille `anchor` kuulub võrku. Kui kahel sildil on eri `roleId`, siis `roleConflict = true`, `role = undefined` ja `conflictingRoles` loetleb need. Nimeks saab esimene mitte-tühi `name` (ankrute tähestikulises järjekorras); kui seda pole, siis `N1`, `N2` … (võrgu võtme järjekorras). Võrgu nimetamine ei liida võrke; „Ühenda võrguga…“ on eraldi käsk, mis loob ühenduse.
-- **Negatiivne läbivus:** kui kahe jala vahel on mõõtmine `beep = false` ja need jalad satuvad samasse võrku, siis `beepContradiction = true` (hoiatus „Läbivustest ütles, et ühendust pole“).
+- **Negatiivne läbivus:** kui vähemalt ühe samasse võrku kuuluva jalapaari viimane kehtiv läbivus on `beep = false`, on `beepContradiction = true` (hoiatus „Läbivustest ütles, et ühendust pole“). Uus kehtiv piiks kustutab selle paari vastuolu. Hoiatus püsib, kui mõne teise paari viimane kehtiv vastus näitab endiselt katkestust.
 - **Lühistatud kahejalgne komponent:**
   - Kui kahejalgse komponendi (`resistor`, `capacitor`, `capacitor_polarized`, `inductor`, `diode`, `led`, `zener`, `fuse`, `crystal`) mõlemad jalad on samas võrgus, siis `shortedComponents` sisaldab seda komponenti ja tuleb hoiatus „R5 mõlemad jalad on samas võrgus. Kas ühendus on õige?“.
   - Tavaliselt on see kaardistusviga, näiteks piiks läbi väikese takisti, aga see võib olla ka päris lühis.
@@ -203,7 +203,7 @@ Tumedas teemas joonistatakse GND heledama halliga (`#9aa5a0`), et see paistaks t
 
 Ühenduse usaldusväärsuse tase ([01](01-pohimotted.md#info-usaldusväärsus-kolm-taset)) arvutatakse mootoris mõõtmistest, mitte ei salvestata ühenduse külge:
 
-- **Jalapaari tõend:** jalapaar `(A, B)` on mõõdetud, kui nende jalgade vahel (kummaski suunas) on kehtiv, mitte aegunud ja aktiivsete kontaktidega läbivusmõõtmine ning viimane selline on `beep = true`. Pole vahet, kas see tehti piiksumisrežiimis või tavalise mõõtmisena.
+- **Jalapaari tõend:** võrguhoiatus ja ühenduse tase kasutavad sama viimast kehtivat läbivusmõõtmist jalapaarile `(A, B)` kummaski suunas. Kehtiv mõõtmine viitab mõlema jala praegusele UID-le ja sellel puudub remondist tulenev aegumismärge. Viimane mõõtmine leitakse tegeliku ajahetke järgi. Võrdse ajahetke korral võidab mõõtmiste loendis hiljem olev kirje. Paar on mõõdetud, kui selle tõend on `beep = true`.
 - **Ühenduse tase:** ühendus on **mõõdetud**, kui see asub mõõdetud jalapaari `(A, B)` vahelisel teel, mis läbib **ainult liitepunkte** (mitte teisi jalgu). Kui selliseid teid on mitu, kasutatakse lühimat; võrdse pikkusega teede korral valitakse ühenduste id järjekorras. Nii jääb A–B ✓ alles ka siis, kui ühendus on haruks jagatud (A–J ja J–B saavad ✓, haru J–C mitte). Muidu on tase `basis`.
 - Kui viimane kehtiv läbivus jalapaari vahel on `beep = false`, saavad selle paari vahelise tee ühendused taseme `basis` ja hoiatuse „Läbivustest ütles, et ühendust pole“.
 - Mõõtmise kustutamine, remondist tulenev aegumine või otsa lahtiühendamine viib ühenduse kohe tagasi *nähtud* või *oletatud* tasemele. Uus kehtiv piiks taastab ✓. Ühenduse andmeid selleks ei muudeta.

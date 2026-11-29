@@ -8,6 +8,8 @@ Claude on arhitekt. Ta hoiab arhitektuuri, andmemudelit ja ADR-e, kirjutab verst
 
 Ehitaja esitab arhitektuuri, andmemudeli või lepingu vajaliku muudatuse arhitektile ettepanekuna. Verstaposti ehitus algab arhitekti teostusplaani (`docs/plans/Mx-*.md`) ja kasutaja ülesande alusel.
 
+**Verstaposti erikord.** Kui [STATUS](docs/STATUS.md) viitab aktiivse verstaposti töökorrale (`docs/plans/Mx-*.md`), milles on kirjas kasutaja kinnitus ja kuupäev, kehtib see punktides, mida sõnaselgelt nimetab (näiteks commit, push, ülevaatus, testiootused), üldreeglite ees, ka allpool oleva commit'i reegli ees. Muus kehtivad üldreeglid. Liitmine ja silt vajavad alati kasutaja eraldi luba.
+
 ## Uue AI seansi, üleandmise ja konteksti taastamise alguses
 
 1. Loe [STATUS](docs/STATUS.md): mis on tehtud, mis on pooleli ja mida teha järgmisena.

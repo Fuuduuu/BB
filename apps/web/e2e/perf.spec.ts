@@ -1,13 +1,14 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import type { Snapshot, ViewState } from '@pcbk/contracts';
-import { newBoardDoc } from '@pcbk/domain';
+import { boardPads, newBoardDoc } from '@pcbk/domain';
 import { createEngine } from '@pcbk/engine';
+import { TRACE_WIDTH_MM } from '@pcbk/features/connections/contract';
 import { engineFeatures, RESERVED_FIELDS } from '@pcbk/features/engine';
 import { observeSvgPhoto } from '../../desktop/src/perf/probe-dom';
 import { selectDenseTarget } from '../../desktop/src/perf/probe-setup';
 import { generateSyntheticBoard } from '../../desktop/src/perf/synthetic-board';
 import { createSyntheticPhoto } from '../../desktop/src/perf/synthetic-photo';
-import { canvas, center, createBoard, photo } from './photo-flow-helpers';
+import { bounds, canvas, center, createBoard, photo } from './photo-flow-helpers';
 
 const name = 'Sünteetiline jõudlusplaat';
 const time = '2026-01-01T00:00:00.000Z';
@@ -45,7 +46,42 @@ function buildBoard() {
       pan: { x: 520 - target.board.center.x, y: 340 - target.board.center.y },
     },
   };
-  return { name, components, measurements, view, targetId: target.id };
+  const measuredPins = new Set(
+    measurements.filter(({ at }) => at.c === target.id).map(({ at }) => at.p),
+  );
+  const { center: targetCenter, side } = target.board;
+  const pads = boardPads(
+    target.board,
+    target.pins.map(({ id }) => id),
+    engine.snapshot().doc.scale.pxPerMm,
+  );
+  const measured = pads.find(({ pinId, at }) => measuredPins.has(pinId) && at.x < targetCenter.x);
+  const neighbor = components.find(
+    ({ board }) =>
+      board?.side === side &&
+      board.center.y === targetCenter.y &&
+      board.center.x === targetCenter.x - 200,
+  );
+  if (!measured || !neighbor?.pins[0]) throw new Error('Missing visible synthetic proof pins');
+  const fixedPin = { c: neighbor.id, p: neighbor.pins[0].id };
+  // Join to the component immediately left of the target. Both pads stay in the viewport,
+  // and the trace cannot interfere with the hit at the dragged component's centre.
+  const traced = engine.execute('connections.add', {
+    items: [
+      {
+        id: ids.newId('con'),
+        a: { pin: { c: target.id, p: measured.pinId } },
+        b: { pin: fixedPin },
+        board: { kind: 'trace', layer: side, widthMm: TRACE_WIDTH_MM, waypoints: [] },
+      },
+    ],
+    basis: 'visual',
+    skipJoined: false,
+  });
+  if (!traced.ok) throw new Error('Cannot seed the synthetic proof trace');
+  const { connections } = engine.snapshot().doc;
+  const dragProof = { connections, pinId: measured.pinId, fixedPin };
+  return { name, components, measurements, view, targetId: target.id, dragProof };
 }
 
 async function importSyntheticPhoto(page: Page) {
@@ -68,7 +104,12 @@ async function importSyntheticPhoto(page: Page) {
   }
 }
 
-async function openDenseBoard(page: Page, board: DenseBoard, testInfo: TestInfo) {
+async function openDenseBoard(
+  page: Page,
+  board: DenseBoard,
+  testInfo: TestInfo,
+  includeProofTrace = false,
+) {
   await createBoard(page, board.name);
   await importSyntheticPhoto(page);
   await page.getByRole('button', { name: 'Tagasi avalehele', exact: true }).click();
@@ -76,39 +117,43 @@ async function openDenseBoard(page: Page, board: DenseBoard, testInfo: TestInfo)
   await expect(open).toBeVisible();
 
   // Seed only the isolated browser's closed synthetic project. Keep metadata and the real photo.
-  await page.evaluate(async ({ name, components, measurements, view }) => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('bb-projects');
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction('projects', 'readwrite');
-        let found = false;
-        const cursor = tx.objectStore('projects').openCursor();
-        cursor.onsuccess = () => {
-          const entry = cursor.result;
-          if (!entry) return;
-          const row = entry.value as { doc: Snapshot['doc']; view: ViewState };
-          if (row.doc.name !== name) {
-            entry.continue();
-            return;
-          }
-          entry.update({
-            ...row,
-            doc: { ...row.doc, components, measurements },
-            view: { ...row.view, ...view },
-          });
-          found = true;
-        };
-        tx.oncomplete = () => (found ? resolve() : reject(new Error('Synthetic project missing')));
-        tx.onerror = tx.onabort = () => reject(tx.error);
+  await page.evaluate(
+    async ({ name, components, measurements, view, connections }) => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('bb-projects');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
       });
-    } finally {
-      db.close();
-    }
-  }, board);
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const tx = db.transaction('projects', 'readwrite');
+          let found = false;
+          const cursor = tx.objectStore('projects').openCursor();
+          cursor.onsuccess = () => {
+            const entry = cursor.result;
+            if (!entry) return;
+            const row = entry.value as { doc: Snapshot['doc']; view: ViewState };
+            if (row.doc.name !== name) {
+              entry.continue();
+              return;
+            }
+            entry.update({
+              ...row,
+              doc: { ...row.doc, components, measurements, connections },
+              view: { ...row.view, ...view },
+            });
+            found = true;
+          };
+          tx.oncomplete = () =>
+            found ? resolve() : reject(new Error('Synthetic project missing'));
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+      } finally {
+        db.close();
+      }
+    },
+    { ...board, connections: includeProofTrace ? board.dragProof.connections : [] },
+  );
 
   const photoLoad = await page.evaluateHandle(observeSvgPhoto);
   const started = performance.now();
@@ -239,12 +284,79 @@ test('perf_board_pan_and_zoom_do_not_rerender_layers', async ({ page }, testInfo
 });
 
 test('perf_board_drag_rerenders_only_dragged_component', async ({ page }, testInfo) => {
-  const at = await openDenseBoard(page, board, testInfo);
+  const at = await openDenseBoard(page, board, testInfo, true);
+  const target = canvas(page)
+    .locator(`${layer('bodies')} [data-component="${board.targetId}"] polygon`)
+    .first();
+  const stationary = canvas(page)
+    .locator(
+      `${layer('bodies')} [data-component]:not([data-component="${board.targetId}"]) polygon`,
+    )
+    .first();
+  const original = await center(target);
+  const fixed = await center(stationary);
+  const drop = { x: at.x + 24, y: at.y + 18 };
+  const queryPin = (component: string, pin: string) =>
+    canvas(page).locator(`${layer('pins')} [data-component="${component}"] [data-pin="${pin}"]`);
+  const { pinId, fixedPin } = board.dragProof;
+  const pin = queryPin(board.targetId, pinId);
+  const fixedPad = queryPin(fixedPin.c, fixedPin.p);
+  const initialPin = await center(pin);
+  const initialFixedPin = await center(fixedPad);
+  const initialPhoto = await bounds(photo(page));
+  const borders = canvas(page).locator(
+    '[data-layer="measurements.readings"] [data-measured-pin-border]',
+  );
+  const borderIndex = await borders.evaluateAll(
+    (elements, { x, y }) =>
+      elements.findIndex((element) => {
+        const box = element.getBoundingClientRect();
+        return Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y) < 0.2;
+      }),
+    initialPin,
+  );
+  expect(borderIndex).toBeGreaterThanOrEqual(0);
+  const measuredBorder = borders.nth(borderIndex);
+  const readingPill = measuredBorder.locator('..').locator('[data-reading-pill]');
+  const initialPill = await center(readingPill);
+  const trace = canvas(page).locator('[data-layer="connections.traces"] polyline');
+  await expect(trace).toHaveCount(1);
+
+  const near = (actual: { x: number; y: number }, expected: { x: number; y: number }) =>
+    expect(Math.hypot(actual.x - expected.x, actual.y - expected.y)).toBeLessThan(0.2);
+  async function expectAttachments(dx: number, dy: number) {
+    const shifted = ({ x, y }: { x: number; y: number }) => ({ x: x + dx, y: y + dy });
+    expect(await bounds(photo(page))).toEqual(initialPhoto);
+    near(await center(pin), shifted(initialPin));
+    near(await center(fixedPad), initialFixedPin);
+    near(await center(measuredBorder), shifted(initialPin));
+    near(await center(readingPill), shifted(initialPill));
+    const [start, end] = await trace.evaluate((line: SVGPolylineElement) => {
+      const matrix = line.getScreenCTM()!;
+      return [0, line.points.numberOfItems - 1].map((index) => {
+        const point = line.points.getItem(index).matrixTransform(matrix);
+        return { x: point.x, y: point.y };
+      });
+    });
+    near(start!, shifted(initialPin));
+    near(end!, initialFixedPin);
+  }
+  await expectAttachments(0, 0);
+  const undo = page.getByRole('button', { name: 'Võta tagasi', exact: true });
+  const targetDistance = async ({ x, y }: { x: number; y: number }) => {
+    const current = await center(target);
+    return Math.hypot(current.x - x, current.y - y);
+  };
+  await expect(undo).toBeDisabled();
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await observe(page);
   try {
-    await page.mouse.move(at.x + 24, at.y + 18, { steps: 3 });
+    const midway = { x: at.x + 12, y: at.y + 9 };
+    await page.mouse.move(midway.x, midway.y, { steps: 2 });
+    await expect.poll(() => targetDistance(midway)).toBeLessThan(0.1);
+    await expectAttachments(midway.x - at.x, midway.y - at.y);
+    await page.mouse.move(drop.x, drop.y, { steps: 3 });
     await expect.poll(async () => (await observed(page)).batches.length).toBeGreaterThan(0);
     const { batches } = await observed(page);
     expect(new Set(batches.flatMap(({ components }) => components))).toEqual(
@@ -253,8 +365,31 @@ test('perf_board_drag_rerenders_only_dragged_component', async ({ page }, testIn
     expect(new Set(batches.flatMap(({ layers }) => layers))).toEqual(
       new Set(['components.bodies', 'components.pins', 'components.labels']),
     );
+    await expect.poll(() => targetDistance(drop)).toBeLessThan(0.1);
+    expect(await center(stationary)).toEqual(fixed);
+    await expect(photo(page)).toBeVisible();
+    await expectAttachments(drop.x - at.x, drop.y - at.y);
   } finally {
     await finishObservation(page, testInfo, 'browser');
+    await page.keyboard.press('Escape');
     await page.mouse.up();
   }
+  await expect.poll(() => targetDistance(original)).toBeLessThan(0.1);
+  await expect(undo).toBeDisabled();
+  await expectAttachments(0, 0);
+
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.down();
+  await page.mouse.move(drop.x, drop.y, { steps: 3 });
+  await expect.poll(() => targetDistance(drop)).toBeLessThan(0.1);
+  await page.mouse.up();
+  await expect(undo).toBeEnabled();
+  await expectAttachments(drop.x - at.x, drop.y - at.y);
+  await undo.click();
+  await expect.poll(() => targetDistance(original)).toBeLessThan(0.1);
+  await expect(undo).toBeDisabled();
+  await expectAttachments(0, 0);
+  await page.mouse.click(initialPin.x, initialPin.y);
+  await expect(pin.locator('[stroke="var(--sel)"]')).toHaveCount(1);
+  await expect(undo).toBeDisabled();
 });

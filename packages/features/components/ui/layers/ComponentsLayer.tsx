@@ -1,3 +1,5 @@
+import { cloneElement, useMemo } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import type { Snapshot } from '@pcbk/contracts';
 import type { BoardPlacement } from '@pcbk/domain';
 import { footprintGeometry } from '@pcbk/domain/footprints';
@@ -25,6 +27,7 @@ type ComponentsLayerProps = Parameters<LayerSpec['render']>[0] & {
   padStyles?: ComponentPadStyles;
 };
 type LabelPreview = { id: string; dx: number; dy: number };
+type ShapeProps = ComponentProps<typeof ComponentShape>;
 
 export function createPadStyleLookup(padStyle: ComponentPadStyle) {
   type Nets = NonNullable<Snapshot['derived']['nets']>;
@@ -130,68 +133,92 @@ export function ComponentsLayer({
 }: ComponentsLayerProps) {
   const selection = useSessionStore((state) => state.selection);
   const sceneTransform = useSceneTransform();
-  const selected = new Set<string>();
-  const selectedPins = new Map<string, string>();
-  for (const item of selection.items) {
-    if (item.kind === 'component') selected.add(item.id);
-    if (
-      item.kind === 'pin' &&
-      item.componentId !== undefined &&
-      !selectedPins.has(item.componentId)
-    ) {
-      selectedPins.set(item.componentId, item.id);
+  const {
+    components,
+    scale: { pxPerMm },
+  } = snapshot.doc;
+  const labels =
+    kind === 'labels' ? componentLabelPlacements(snapshot.doc, zoom, sceneTransform) : undefined;
+  const { shapes, indexById } = useMemo(() => {
+    const selected = new Set<string>();
+    const selectedPins = new Map<string, string>();
+    for (const item of selection.items) {
+      if (item.kind === 'component') selected.add(item.id);
+      if (
+        item.kind === 'pin' &&
+        item.componentId !== undefined &&
+        !selectedPins.has(item.componentId)
+      ) {
+        selectedPins.set(item.componentId, item.id);
+      }
+    }
+    const shapes: ReactElement<ShapeProps>[] = [];
+    const indexById = new Map<string, number>();
+    for (const component of components) {
+      if (!component.board) continue;
+      indexById.set(component.id, shapes.length);
+      shapes.push(
+        <ComponentShape
+          key={component.id}
+          kind={kind}
+          component={component as ShapeProps['component']}
+          pxPerMm={pxPerMm}
+          zoom={zoom}
+          selected={kind === 'bodies' && selected.has(component.id)}
+          selectedPinId={kind === 'pins' ? (selectedPins.get(component.id) ?? null) : null}
+          dx={0}
+          dy={0}
+          labelDx={0}
+          labelDy={0}
+          label={labels?.get(component.id)}
+          padStyles={padStyles?.get(component.id)}
+        />,
+      );
+    }
+    return { shapes, indexById };
+  }, [components, kind, labels, padStyles, pxPerMm, selection, zoom]);
+
+  // Keep the same elements and drawing order for components untouched by the preview.
+  let previewShapes = shapes;
+  function replaceShape(index: number, props: Partial<ShapeProps>) {
+    if (previewShapes === shapes) previewShapes = shapes.slice();
+    previewShapes[index] = cloneElement(shapes[index]!, props);
+  }
+  const translation = preview?.owner === 'select' ? (preview.data as TranslatePreviewData) : null;
+  if (translation && (translation.dx || translation.dy)) {
+    const { dx, dy, items } = translation;
+    for (const item of items) {
+      const index = item.kind === 'component' ? indexById.get(item.id) : undefined;
+      if (index !== undefined) replaceShape(index, { dx, dy });
     }
   }
-
-  const translation = preview?.owner === 'select' ? (preview.data as TranslatePreviewData) : null;
-  const translated = new Set(
-    translation?.items.filter((item) => item.kind === 'component').map((item) => item.id),
-  );
   const labelPreview =
     kind === 'labels' && preview?.owner === LABEL_DRAG_OWNER
       ? (preview.data as LabelPreview)
       : null;
+  if (labelPreview) {
+    const index = indexById.get(labelPreview.id);
+    if (index !== undefined)
+      replaceShape(index, { labelDx: labelPreview.dx, labelDy: labelPreview.dy });
+  }
+  const scaleDrag = preview?.owner === SCALE_DRAG_OWNER ? readScaleDrag(preview.data) : null;
+  if (scaleDrag) {
+    const index = indexById.get(scaleDrag.componentId);
+    if (index !== undefined) {
+      const { component } = shapes[index]!.props;
+      const board = previewBoardScale(component.board, component.id, scaleDrag, pxPerMm);
+      if (board !== component.board) replaceShape(index, { component: { ...component, board } });
+    }
+  }
   const placePreview =
     kind === 'bodies' && preview?.owner === PLACE_TOOL_ID
       ? (preview.data as PlacePreviewData)
       : null;
-  const scaleDrag = preview?.owner === SCALE_DRAG_OWNER ? readScaleDrag(preview.data) : null;
-  const { pxPerMm } = snapshot.doc.scale;
-  const labels =
-    kind === 'labels' ? componentLabelPlacements(snapshot.doc, zoom, sceneTransform) : undefined;
 
   return (
     <g data-layer={`components.${kind}`} pointerEvents="none">
-      {snapshot.doc.components.map((component) => {
-        if (!component.board) return null;
-        const movement = translated.has(component.id) ? translation : null;
-        const labelMovement = labelPreview?.id === component.id ? labelPreview : null;
-        const board = previewBoardScale(component.board, component.id, scaleDrag, pxPerMm);
-        return (
-          <ComponentShape
-            key={component.id}
-            kind={kind}
-            component={
-              board === component.board
-                ? (component as typeof component & { board: typeof board })
-                : { ...component, board }
-            }
-            pxPerMm={pxPerMm}
-            zoom={zoom}
-            selected={kind === 'bodies' && selected.has(component.id)}
-            selectedPinId={kind === 'pins' ? (selectedPins.get(component.id) ?? null) : null}
-            dx={movement?.dx ?? 0}
-            dy={movement?.dy ?? 0}
-            labelDx={labelMovement?.dx ?? 0}
-            labelDy={labelMovement?.dy ?? 0}
-            label={labels?.get(component.id)}
-            padStyles={padStyles?.get(component.id)}
-          />
-        );
-      })}
-      {placePreview && (
-        <PlacementGhost data={placePreview} pxPerMm={snapshot.doc.scale.pxPerMm} zoom={zoom} />
-      )}
+      {previewShapes}
+      {placePreview && <PlacementGhost data={placePreview} pxPerMm={pxPerMm} zoom={zoom} />}
     </g>
   );
 }

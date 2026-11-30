@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import type { Snapshot } from '@pcbk/contracts';
 import type { Vec2 } from '@pcbk/domain';
 import { endKey, schematicEndpoints, schematicPath } from '@pcbk/domain/rules';
@@ -137,6 +137,98 @@ export function schematicGeometry(doc: Doc): SchematicGeometry {
   return geometry;
 }
 
+type DrawingStyle = {
+  level: Connection['basis'] | 'measured';
+  stroke: string;
+  conflict: boolean;
+};
+type DrawingMotion = ReturnType<typeof schematicEditMotion>;
+type DrawingElements = { shape: ReactElement; mark: ReactElement | null };
+
+function drawingElements(
+  drawing: Drawing,
+  { level, stroke, conflict }: DrawingStyle,
+  zoom: number,
+  motion?: DrawingMotion,
+  stationary?: DrawingElements,
+): DrawingElements {
+  const { id, kind } = drawing;
+  const markAt = (at: Vec2) => (
+    <g key={id} data-measured-connection={id}>
+      <LevelMark at={at} color={stroke} zoom={zoom} />
+    </g>
+  );
+  if (kind === 'wire') {
+    const path = previewSchematicPath(drawing.path, drawing, motion);
+    if (stationary && path === drawing.path) return stationary;
+    return {
+      shape: (
+        <polyline
+          key={id}
+          data-connection={id}
+          data-drawing={kind}
+          points={path === drawing.path ? drawing.points : pointList(path)}
+          fill="none"
+          stroke={stroke}
+          strokeDasharray={level === 'assumed' ? '6 4' : undefined}
+          {...lineStyle}
+        />
+      ),
+      mark: level === 'measured' ? markAt(drawingMidpoint(path, false, zoom)) : null,
+    };
+  }
+  const a = previewSchematicEnd(drawing.a, drawing.start, motion);
+  const b = previewSchematicEnd(drawing.b, drawing.end, motion);
+  if (stationary && a === drawing.start && b === drawing.end) return stationary;
+  const coordinates = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+  const dash = level === 'measured' ? '2 3' : '6 4';
+  return {
+    shape: (
+      <g key={id}>
+        {conflict && (
+          <line
+            {...coordinates}
+            {...lineStyle}
+            stroke="var(--danger)"
+            strokeDasharray={dash}
+            strokeWidth={3.5}
+          />
+        )}
+        <line
+          {...coordinates}
+          {...lineStyle}
+          data-connection={id}
+          data-drawing={kind}
+          stroke={stroke}
+          strokeDasharray={dash}
+        />
+      </g>
+    ),
+    mark: level === 'measured' ? markAt(segmentMidpoint(a, b)) : null,
+  };
+}
+
+function junctionElement(
+  { id, placed }: SchematicGeometry['junctions'][number],
+  at: Vec2,
+  zoom: number,
+) {
+  return (
+    <circle
+      key={id}
+      data-junction={id}
+      data-placed={placed}
+      cx={at.x}
+      cy={at.y}
+      r={Math.max(junctionRadius, 2.5 / zoom)}
+      fill={placed ? ink : 'none'}
+      stroke={placed ? undefined : ink}
+      strokeWidth={1.5}
+      vectorEffect="non-scaling-stroke"
+    />
+  );
+}
+
 function SchematicConnections({
   snapshot,
   zoom,
@@ -152,87 +244,49 @@ function SchematicConnections({
 }) {
   const airLinesVisible = useAirLinesVisible();
   const items = useSessionStore(({ selection }) => selection.items);
-  const selected = new Set(items.filter(({ kind }) => kind === 'connection').map(({ id }) => id));
   const { drawings, junctions, origins } = schematicGeometry(snapshot.doc);
+  const stationary = useMemo(() => {
+    const selected = new Set(items.filter(({ kind }) => kind === 'connection').map(({ id }) => id));
+    return drawings.flatMap((drawing) => {
+      const { id, kind, basis, memberKey } = drawing;
+      if (kind === 'air' && (!airLinesVisible || hideSchematicAirLine?.(snapshot, memberKey))) {
+        return [];
+      }
+      const level = snapshot.derived.connectionLevels?.[id]?.level ?? basis;
+      const { color, conflict } = kind === 'air' ? roleColor(snapshot, memberKey) : {};
+      const style = {
+        level,
+        stroke: selected.has(id)
+          ? 'var(--accent)'
+          : (color ?? (kind === 'wire' ? ink : 'var(--wire)')),
+        conflict: Boolean(conflict),
+      };
+      return [{ drawing, style, elements: drawingElements(drawing, style, zoom) }];
+    });
+  }, [airLinesVisible, drawings, hideSchematicAirLine, items, roleColor, snapshot, zoom]);
+  const stationaryJunctions = useMemo(
+    () => junctions.map((junction) => junctionElement(junction, junction.at, zoom)),
+    [junctions, zoom],
+  );
+
   const motion = schematicEditMotion(preview, origins);
-  const marks: ReactElement[] = [];
-  const addMark = (id: string, at: Vec2, color: string) => {
-    marks.push(
-      <g key={id} data-measured-connection={id}>
-        <LevelMark at={at} color={color} zoom={zoom} />
-      </g>,
-    );
-  };
+  const elements = stationary.map(({ drawing, style, elements }) =>
+    motion ? drawingElements(drawing, style, zoom, motion, elements) : elements,
+  );
+  const junctionElements =
+    motion?.kind === 'junction'
+      ? junctions.map((junction, index) => {
+          const at = previewSchematicJunction(junction.id, junction.at, motion);
+          return at === junction.at
+            ? stationaryJunctions[index]
+            : junctionElement(junction, at, zoom);
+        })
+      : stationaryJunctions;
   return (
     <g data-layer="connections.schematic" pointerEvents="none" aria-hidden="true">
-      {drawings.map((drawing) => {
-        const { id, kind, basis, memberKey } = drawing;
-        const level = snapshot.derived.connectionLevels?.[id]?.level ?? basis;
-        if (kind === 'wire') {
-          const path = previewSchematicPath(drawing.path, drawing, motion);
-          const stroke = selected.has(id) ? 'var(--accent)' : ink;
-          if (level === 'measured') addMark(id, drawingMidpoint(path, false, zoom), stroke);
-          return (
-            <polyline
-              key={id}
-              data-connection={id}
-              data-drawing={kind}
-              points={path === drawing.path ? drawing.points : pointList(path)}
-              fill="none"
-              stroke={stroke}
-              strokeDasharray={level === 'assumed' ? '6 4' : undefined}
-              {...lineStyle}
-            />
-          );
-        }
-        if (!airLinesVisible || hideSchematicAirLine?.(snapshot, memberKey)) return null;
-        const a = previewSchematicEnd(drawing.a, drawing.start, motion);
-        const b = previewSchematicEnd(drawing.b, drawing.end, motion);
-        const { color, conflict } = roleColor(snapshot, memberKey);
-        const stroke = selected.has(id) ? 'var(--accent)' : (color ?? 'var(--wire)');
-        const coordinates = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
-        const dash = level === 'measured' ? '2 3' : '6 4';
-        if (level === 'measured') addMark(id, segmentMidpoint(a, b), stroke);
-        return (
-          <g key={id}>
-            {conflict && (
-              <line
-                {...coordinates}
-                {...lineStyle}
-                stroke="var(--danger)"
-                strokeDasharray={dash}
-                strokeWidth={3.5}
-              />
-            )}
-            <line
-              {...coordinates}
-              {...lineStyle}
-              data-connection={id}
-              data-drawing={kind}
-              stroke={stroke}
-              strokeDasharray={dash}
-            />
-          </g>
-        );
-      })}
-      {junctions.map(({ id, at, placed }) => {
-        const position = previewSchematicJunction(id, at, motion);
-        return (
-          <circle
-            key={id}
-            data-junction={id}
-            data-placed={placed}
-            cx={position.x}
-            cy={position.y}
-            r={Math.max(junctionRadius, 2.5 / zoom)}
-            fill={placed ? ink : 'none'}
-            stroke={placed ? undefined : ink}
-            strokeWidth={1.5}
-            vectorEffect="non-scaling-stroke"
-          />
-        );
-      })}
-      {marks}
+      {elements.map(({ shape }) => shape)}
+      {junctionElements}
+      {elements.map(({ mark }) => mark)}
     </g>
   );
 }

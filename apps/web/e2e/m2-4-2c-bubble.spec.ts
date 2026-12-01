@@ -170,6 +170,34 @@ async function expectSeparated(bubble: Locator, componentShapes: Locator[]) {
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
+async function expectCompactBubble(bubble: Locator) {
+  const { width, contentWidth, alpha } = await bubble.evaluate((panel) => {
+    const width = panel.getBoundingClientRect().width;
+    // Measure the intrinsic widths independently of the space the panel gives each child.
+    const widths = Array.from(panel.querySelectorAll('header, dl, table'), (child) => {
+      const sample = child.cloneNode(true) as HTMLElement;
+      Object.assign(sample.style, {
+        position: 'fixed',
+        visibility: 'hidden',
+        width: 'max-content',
+      });
+      panel.append(sample);
+      const intrinsicWidth = sample.getBoundingClientRect().width;
+      sample.remove();
+      return intrinsicWidth;
+    });
+    const pixel = document.createElement('canvas').getContext('2d')!;
+    pixel.fillStyle = getComputedStyle(panel).backgroundColor;
+    pixel.fillRect(0, 0, 1, 1);
+    const alpha = pixel.getImageData(0, 0, 1, 1).data[3]! / 255;
+    return { width, contentWidth: Math.max(...widths), alpha };
+  });
+  expect(width).toBeLessThan(260);
+  expect(width - contentWidth).toBeLessThanOrEqual(20);
+  expect(alpha).toBeGreaterThanOrEqual(0.8);
+  expect(alpha).toBeLessThanOrEqual(0.9);
+}
+
 test('info_bubble_screenshots', async ({ page }, testInfo) => {
   await createBoard(page, name);
   await dropPhoto(page, canvas(page), await boardPhoto(page));
@@ -177,7 +205,6 @@ test('info_bubble_screenshots', async ({ page }, testInfo) => {
   const saved = page.getByRole('status').filter({ hasText: 'Salvestatud' });
   const home = page.getByRole('button', { name: 'Tagasi avalehele', exact: true });
   const views = page.getByRole('group', { name: 'Vaade', exact: true });
-  const properties = page.getByRole('complementary', { name: 'Omadused', exact: true });
   const bubble = page.locator('[data-component-info-bubble]');
   const body = page.locator('[data-layer="components.bodies"] [data-component="cmp_u1"]');
   const pads = page.locator('[data-layer="components.pins"] [data-component="cmp_u1"]');
@@ -203,15 +230,15 @@ test('info_bubble_screenshots', async ({ page }, testInfo) => {
       const target = view === 'board' ? body : symbol;
       await expect(target).toBeVisible();
       const { x, y } = await center(target);
-      await page.mouse.click(x, y);
-      await expect(properties.getByRole('heading', { name: 'U1', exact: true })).toBeVisible();
-      await expect(bubble, 'Selecting U1 must show the component infobubble').toBeVisible();
+      await page.mouse.move(x, y);
+      await expect(bubble, 'Hovering over U1 must show its infobubble').toBeVisible();
+      await expect(bubble).toHaveAccessibleName('U1');
       await expect(bubble.getByText('MX08-A', { exact: true })).toBeVisible();
       await expect(bubble.getByText('4,98 V', { exact: true })).toBeVisible();
       await expect(bubble.getByText('2,41 V', { exact: true })).toBeVisible();
       await expect(bubble.getByText('NC', { exact: true })).toBeVisible();
-      await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
+      await expectCompactBubble(bubble);
       await expectSeparated(bubble, view === 'board' ? [body, pads] : [symbol]);
       await expect(saved).toBeVisible();
       await page.screenshot({

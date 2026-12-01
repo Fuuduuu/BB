@@ -12,6 +12,7 @@ import { uiFeatures } from '../../ui';
 
 const componentId = 'cmp_u1';
 const boardAt = { x: 160, y: 100 };
+const schematicAt = { x: 70, y: 70 };
 const schematicZoom = 4;
 const view = { zoom: 1, pan: { x: 0, y: 0 } };
 
@@ -23,7 +24,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function mountBubble() {
+async function mountBubble(withNeighbour = false) {
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
     addEventListener() {},
@@ -56,8 +57,19 @@ async function mountBubble() {
       scaleY: 1,
       customPads: {},
     },
-    schematic: { symbol: 'box', at: { x: 70, y: 70 }, rot: 180, mirror: false },
+    schematic: { symbol: 'box', at: schematicAt, rot: 180, mirror: false },
   });
+  if (withNeighbour) {
+    const u1 = doc.components[0]!;
+    doc.components.push({
+      ...u1,
+      id: 'cmp_u2',
+      ref: 'U2',
+      pins: u1.pins.map((pin) => ({ ...pin, uid: `pin_u2_${pin.id}` })),
+      board: { ...u1.board!, center: { x: 420, y: 100 } },
+      schematic: { ...u1.schematic!, at: { x: 150, y: 70 } },
+    });
+  }
   doc.measurements.push({
     id: 'msr_u1_1',
     at: { c: componentId, p: '1', uid: 'pin_u1_1' },
@@ -149,7 +161,7 @@ function move(
 }
 
 function expectBubbleContent(panel: HTMLElement | null) {
-  expect(panel, 'Valitud või kursori all oleva U1 infomull').not.toBeNull();
+  expect(panel, 'Kursori all oleva U1 infomull').not.toBeNull();
   const info = within(panel!);
   for (const text of ['U1', 'Võimendi', 'Märgistus', 'LM324A', 'Korpus', 'SOIC']) {
     expect(info.getByText(text, { exact: true })).toBeTruthy();
@@ -165,16 +177,18 @@ function expectBubbleContent(panel: HTMLElement | null) {
   expect(pins.getAllByRole('row')).toHaveLength(14);
 }
 
-test('info_bubble_shows_selected_component_in_both_views', async () => {
+test('info_bubble_shows_hovered_component_in_both_views', async () => {
   const { bubble, canvas } = await mountBubble();
-  canvas();
-  act(() =>
-    useSessionStore.getState().setSelection({ items: [{ kind: 'component', id: componentId }] }),
-  );
+  const board = canvas();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  move(board, 'pointermove', boardAt.x, boardAt.y);
+  act(() => vi.advanceTimersByTime(500));
   expectBubbleContent(bubble());
 
   fireEvent.click(screen.getByRole('button', { name: /^Skeem$/ }));
   const schematic = canvas(schematicZoom);
+  move(schematic, 'pointermove', schematicAt.x * schematicZoom, schematicAt.y * schematicZoom);
+  act(() => vi.advanceTimersByTime(500));
   expectBubbleContent(bubble());
   const symbol = schematic.querySelector('[data-symbol][data-component="cmp_u1"]')!;
   const polygon = symbol.querySelector('polygon')!;
@@ -214,7 +228,7 @@ test('info_bubble_shows_selected_component_in_both_views', async () => {
   expect(selectedLast.style.backgroundColor).toBe('var(--sel-fill)');
   expectBubbleContent(bubble());
   act(() => useSessionStore.getState().setSelection({ items: [] }));
-  expect(bubble()).toBeNull();
+  expectBubbleContent(bubble());
 });
 
 test('info_bubble_opens_on_hover_after_delay', async () => {
@@ -238,4 +252,34 @@ test('info_bubble_opens_on_hover_after_delay', async () => {
     useSessionStore.getState().setPreview({ owner: 'select', data: { items: [], dx: 2, dy: 0 } }),
   );
   expect(bubble()).toBeNull();
+});
+
+test('selection_alone_does_not_open_info_bubble', async () => {
+  const { bubble, canvas } = await mountBubble(true);
+  const board = canvas();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  act(() =>
+    useSessionStore.getState().setSelection({ items: [{ kind: 'component', id: componentId }] }),
+  );
+  act(() => vi.advanceTimersByTime(1000));
+  expect(bubble()).toBeNull();
+
+  move(board, 'pointermove', boardAt.x, boardAt.y);
+  act(() => vi.advanceTimersByTime(499));
+  expect(bubble()).toBeNull();
+  act(() => vi.advanceTimersByTime(1));
+  expectBubbleContent(bubble());
+  move(board, 'pointermove', 700, 400);
+  expect(bubble()).toBeNull();
+
+  act(() =>
+    useSessionStore.getState().setSelection({
+      items: [{ kind: 'pin', id: '1', componentId: 'cmp_u2' }],
+    }),
+  );
+  move(board, 'pointermove', boardAt.x, boardAt.y);
+  act(() => vi.advanceTimersByTime(500));
+  expectBubbleContent(bubble());
+  const row = within(bubble()!).getByRole<HTMLTableRowElement>('row', { name: '1 VIN 4,98 V' });
+  expect(row.style.backgroundColor).toBe('');
 });

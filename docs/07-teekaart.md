@@ -87,7 +87,7 @@ _M1.1 töötab virtuaalsel tööpinnal ilma fotota ([03 § 7.1](03-arhitektuur.m
 **Valmis kui:**
 - [x] **Esimene läbiv töövoog** päris äpis: loo projekt → lisa komponent → vali jalg → salvesta mõõtmine → sulge → ava uuesti. Mõõtmine on alles samal jalal.
 - [x] Jalale kirjutatud, aga salvestamata väärtus ei salvestu teisele jalale minnes (`Alt+↓` või klõps); `Tab` ei muuda Kohta; tagasi tulles on väärtus alles ([03 § 5](03-arhitektuur.md#5-olek-kolm-eraldi-hoidlat)).
-- [x] Musta sondi ei vali äpp kasutaja eest; GND on ainult ühe klõpsuga soovitus. _(Soovitus on M1.1-s kaetud testisisendiga; päris GND soovitus tuleb võrgurollidega M2.1-s.)_
+- [x] Musta sondi valib kasutaja. M1.1-s kattis GND-jala soovitust testisisend. Päris võrgurollist soovituse loomine on [M3 vastuvõtus](#m3--mõõtmise-täisvoog-ja-remont).
 - [x] Uue komponendi väärtus ja märgistus on tühjad.
 - [x] Lohistamine `Esc`-iga või `pointercancel`-iga ei jäta dokumenti, ajalukku ega salvestusse jälge.
 
@@ -209,14 +209,24 @@ M2 jaguneb neljaks osaks. Iga osa võetakse eraldi vastu ja neid ehitatakse jär
 
 Tekstimärkused (`textNotes`) ei kuulu M2-sse: neid omab moodul `dimensions` ja need tulevad M4.1-s.
 
+**Parandusring enne v0.9.0 väljalaset.** [M2-4-8](tasks/M2-4-8.md) fikseeris võrdlusaluse. [M2-4-9](tasks/M2-4-9.md) parandas võrguhoiatuse ja Piiksu ankru. [M2-4-10](tasks/M2-4-10.md) parandas ühenduste geomeetriat. [M2-4-11](tasks/M2-4-11.md) andis igale eraldi joonistatud toite- või maandusrühmale märgi. [M2-4-12](tasks/M2-4-12.md) skeemi lohistus täidab jõudluspiiri, kasutaja võttis oma plaadi katse järel v0.9.0 jaoks vastu plaadi lohistuse ja valmimisaja kõrvalekalded. [Kontrollitud leiud ja vastuvõtt](plans/M2-4-gemini-parandusring.md)
+
 **Valmis kui:**
 - [ ] Stsenaariumi sammud 6–9 lähevad läbi (kogu M2: M2.1–M2.4 kokku).
 - [ ] Ühes vaates loodud ühendus on teises vaates olemas.
 - [ ] „Eemalda joonistus“ jätab ühenduse ja skeemi alles; „Kustuta ühendus“ eemaldab selle mõlemast vaatest; mõlemad on tagasivõetavad.
+- [ ] Parandatud tipul säilivad korrektne juhtmegeomeetria ja vaskkiht ka pärast salvestamist ning taasavamist. Raja B täisring ja kahe vaate E2E läbivad. Kolme kehtiva Tauri jooksu lohistuse mediaan on plaadil vähemalt 41,32 fps ja skeemil vähemalt 45 fps. Üleandmises on ka panoraami, suumi ja nelja plaadi ajamõõdu võrdlus. Kasutaja suitsukatse EXE pärineb samast tipust. [M2-4-8 võrdlustulemused](plans/M2-4-uleandmine.md#tauri-jõudlus) [M2-4-12 mõõdetud seisu erand v0.9.0 jaoks](tasks/M2-4-12.md#kasutaja-katse-ja-väljalaskeotsus)
 
 ## M3 · Mõõtmise täisvoog ja remont
 
+M3 tööjärje sisend on [M2.4 töölauakatse](plans/M2-4-toolauakatse.md). Kasutajaga 2026-11-29 kokku lepitud töö:
+
+- **GND-soovitus.** Mõõda-plokk pakub ühe klõpsuga konkreetset jalga konfliktita maandusrolliga võrgus. Tehnik kinnitab vastaspunkti. Eraldi maandusvõrgud jäävad valikus eristatavaks.
+- **Ühe käega mõõtmine.** Proovi eraldi tegevust „Salvesta ja järgmine“. Tavaline `Enter` jätab sama jala kordusmõõtmiseks. Edasi liigutakse sama komponendi piires ainult õnnestunud salvestusel. Viimasel jalal jääb valik paigale. Salvestusvea korral säilivad jalg ja mustand. Võrdle aega ja valele jalale salvestatud kirjete arvu töölauakatse tulemustega.
+- **Puhta foto piilumine pärast M2.4.** Plaadivaates saab tehnik hiire või klaviatuuriga ajutiselt näha foto märgistust ilma jooniste, näitude ja infomullita. Vabastamisel või akna fookuse kadudes taastub eelnev vaade täpselt: samad nähtavusseaded, valik, suum ja pooleliolev toiming. Piilumine ei lisa ajaloosammu. Tühik koos lohistamisega liigutab endiselt vaadet. [Töölauakatse näites](plans/M2-4-uleandmine.md#sünteetiline-töölauakatse) kattis tähis U1 korpuse kirja `7C18` ka suurendades. Piilumise ajal peab kogu kiri olema loetav.
+
 **Sisu:** moodulid `measurements` (täiendus) ja `repair` ning logi vahekaart moodulis `project`.
+- [Parandusringi](plans/M2-4-gemini-parandusring.md) järeltegevused on valiku ja suumi jõudluse mõõtmine (07), eeltoodud GND-soovituse vastuvõtt (08) ning esmakordse „Näita skeemil“ suumi ühtlustamine (13). Käänupunkti menüü (11) sõltub töölauakatse tulemusest.
 - kiirsisestus kõigis režiimides koos „OL“-iga;
 - `parseReading`;
 - hindamine mõlema sondi järgi ja tolerantsi seade;
@@ -229,6 +239,7 @@ Tekstimärkused (`textNotes`) ei kuulu M2-sse: neid omab moodul `dimensions` ja 
 
 **Valmis kui:**
 - [ ] Stsenaariumi sammud 10–11 lähevad läbi.
+- [ ] Mõõda-ploki põhivoos saab tehnik valida päris maandusrolliga võrgu jala ühe klõpsuga. Katse katab ka kaks eraldi maandusvõrku ning juhu, kus nimega „GND“ võrgul puudub maandusroll. Uues seansis on must sond kuni kasutaja valikuni määramata.
 - [ ] Kõik hindamise kontrollväärtused ([04](04-andmemudel.md#mõõtmiste-hindamine)) on testidega kaetud, sh must sond mujal kui GND-l (punane 5V, must 12V → −7 V on OK), dioodi ja „OL“ juhud ning kustutatud kontaktiga mõõtmine.
 - [ ] 20 pinget järjest saab mõõta ainult klaviatuuriga (`Alt+↓`, number, `Enter`) ilma hiireta; fookus ja dialoogid on klaviatuuriga kasutatavad (Playwright).
 - [ ] Mõõtmise koht, must sond ja sisestatud väärtus ei muutu tööriista, filtri, vahekaardi ega Plaat/Skeem vahetusel. Teisele jalale minnes ei salvestu eelmise jala väärtus uuele jalale (regressioonitest BenchBeepi BB-01, BB-04 ja BB-11 kohta).
@@ -256,6 +267,7 @@ M4 jaguneb kolmeks osaks; iga osa võetakse eraldi vastu. **v1.0 on M4.3 lõpus.
 - moodul `export`: kõik ekspordid, remondiraport, kaardi ja skeemi printimine;
 - uuema äpiga tehtud faili vaatamine kirjutuskaitstult ja eksport ([03 § 9](03-arhitektuur.md#9-salvestus-ja-projekti-fail));
 - prototüübi import koos kontrollnimekirjaga („Kontrolli neid ühenduskohti“).
+- [Parandusringi](plans/M2-4-gemini-parandusring.md) järgi kontrolli käsitsi ümber nimetatud impordisildi päritolu (14) ja vii PNG arendusproovi geomeetria toetatud liidesele (16).
 
 **Valmis kui:**
 - [ ] SVG eksport on 1:1 (kontuur 76 mm + 2 × 5 mm varu → `width="86mm"`); kalibreerimata plaadi ekspordil on märge.
@@ -273,6 +285,7 @@ M4 jaguneb kolmeks osaks; iga osa võetakse eraldi vastu. **v1.0 on M4.3 lõpus.
 - avalehe „Näidisprojekt“: avaneb kirjutuskaitstud koopia näidisplaadist, esimene muudatus pakub „Salvesta oma koopiana“ ([02 § 1](02-kasutaja-teekond.md));
 - avalehe kaartidel pisipilt ja edenemisriba;
 - paigaldus ja allkirjastamine ([03 § 14](03-arhitektuur.md#14-paigaldus-ja-väljalase)).
+- Hiljemalt M4.3 salvestuskaardil kontrolli sama sekundi fotovarukoopia taastamist (09), faili ja kausta NTFS-õigusi tegelikul Windowsi kasutajakontol (10) ning skeemivaate säilimist käsuga „Salvesta mujale…“ (15). [Kordusjuhud](plans/M2-4-gemini-parandusring.md)
 
 **Valmis kui:**
 - [ ] Terve [02 § 16](02-kasutaja-teekond.md#16-vastuvõtustsenaarium-e2e-test-plaat-algusest-lõpuni) läheb läbi (e2e `full-flow.spec.ts`).

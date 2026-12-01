@@ -77,6 +77,20 @@ Töölaua ja foto 1084,0 ms jääb alla 1500 ms eelarve ning kasutaja varem kinn
 
 [Kasutaja täielik suitsukatse](#kasutaja-suitsukatse) läbis. Kasutaja kinnitas 01.12.2026 haru `codex/m2-4` liitmise `main`-i ja annoteeritud sildi `v0.9.0` avaldamise. [Sünteetiline töölauakatse](#sünteetiline-töölauakatse) on tehtud. Enne M3 on ootel tehniku tähelepanekud ja 50 jala ajavõtt füüsiliste sondidega.
 
+## v0.9.0 avaldamise seis
+
+01.12.2026 avaldas kasutaja ühe atomaarse push’iga GitHubis haru `main` ja annoteeritud sildi `v0.9.0`. Mõlemad osutavad liitmiscommit’ile `dbdfda45deb94c8ea9c2cdc2af3a65590cb9de6b`, mis sisaldab katsetatud tippu `faf97e6`. [Main-haru CI](https://github.com/Fuuduuu/BB/actions/runs/46708886202) · [Sildi ja MSI avaldamise CI](https://github.com/Fuuduuu/BB/actions/runs/46708884591)
+
+Mõlemad CI jooksud läbisid. Sildi töövoog avaldas Windows x64 paigaldaja `PCB.Kaardistaja_0.9.0_x64_et-EE.msi`. GitHubi avaldatud SHA-256 on `13d6e8e508cedb4c7581d35c8b2f59eec56921913c565251ab4d35af02f7afbc`. [Ametlik MSI](https://github.com/Fuuduuu/BB/releases/download/v0.9.0/PCB.Kaardistaja_0.9.0_x64_et-EE.msi) · [Väljalaske leht](https://github.com/Fuuduuu/BB/releases/tag/v0.9.0)
+
+Allalaaditud MSI on põhikaustas `output/release/v0.9.0/`. Faili suurus oli 300 781 568 baiti ja selle SHA-256 kattus GitHubis avaldatuga. MSI andmebaasis olid tootenimi „PCB Kaardistaja“, versioon `0.9.0` ja keel eesti (1061). Kontroll hõlmas faili ja paketi andmeid. Paigalduskatse jäi tegemata.
+
+Kohalikul liitmistipu kontrollil läbisid 65 brauseritesti eraldi käivitatud Vite serveriga, 108 Rusti testi (2 jäeti vahele) ning vormingu ja API kontrollid. Nii `pnpm check` kui ka katvuse jooks andsid 1835/1838. Kolm tööriistatesti peatusid Windowsi kataloogilingi loomisel veaga `EPERM`. Käivitatava koodi erinevus kandidaadist oli tühi ja [kandidaadi CI](https://github.com/Fuuduuu/BB/actions/runs/46477692632) läbis.
+
+GitHubi Windowsi keskkonnas läbisid nii `main`-i kui ka sildi kontrollid. Sildi jooksus läbisid `pnpm check` ja katvus kumbki 1838/1838 ühiktesti. Läbisid 65/65 brauseritesti ja 108 Rusti testi (2 jäeti vahele), vormingukontroll ja Clippy. [Main-haru kontrollid](https://github.com/Fuuduuu/BB/actions/runs/46708886202/job/142862565908) · [Sildi kontrollid](https://github.com/Fuuduuu/BB/actions/runs/46708884591/job/142862562083)
+
+Kohaliku kooste optimeeritud Windows x64 rakendus on põhikaustas `output/release/v0.9.0/pcbk-desktop-v0.9.0-x64.exe`. Kontrolliti failiversiooni 0.9.0 ja SHA-256 räsi. Kohalik MSI koostamine peatus WiX-i kontrollis `ICE09`. Samas kaustas asuv `bb-v0.9.0-dbdfda4.bundle` sisaldab liitmiscommit’i ja annoteeritud silti. Kasutaja avaldas need Git-koopiast `%TEMP%/bb-release-v090-dca0bb76`.
+
 ## Tauri jõudlus
 
 `pnpm perf:native -- --out output/playwright/m2-4-8/native` tegi kolm kehtivat jooksu seemnega 127 ja 1280 × 800 kliendialaga. Kõik kolm läbisid esimesel katsel. Proov kinnitas enne ajastamist 300 komponenti, 3000 jalga, 1000 plaadirada, 300 skeemisümbolit ning 1000 joonistatud ja salvestatud kahe käänupunktiga skeemijuhet. Plaadi ja skeemi joonistused on samadel ühendustel. Sisendis oli ka 2000 mõõtmist ja 12 nimetatud võrku. Käskude ajastamisel oli ankru võrgus 51 jalga.

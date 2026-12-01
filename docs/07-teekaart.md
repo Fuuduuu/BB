@@ -200,7 +200,7 @@ M2 jaguneb neljaks osaks. Iga osa võetakse eraldi vastu ja neid ehitatakse jär
 - [x] **Jõudlus:** 300 sümboliga skeem püsib [03 § 7.3](03-arhitektuur.md#73-kihid-ja-jõudlus) eelarves. _(Tauri mõõtmine M2-3-7: panoraam 59,34, suum 58,06, lohistus 58,53 fps.)_
 
 ### M2.4 · Skeemi juhtmed, sildid ja mõõtmine skeemilt
-**Olek:** plaan kinnitatud 2026-11-28 ([M2.4 plaan](plans/M2-4-skeemi-juhtmed-ja-sildid.md), O1–O7), väljalase `v0.9.0`. Ehitus algab kaardiga [M2-4-1](tasks/M2-4-1.md).
+**Olek:** M2.4 on valmis ja avaldatud versioonina `v0.9.0` (2026-12-01, liidetud `dbdfda4`). GitHub avaldas Windows x64 MSI. Kasutaja läbis kõik kuus suitsukatse sammu. [Väljalase](https://github.com/Fuuduuu/BB/releases/tag/v0.9.0) · [Üleandmine](plans/M2-4-uleandmine.md#v090-avaldamise-seis)
 
 **Sisu:** moodul `schematic`, teine pool.
 - ühendusjooned ja liitepunktid skeemil, võrgusildid, toite- ja maandussümbolid;
@@ -212,10 +212,10 @@ Tekstimärkused (`textNotes`) ei kuulu M2-sse: neid omab moodul `dimensions` ja 
 **Parandusring enne v0.9.0 väljalaset.** [M2-4-8](tasks/M2-4-8.md) fikseeris võrdlusaluse. [M2-4-9](tasks/M2-4-9.md) parandas võrguhoiatuse ja Piiksu ankru. [M2-4-10](tasks/M2-4-10.md) parandas ühenduste geomeetriat. [M2-4-11](tasks/M2-4-11.md) andis igale eraldi joonistatud toite- või maandusrühmale märgi. [M2-4-12](tasks/M2-4-12.md) skeemi lohistus täidab jõudluspiiri, kasutaja võttis oma plaadi katse järel v0.9.0 jaoks vastu plaadi lohistuse ja valmimisaja kõrvalekalded. [Kontrollitud leiud ja vastuvõtt](plans/M2-4-gemini-parandusring.md)
 
 **Valmis kui:**
-- [ ] Stsenaariumi sammud 6–9 lähevad läbi (kogu M2: M2.1–M2.4 kokku).
-- [ ] Ühes vaates loodud ühendus on teises vaates olemas.
-- [ ] „Eemalda joonistus“ jätab ühenduse ja skeemi alles; „Kustuta ühendus“ eemaldab selle mõlemast vaatest; mõlemad on tagasivõetavad.
-- [ ] Parandatud tipul säilivad korrektne juhtmegeomeetria ja vaskkiht ka pärast salvestamist ning taasavamist. Raja B täisring ja kahe vaate E2E läbivad. Kolme kehtiva Tauri jooksu lohistuse mediaan on plaadil vähemalt 41,32 fps ja skeemil vähemalt 45 fps. Üleandmises on ka panoraami, suumi ja nelja plaadi ajamõõdu võrdlus. Kasutaja suitsukatse EXE pärineb samast tipust. [M2-4-8 võrdlustulemused](plans/M2-4-uleandmine.md#tauri-jõudlus) [M2-4-12 mõõdetud seisu erand v0.9.0 jaoks](tasks/M2-4-12.md#kasutaja-katse-ja-väljalaskeotsus)
+- [x] Stsenaariumi sammud 6–9 läbisid M2.1–M2.4 ühise töövoo katses.
+- [x] Ühes vaates loodud ühendus on teises vaates olemas.
+- [x] „Eemalda joonistus“ säilitab ühenduse. „Kustuta ühendus“ eemaldab selle mõlemast vaatest. Mõlemad toimingud on tagasivõetavad.
+- [x] Juhtmete geomeetria ja vaskkiht säilisid pärast taasavamist. Kandidaadi `faf97e6` raja B täisring, kahe vaate E2E ja kasutaja suitsukatse läbisid. Kolme Tauri jooksu lohistuse mediaan oli skeemil 53,86 fps (siht 45) ja plaadil 40,22 fps (siht 41,322). Kasutaja aktsepteeris v0.9.0 jaoks plaadi lohistuse, plaadi panoraami, suumi ning valmimisaja dokumenteeritud kõrvalekalded. [Tulemused ja erandid](plans/M2-4-uleandmine.md#v090-lõppkandidaat)
 
 ## M3 · Mõõtmise täisvoog ja remont
 

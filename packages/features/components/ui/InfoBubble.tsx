@@ -82,22 +82,22 @@ function componentIdOf(item: SelectionItem | null | undefined): string | undefin
 }
 
 const panelStyle: CSSProperties = {
-  width: 260,
-  maxWidth: '100%',
+  width: 'max-content',
+  maxWidth: 'min(260px, 100%)',
   boxSizing: 'border-box',
-  padding: '10px 12px 8px',
+  padding: '6px 8px',
   pointerEvents: 'none',
   border: '1px solid var(--line)',
   borderRadius: 8,
   boxShadow: 'var(--shadow)',
-  background: 'var(--panel)',
+  background: 'color-mix(in srgb, var(--panel) 85%, transparent)',
   color: 'var(--ink)',
   fontFamily: 'var(--f-ui)',
   fontSize: 12,
   fontVariantNumeric: 'tabular-nums',
   overflowWrap: 'anywhere',
 };
-const cell = { padding: '3px 5px', textAlign: 'left' } as const;
+const cell = { padding: '2px 6px', textAlign: 'left' } as const;
 
 type PanelProps = {
   component: Component;
@@ -146,7 +146,7 @@ function BubblePanel({ component, bounds, selectedPinId, reading }: PanelProps) 
             )}
           </dl>
         )}
-        <table style={{ borderCollapse: 'collapse', width: '100%', marginTop: 8 }}>
+        <table style={{ borderCollapse: 'collapse', marginTop: 8 }}>
           <thead style={{ color: 'var(--ink-2)', borderBlock: '1px solid var(--line)' }}>
             <tr>
               {[infoBubbleEt.pin, infoBubbleEt.name, infoBubbleEt.reading].map((title) => (
@@ -205,11 +205,9 @@ export function InfoBubble({
   const isPreviewing = useSessionStore(({ preview }) => preview !== null);
   const zoom = useViewStore(({ boardView }) => (space === 'board' ? boardView.zoom : 1));
   const selectedItem = selection.length === 1 ? selection[0] : undefined;
-  const selectedId = componentIdOf(selectedItem);
-  const hoveredId = useCanvasHover((hover) =>
-    !selectedId && !isPreviewing && hover.space === space ? componentIdOf(hover.item) : undefined,
+  const id = useCanvasHover((hover) =>
+    hover.space === space ? componentIdOf(hover.item) : undefined,
   );
-  const id = selectedId ?? hoveredId;
   if (isPreviewing || !id) return null;
   const component = selectComponent(snapshot, id);
   if (!component) return null;
@@ -219,15 +217,17 @@ export function InfoBubble({
       : schematicBounds(component);
   if (!bounds) return null;
 
-  const props: PanelProps = {
-    component,
-    bounds,
-    selectedPinId: selectedItem?.kind === 'pin' ? selectedItem.id : undefined,
-    reading: (pinUid) => pinReading?.(snapshot, pinUid),
-  };
-  return selectedId ? (
-    <BubblePanel {...props} />
-  ) : (
-    <HoveredBubble key={`${snapshot.sessionId}:${id}`} {...props} />
+  return (
+    <HoveredBubble
+      key={`${snapshot.sessionId}:${space}:${id}`}
+      component={component}
+      bounds={bounds}
+      selectedPinId={
+        selectedItem?.kind === 'pin' && selectedItem.componentId === id
+          ? selectedItem.id
+          : undefined
+      }
+      reading={(pinUid) => pinReading?.(snapshot, pinUid)}
+    />
   );
 }

@@ -54,16 +54,35 @@ function controlArea(bounds: ViewportGeometry, fitInsets?: Controls['fitInsets']
   };
 }
 
+function fitSurface(
+  area: ReturnType<typeof controlArea>,
+  surface: Controls['surface'],
+  transform: SceneTransform,
+) {
+  if (!surface || surface.width <= 0 || surface.height <= 0) return;
+  const extent = sceneToScreenVector(transform, { x: surface.width, y: surface.height });
+  const width = Math.abs(extent.x);
+  const height = Math.abs(extent.y);
+  const fill = 0.9;
+  const zoom = Math.min((area.width * fill) / width, (area.height * fill) / height);
+  return { width, height, zoom };
+}
+
 export function useCanvasControls(props: Controls) {
   const current = useRef(props);
   const geometry = useRef<ViewportGeometry | null>(null);
   const applyReveal = useCallback(() => {
-    const { revealRequest } = useViewStore.getState();
+    const { revealRequest, schematicView } = useViewStore.getState();
     const { space, surface, sceneTransform, fitInsets, viewRef, changeView } = current.current;
     const bounds = geometry.current;
     if (!bounds || !revealRequest || revealRequest.view !== space) return;
-    const { center } = controlArea(bounds, fitInsets);
-    const { zoom } = viewRef.current;
+    const area = controlArea(bounds, fitInsets);
+    const { center } = area;
+    const firstFit =
+      space === 'schematic' && schematicView === null
+        ? fitSurface(area, surface, sceneTransform)
+        : undefined;
+    const zoom = firstFit?.zoom ?? viewRef.current.zoom;
     const { at } = revealRequest;
     // Use the translated scene origin as well as the linear rotation or reflection.
     const origin = screenToScenePoint(sceneTransform, { x: 0, y: 0 }, surface);
@@ -90,19 +109,15 @@ export function useCanvasControls(props: Controls) {
           next.zoomRequest.sequence > 0;
         const bounds = geometry.current;
         if (!bounds || (!fit && !zoom) || isGesturing()) return;
-        const { width, height, center } = controlArea(bounds, fit ? fitInsets : undefined);
+        const area = controlArea(bounds, fit ? fitInsets : undefined);
+        const { center } = area;
         if (fit) {
-          if (!surface || surface.width <= 0 || surface.height <= 0) return;
-          const extent = sceneToScreenVector(sceneTransform, {
-            x: surface.width,
-            y: surface.height,
-          });
-          const w = Math.abs(extent.x);
-          const h = Math.abs(extent.y);
-          const scale = Math.min((width * 0.9) / w, (height * 0.9) / h);
+          const fitted = fitSurface(area, surface, sceneTransform);
+          if (!fitted) return;
+          const { width, height, zoom } = fitted;
           changeView({
-            zoom: scale,
-            pan: { x: center.x - (w * scale) / 2, y: center.y - (h * scale) / 2 },
+            zoom,
+            pan: { x: center.x - (width * zoom) / 2, y: center.y - (height * zoom) / 2 },
           });
         } else {
           const before = viewRef.current;

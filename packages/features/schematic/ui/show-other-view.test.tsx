@@ -213,3 +213,65 @@ test('show_in_other_view_keeps_zoom_and_selection', async () => {
   measure(canvas());
   await expectCentered('boardView', { x: 300 - boardAt.y, y: boardAt.x }, boardView);
 });
+
+test('first_show_on_schematic_fits_and_centers', async () => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const initial = snapshot();
+  const engine = new FakeEngine({
+    ...initial,
+    doc: {
+      ...initial.doc,
+      activePhotoId: 'pho_test',
+      photos: [
+        { id: 'pho_test', side: 'top', name: 'R1', widthPx: 400, heightPx: 300, transform: 'none' },
+      ],
+      components: [component('R1', boardAt, schematicAt)],
+    },
+  });
+  const projects: ProjectService = new FakeProjects();
+  const host = {
+    kind: 'web',
+    recents: async () => [],
+    removeRecent: async () => {},
+    onCloseRequested: () => () => {},
+    onOpenPath: vi.fn<AppHost['onOpenPath']>(() => () => {}),
+    closeNow() {},
+    reload() {},
+    saveDiagnostics: async () => {},
+  } satisfies AppHost;
+  vi.spyOn(projects, 'open').mockResolvedValue(
+    ok({
+      projectId: 'test',
+      fileId: 'file',
+      sessionId: initial.sessionId,
+      name: 'R1',
+      path: 'test',
+      readOnly: false,
+      view: { ...DEFAULT_VIEW_STATE, contextWidth, boardView },
+    }),
+  );
+  const { container } = render(
+    <EngineProvider engine={engine} projects={projects}>
+      <Workbench host={host} uiModules={(onHome) => uiFeatures(idGenerator(), onHome)} />
+    </EngineProvider>,
+  );
+  await act(async () => host.onOpenPath.mock.lastCall![0]('test'));
+  const canvas = () => container.querySelector<SVGSVGElement>('svg[tabindex]')!;
+  const board = canvas();
+  measure(board);
+  expect(useViewStore.getState().schematicView).toBeNull();
+  fireEvent.click(openMenu(board, boardAt).getByRole('menuitem', { name: 'Näita skeemil' }));
+  measure(canvas());
+  const firstView = useViewStore.getState().schematicView!;
+  await expectCentered('schematicView', schematicAt, firstView);
+
+  act(() => useViewStore.getState().requestFit());
+  const fitted = useViewStore.getState().schematicView!;
+  expect(fitted.pan).not.toEqual(firstView.pan);
+  expect(fitted.zoom).not.toBe(1);
+  expect(Math.abs(firstView.zoom - fitted.zoom)).toBeLessThanOrEqual(0.001);
+});

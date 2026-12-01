@@ -28,9 +28,7 @@ export type BeepOutcome = {
 Prepare all edits together so the preview and the command validate the same branch.
 
 ```ts
-export function branchConnection(doc: DrawingPositions & {
-    readonly connections: readonly BranchTarget[];
-}, input: BranchInput): BranchPlan;
+export function branchConnection(doc: BranchDocument, input: BranchInput): BranchPlan;
 ```
 
 ### `componentTopology`
@@ -106,9 +104,33 @@ export const endKey: (end: EndRef) => string;
 export function endRefsByKey(doc: BoardDoc): ReadonlyMap<string, EndRef>;
 ```
 
+### `endsAcceptSchematic`
+
+A new drawing needs placed ends.
+
+```ts
+export function endsAcceptSchematic(doc: SchematicPositions, ends: readonly EndRef[]): boolean;
+```
+
 ### `flipComponentSides`
 ```ts
 export function flipComponentSides(doc: BoardDoc, ids: readonly string[]): void;
+```
+
+### `followSchematicPath`
+
+Adjust a wire for new endpoint positions and return its full route, including both ends.
+
+```ts
+export function followSchematicPath(path: readonly Vec2[], nextA: Vec2, nextB: Vec2): Vec2[];
+```
+
+### `inferredBoardEndpoints`
+
+Board junction positions for rendering, including inferred endpoints for air lines.
+
+```ts
+export function inferredBoardEndpoints(doc: DrawingPositions & JunctionGraph, lookup?: EndpointLookup): ReadonlyMap<string, Vec2>;
 ```
 
 ### `Invariant`
@@ -165,12 +187,12 @@ export const ItemRefSchema: ZodType<ItemRef>;
 ```ts
 export interface NetInfo {
     key: string;
-    members: string[];
+    members: readonly string[];
     name: string;
-    named: boolean;
+    nameSource: 'user' | 'import' | 'auto';
     roleId?: string;
     roleConflict: boolean;
-    conflictingRoles: string[];
+    conflictingRoles: readonly string[];
     beepContradiction: boolean;
 }
 ```
@@ -273,9 +295,35 @@ export function scaleFromPins(doc: BoardDoc, { componentId, pinA, pinB, targetA,
 }): void;
 ```
 
+### `schematicEndpoints`
+
+Resolve all endpoints, or only the requested endpoints and their junction neighbors.
+
+```ts
+export function schematicEndpoints(doc: SchematicPositions, ends?: readonly EndRef[]): ReadonlyMap<string, Vec2>;
+```
+
+### `schematicPath`
+```ts
+export function schematicPath(connection: SchematicConnection, endpoints: ReadonlyMap<string, Vec2>): Vec2[] | undefined;
+```
+
+### `simplifySchematicPath`
+
+Keep the endpoints while removing adjacent duplicates and intermediate straight-line points.
+
+```ts
+export function simplifySchematicPath(points: readonly Vec2[]): Vec2[];
+```
+
 ### `translateItems`
 ```ts
 export function translateItems(doc: BoardDoc, items: readonly ItemRef[], delta: Vec2, view?: 'board' | 'schematic'): void;
+```
+
+### `validateBoardPlacementLayers`
+```ts
+export function validateBoardPlacementLayers(doc: BoardDoc, componentId: string): void;
 ```
 
 ### `validateJunctionAttachment`
@@ -283,4 +331,12 @@ export function translateItems(doc: BoardDoc, items: readonly ItemRef[], delta: 
 export function validateJunctionAttachment(doc: DrawingPositions & {
     readonly connections: readonly AttachmentConnection[];
 }, id: string, pin: PinRef): void;
+```
+
+### `withSchematicWireFollow`
+
+Update directly affected sketches in the same transaction as moving their endpoints.
+
+```ts
+export function withSchematicWireFollow(doc: BoardDoc, moves: (end: EndRef) => boolean, change: () => void): void;
 ```

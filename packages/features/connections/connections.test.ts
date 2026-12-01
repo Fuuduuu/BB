@@ -356,3 +356,43 @@ test('drawing_edits_reject_an_invalid_index_or_missing_drawing', () => {
   expect(engine.snapshot()).toBe(before);
   expect(host.drainJournal()).toEqual([]);
 });
+
+test('schematic_wire_commands_create_or_draw_connections', () => {
+  const doc = measurementDoc();
+  const at = { x: 20.32, y: 30.48 };
+  doc.components[0]!.schematic = { symbol: 'box', at, rot: 0, mirror: false };
+  const pin = (p: string) => ({ pin: { c: 'cmp_u1', p } });
+  const junction = { id: 'jun_open', schematic: { at } };
+  const schematic = { waypoints: [{ x: 25.4, y: 30.48 }] };
+  const wire = { id: 'con_open', a: pin('3'), b: { junction: junction.id }, schematic };
+  const board: Connection['board'] = { kind: 'trace', layer: 'top', widthMm: 0.3, waypoints: [] };
+  const visual: Connection = { id: 'con_board', a: pin('1'), b: pin('4'), basis: 'visual', board };
+  doc.junctions.push({ id: 'jun_board', board: { layer: 'top', at } });
+  const hidden: Connection = { ...visual, id: 'con_hidden', b: { junction: 'jun_board' } };
+  doc.connections.push(visual, hidden);
+  const { engine } = setup(doc);
+  const state = () => engine.snapshot().doc;
+  const initial = state();
+
+  const opts = { basis: 'visual' as const, skipJoined: false };
+  const add = engine.execute('connections.add', { ...opts, items: [wire], junctions: [junction] });
+  expect(add, JSON.stringify(add)).toMatchObject({ ok: true });
+  const connected = [visual, hidden, { ...wire, basis: 'assumed' }];
+  expect(state().connections).toEqual(connected);
+  expect(state().junctions).toEqual([...initial.junctions, junction]);
+
+  const draw = (id: string) => engine.execute('connections.drawOnSchematic', { id, ...schematic });
+  expect(draw(visual.id)).toMatchObject({ ok: true });
+  expect(state().connections).toEqual([{ ...visual, schematic }, ...connected.slice(1)]);
+  const rejected = (message: string) => ({ ok: false, error: { issues: [{ message }] } });
+  expect(draw(visual.id)).toMatchObject(rejected('already_drawn'));
+  // Its computed position on the schematic would move when a new wire changed its neighbors.
+  expect(draw(hidden.id)).toMatchObject(rejected('not_on_schematic'));
+
+  expect(engine.undo().ok).toBe(true);
+  expect(state().connections).toEqual(connected);
+  expect(engine.undo().ok).toBe(true);
+  expect(state().connections).toEqual(initial.connections);
+  expect(state().junctions).toEqual(initial.junctions);
+  expect(engine.snapshot().history.canUndo).toBe(false);
+});

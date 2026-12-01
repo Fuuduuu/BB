@@ -2,10 +2,13 @@ import { createElement } from 'react';
 import type { AppHost, IdGen } from '@pcbk/contracts';
 import type { UiModule } from '@pcbk/ui';
 import { netsEt } from './i18n/et';
+import { createNetLabelSchematicUi } from './NetLabelPopover';
 import type { ConnectionPoints } from './net-details';
 import { NetsNotices } from './NetsNotices';
 import { NetsTab } from './NetsTab';
-import { pinRolesLayer } from './pin-roles-layer';
+import { schematicLabelsLayer } from './schematic-labels-layer';
+
+export { hideSchematicAirLine } from './schematic-labels-layer';
 
 export function createNetsUi(
   ids: IdGen,
@@ -15,6 +18,8 @@ export function createNetsUi(
   return {
     id: 'nets',
     title: netsEt.title,
+    ...createNetLabelSchematicUi(ids),
+    schematicLayers: [schematicLabelsLayer],
     bottomBar: [{ id: 'nets.notices', render: () => createElement(NetsNotices) }],
     navigatorTabs: [
       {
@@ -25,6 +30,5 @@ export function createNetsUi(
         render: () => createElement(NetsTab, { ids, connectionPoints, saveTextFile }),
       },
     ],
-    canvasLayers: [pinRolesLayer],
   };
 }

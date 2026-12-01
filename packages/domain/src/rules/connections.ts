@@ -3,12 +3,18 @@ import type { BoardDoc } from '../model/board';
 import type { Component } from '../model/component';
 import type { Connection, Junction } from '../model/connection';
 import type { NetLabel } from '../model/net';
-import type { EndRef, Layer, PinRef, Vec2 } from '../model/primitives';
+import type { EndRef, Layer, PinRef } from '../model/primitives';
 import { RuleRejected, RuleTargetNotFound } from './errors';
 import { drawingEndpoint, endAcceptsDrawing } from './layers';
 import type { DrawingPositions } from './layers';
 import { endKey, endRefsByKey, pinKey, resolveNets } from './nets';
 import type { NetMembership } from './nets';
+import {
+  branchOnSchematic,
+  schematicEndpoints,
+  splitBoardBranchSchematic,
+} from './schematic-drawing';
+import type { BranchDocument, BranchInput, BranchPlan } from './schematic-drawing';
 
 export interface RuleReport {
   removedLabels: NetLabel[];
@@ -29,14 +35,13 @@ function newId(base: string, used: Set<string>): string {
 }
 
 export function newJunction(
-  component: Component,
-  pinId: string,
+  { c, p }: PinRef,
   used: Set<string>,
-  board?: Junction['board'],
+  { board, schematic }: Omit<Junction, 'id'>,
 ): Junction {
-  const result: Junction = { id: newId(`jun_${component.id}_${pinId}`, used) };
+  const result: Junction = { id: newId(`jun_${c}_${p}`, used) };
   if (board) result.board = { at: { ...board.at }, layer: board.layer };
-  if (component.schematic) result.schematic = { at: { ...component.schematic.at } };
+  if (schematic) result.schematic = { at: { ...schematic.at } };
   return result;
 }
 
@@ -88,6 +93,10 @@ export function detachPins(
     record(a, board);
     record(b, board);
   }
+  const schematicPositions = schematicEndpoints(
+    doc,
+    [...contacts.values()].map(({ component, pinId }) => ({ pin: { c: component.id, p: pinId } })),
+  );
 
   const usedJunctions = new Set(doc.junctions.map(({ id }) => id));
   const usedConnections = new Set(doc.connections.map(({ id }) => id));
@@ -104,17 +113,21 @@ export function detachPins(
         : traces.size === 0 && wires.size === 1
           ? wires.values().next().value
           : board?.side;
-    const primary = newJunction(
-      component,
-      pinId,
-      usedJunctions,
-      pad && layer ? { at: pad.at, layer } : undefined,
-    );
+    const pin = { c: component.id, p: pinId };
+    const at = schematicPositions.get(key);
+    const schematic = at && { at };
+    const primary = newJunction(pin, usedJunctions, {
+      board: pad && layer ? { at: pad.at, layer } : undefined,
+      schematic,
+    });
     doc.junctions.push(primary);
     const replacement: ContactJunctions = { primary: primary.id };
     if (board && pad?.through && traces.size === 2) {
       const layer = otherLayer(board.side);
-      const secondary = newJunction(component, pinId, usedJunctions, { at: pad.at, layer });
+      const secondary = newJunction(pin, usedJunctions, {
+        board: { at: pad.at, layer },
+        schematic,
+      });
       doc.junctions.push(secondary);
       replacement.secondary = { layer, id: secondary.id };
       bridges.push({
@@ -318,38 +331,13 @@ export function attachJunctionToPin(doc: BoardDoc, id: string, pin: PinRef): Rul
   return { removedLabels: [] };
 }
 
-type BranchTarget = Pick<Connection, 'id' | 'a' | 'b' | 'basis'> & {
-  readonly board?:
-    (Omit<Drawing, 'waypoints'> & { readonly waypoints: readonly Vec2[] }) | undefined;
-};
-
-interface BranchInput {
-  target: string;
-  segment: number;
-  at: Vec2;
-  junctionId: string;
-  splitId: string;
-  trace: Pick<Connection, 'id' | 'a' | 'b' | 'board'>;
-}
-
-interface BranchPlan {
-  targetIndex: number;
-  junction: Junction;
-  targetEnd: EndRef;
-  targetWaypoints: Vec2[];
-  split: Connection;
-  trace: Connection;
-}
-
 /** Prepare all edits together so the preview and the command validate the same branch. */
-export function branchConnection(
-  doc: DrawingPositions & { readonly connections: readonly BranchTarget[] },
-  input: BranchInput,
-): BranchPlan {
+export function branchConnection(doc: BranchDocument, input: BranchInput): BranchPlan {
   const { at, junctionId, segment, splitId, trace } = input;
   const targetIndex = doc.connections.findIndex(({ id }) => id === input.target);
   const target = doc.connections[targetIndex];
   if (!target) throw new RuleTargetNotFound(input.target);
+  if (input.view === 'schematic') return branchOnSchematic(doc, target, targetIndex, input);
 
   const board = target.board;
   if (!board) throw new RuleRejected('not_drawn');
@@ -375,16 +363,23 @@ export function branchConnection(
     throw new RuleRejected('branch_point_off_trace');
   }
 
+  const schematic = projected && splitBoardBranchSchematic(doc, target, segment, projected);
   return {
     targetIndex,
-    junction: { id: junctionId, board: { at, layer: board.layer } },
+    junction: {
+      id: junctionId,
+      board: { at, layer: board.layer },
+      ...(schematic && { schematic: { at: schematic.at } }),
+    },
     targetEnd: { junction: junctionId },
     targetWaypoints: board.waypoints.slice(0, segment),
+    targetSchematic: schematic && { waypoints: schematic.before },
     split: {
       id: splitId,
       a: { junction: junctionId },
       b: target.b,
       basis: target.basis,
+      ...(schematic && { schematic: { waypoints: schematic.after } }),
       board: {
         kind: board.kind,
         layer: board.layer,
@@ -392,6 +387,6 @@ export function branchConnection(
         waypoints: board.waypoints.slice(segment),
       },
     },
-    trace: { ...trace, basis: 'visual' },
+    trace: { id: trace.id, a: trace.a, b: trace.b, board: newDrawing, basis: 'visual' },
   };
 }

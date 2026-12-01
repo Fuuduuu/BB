@@ -1,16 +1,17 @@
 import type { BoardDoc } from '../model/board';
 import type { Component } from '../model/component';
 import type { NetLabel } from '../model/net';
+import { latestContinuityEvidence } from './continuity-evidence';
 import { endKey, pinKey, resolveNets } from './nets';
 
 export interface NetInfo {
   key: string;
-  members: string[];
+  members: readonly string[];
   name: string;
-  named: boolean;
+  nameSource: 'user' | 'import' | 'auto';
   roleId?: string;
   roleConflict: boolean;
-  conflictingRoles: string[];
+  conflictingRoles: readonly string[];
   beepContradiction: boolean;
 }
 
@@ -48,19 +49,11 @@ function labelsByAnchor(netLabels: readonly NetLabel[]): Map<string, NetLabel[]>
 }
 
 function contradictionNets(doc: BoardDoc, netOf: ReadonlyMap<string, string>): Set<string> {
-  const pinUids = new Map<string, string>();
-  for (const { id, pins } of doc.components) {
-    for (const pin of pins) pinUids.set(pinKey({ c: id, p: pin.id }), pin.uid);
-  }
-
   const contradictions = new Set<string>();
-  for (const { mode, beep, at, ref } of doc.measurements) {
-    if (mode !== 'continuity' || beep !== false || !ref) continue;
-    const left = pinKey(at);
-    const right = pinKey(ref);
-    if (pinUids.get(left) !== at.uid || pinUids.get(right) !== ref.uid) continue;
-    const key = netOf.get(left);
-    if (key !== undefined && key === netOf.get(right)) contradictions.add(key);
+  for (const { start, end, beep } of latestContinuityEvidence(doc).values()) {
+    if (beep) continue;
+    const key = netOf.get(start);
+    if (key !== undefined && key === netOf.get(end)) contradictions.add(key);
   }
   return contradictions;
 }
@@ -91,14 +84,14 @@ export function describeNets(doc: BoardDoc): NetsDerived {
   for (const [key, members] of membership.members) {
     const netLabels = members.flatMap((member) => labels.get(member) ?? []);
     if (members.length < 2 && netLabels.length === 0) continue;
-    const name = netLabels.find((label) => label.name)?.name;
+    const namedLabel = netLabels.find((label) => label.name);
     const roles = [...new Set(netLabels.flatMap(({ roleId }) => (roleId ? [roleId] : [])))].sort();
     const roleConflict = roles.length > 1;
     list.push({
       key,
       members: [...members],
-      name: name ?? `N${++unnamed}`,
-      named: name !== undefined,
+      name: namedLabel?.name ?? `N${++unnamed}`,
+      nameSource: namedLabel?.source ?? 'auto',
       ...(roles.length === 1 ? { roleId: roles[0]! } : {}),
       roleConflict,
       conflictingRoles: roleConflict ? roles : [],

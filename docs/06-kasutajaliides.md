@@ -22,13 +22,17 @@ Visuaalne keel tuleb prototüübist ([prototype/src/app.css](../prototype/src/ap
 - „Foto sätted“ avab nupu kohal mittemodaalse paneeli: läbipaistvus, kontrast, „Hall“, „Pööra 90°“, „Peegelda“. Esimene liugur saab fookuse; Tab liigub edasi kalibreerimisnupule fookust lõksustamata. Escape sulgeb paneeli ja tagastab fookuse nupule; välisklõps jätab fookuse klõpsatud kohta. Foto kadumine ja seansivahetus sulgevad paneeli; pööramine ja peegeldamine jätavad selle avatuks. Paneel ei muuda riba ega lõuendi mõõte.
 - Navigaatori vahekaardinimed on ilma loendurita. Aktiivse paneeli kohal on 12 px kokkuvõte: näiteks „12 plaadil · 3 paigutamata“, „1 mõõtmine“ või „1500 mõõtmist“. Nulli korral vastav osa puudub; tühjal paneelil ja Teegis kokkuvõtet pole.
 - Teegi 40 kirjet on kuues rühmas: „Passiivsed“, „Pooljuhid“, „Mikroskeemid“, „Konnektorid“, „Muud“ ja „Punktid plaadil“. Rühma pealkiri on 12 px; otsing filtreerib kõiki rühmi ja peidab tühjad rühmad. Valitud korpuse juures on selle valikud või piiratud arvuväljad (näiteks „Korpus“, „Jalgu“, „Samm“). „Tundmatu komponent“ säilitab laiuse ja kõrguse väljad ning null jalga; punktkomponendil on üks jalg ilma kereta.
-- Avatud teegikirjes on parameetrite all ja „Paiguta“ nupu kohal 120 × 72 px pealtvaade kere, padjandite ning jala 1 märgiga. Pealtvaade muutub koos parameetritega ja säilitab korpuse proportsioonid. Vigaste parameetrite korral asendab seda „Kontrolli parameetreid“; punktkomponendil on ainult padjand.
+- Teegirea ikoon on 44 × 30 px ja selle vaate mõlemad küljed on vähemalt 2,6 mm. Nime all on 10,5 px monokirjas mõõdud, näiteks „0805 · 2,0×1,25“. Mõõdurida võtab korpuse mõõdud ja parameetrid generaatorist.
+- Ikoonil ja pealtvaates on täidetud padjandid 0,8 px kontuuriga. Läbiva jala padjas on ava ja jala 1 padjand on ruut. Kere on padjandite peal, 7% täitega ja 1,3 px kontuuriga. Jala 1 punkti juurde kuulub lõigatud nurk. Polaarsust näitavad pluss anoodi kõrval ning katoodi riba. Takisti, kiipkondensaatori, induktiivsuse ja kaitsme tüübimärke kuvatakse teegis.
+- Avatud teegikirjes on parameetrite all ja „Paiguta“ nupu kohal paneelilaiune, kuni 280 px pealtvaade. Laiuse ja kõrguse suhe on 5 : 3 ning vaate mõlemad küljed on vähemalt 3,6 mm. Kui jalanumber on ekraanil vähemalt 7 px, ilmub see SMD-padja sisse või läbiva jala padja alla. Pealtvaade muutub koos parameetritega ja säilitab korpuse proportsioonid. Vigaste parameetrite korral kuvatakse „Kontrolli parameetreid“. Punktkomponendil on ainult padjand.
 - „Komponendid“ all vahetavad filtrinupud „Plaadil (12)“ ja „Paigutamata (3)“ olemasolevaid loendeid. Kui filter on „Plaadil“ ja paigutamata komponente on, märgib neid teisel nupul aktsenditäpp; automaatset filtrivahetust pole. Filter jääb projekti vaates meelde dokumendi revisjoni muutmata; vigane või puuduv väärtus tähendab „Plaadil“.
 - Vana vahekaardi `unplaced` id-d eraldi ei teisendata: tundmatu salvestatud id korral avaneb esimene vahekaart „Teek“.
 - Teegist paigutades jääb sama korpuse tööriist aktiivseks kuni `Esc`-ini või nupuni „Lõpeta paigutamine“. Iga klõps lisab uue komponendi ja on eraldi tagasivõtmise samm; kursori juures püsivad kere katkendkontuur, padjandid ja jala 1 märk, et kuju fotoga joondada. Paigutamata loendi olemasolev komponent paigutatakse ühe korraga.
 - Paigutatud komponendi kokkupandav jaotis „Korpus“ näitab praegust korpust ja jalgade arvu. „Muuda“ avab teegikirjete valiku samade parameetriväljade ja pealtvaatega. Vahetus säilitab komponendi liigi, asendi ning sama numbriga jalgade nimed, NC ja mõõtmiste seose; uued jalad saavad korpuses määratud nimed.
 - Kui kaduval jalal on mõõtmine, nimi või NC-märge, küsib „Vaheta korpus“ kinnitust ning loetleb jalad vahemikena ja mõju. Mõõtmised jäävad ajaloolistena alles. Korpuse uuesti suurendamine neid ei aktiveeri; `Ctrl+Z` taastab senised jalad ja mõõtmiste aktiivsuse. Ilma mõjuta vahetus ei ava dialoogi.
 - „Tundmatu komponent“ sihtkorpusena säilitab kõik senised jalad ja mõõtmiste seosed ning rakendub kinnitusdialoogita.
+- Kui jala uus padjand ei sobi olemasoleva vaskraja kihiga, lükatakse korpusevahetus või plaadile taaspaigutus tagasi. Veateade selgitab kihi ja padjandi vastuolu.
+- Skeemil järgivad juhtmed tüübi muutmisel, jalakaardi salvestamisel ja taaspaigutamisel samu füüsilisi jalgu ning säilitavad täisnurksed lõigud. Kui uuel tüübil pole skeemisümbolit, tuleb enne tüübi muutmist eemaldada skeemipaigutus.
 - Tahvli paigutus tuleb M5-s (navigaator sahtlina, kontekst alt üles tõusva lehena).
 
 ## Disainitokenid
@@ -55,24 +59,26 @@ Jalg peab olema eristatav igas suumis ja igal taustal.
 
 | Omadus | Reegel |
 |---|---|
-| Kuju ja minimaalne suurus | padjandi pööratud ristkülik või ring; ristküliku kumbki külg ja ringi läbimõõt on ekraanil vähemalt 5 px |
+| Kuju ja minimaalne suurus | Ristkülikpadja nurgaraadius on 20% lühemast küljest. Ovaali ja ringi kuju tuleb korpusest. Ristküliku kumbki külg ja ringi läbimõõt on ekraanil vähemalt 5 px. |
 | Jalg 1 | korpuse geomeetria määratud kohal punkt värviga `--body` ja haloga; raadius vähemalt 0,25 mm plaadil ja 2 px ekraanil. Padjandi kuju tuleb generaatorist |
-| Number | nähtav, kui lühema külje pool on ≥ 7 px; nimi lisaks, kui lühema külje pool on ≥ 14 px; font vähemalt 8 px ekraanil |
-| Halo | iga jala ümber 1,5 px kontrastne kontuur (`--halo`), et see paistaks fotol välja |
+| Number | padja keskel monokirjas 500, halota. Nähtav, kui lühema külje pool on ekraanil vähemalt 7 px. Kirja suurus on 1,1 × lühema külje pool, ekraanil vähemalt 8 px. Jala nimi jääb padja kõrvale ja on nähtav 14 px lävest alates, haloga. |
+| Halo | üks 4 px `--halo`-kontuur padja kujuga, enne täidet. |
 | Tabamusala | ristkülikul sama pööratud kuju, iga külg vähemalt 5 px ekraanil; ringil jääb raadius `max(tegelik, 6 px ekraanil)`. Sama prioriteedi korral võidab kursorile lähim kese |
 
 | Olek | Täide | Rõngas | Lisaks |
 |---|---|---|---|
-| Ühendamata | puudub (ainult kontuur `--ink-3`) | 1,5 px | |
-| Ühendatud | võrgu rolli värv (rollita `--pad`) | 1 px tumedam toon | |
-| Mõõdetud OK | rolli värv | 2,5 px `--ok` | väärtuse silt (`4,98 V`) |
-| Kahtlane | rolli värv | 3 px `--danger`, pulseerib 1× uue tulemuse järel | väärtuse silt punasena |
-| NC (ühendamata kinnitatud) | puudub | 1 px | väike rist |
-| Aegunud mõõtmine | | | silt kriipsutatud ja hall |
-| Valitud | | +2 px `--sel` | kogu võrk esile tõstetud, teised 25 % läbipaistvusega |
+| Ühendamata | `--pad`, 38% | `--pad-edge`, 1 px ja 60% | Number `--pad-ink`. |
+| Ühendatud | rollita `--pad`, GND `--role-gnd`, muul rollil rolli värv | `--pad-edge`, 1 px | Rollita number `--pad-ink`, GND-l `--panel`. Muul rollil `--pad-ink`, kui värvi WCAG suhteline heledus on vähemalt 0,35, ja valge, kui see on alla 0,35. |
+| Rollikonflikt | `--pad` | `--pad-edge`, 1 px ja lisaks `--danger` 2 px raam 2 px padjast väljas | Number `--pad-ink`. |
+| Mõõdetud (hinnanguta) | padja täide säilib | sisemine 2,5 px `--ink-2` ääris | püsiva suurusega näidupill (`4,98 V`) |
+| Mõõdetud OK | rolli värv | `--ok` M3 hinnanguga | väärtuse silt (`4,98 V`) |
+| Kahtlane | rolli värv | `--danger` M3 hinnanguga | väärtuse silt punasena M3 hinnanguga |
+| NC (ühendamata kinnitatud) | `--pad`, 20% | `--pad-edge`, 1 px ja 40% | Number puudub. Padja keskpunktis on 2 px `--ink-2` rist 4 px `--halo`-ga. Haar ulatub keskmest 0,7 × lühema külje pool, ekraanil vähemalt 3 px. Skeemil on jala otsas ±0,635 mm IEC rist jala joone stiiliga. |
+| Aegunud mõõtmine | | | hall ja kriipsutatud silt M3 hinnanguga |
+| Valitud | | `--sel`, 2 px raam 3,5 px padjast väljas | kogu võrk esile tõstetud, teised 25 % läbipaistvusega |
 | Piiksu ankur | | 3 px sinine | silt „Must sond“ |
 
-Näidu silt väldib komponendi tähise ja teiste näitude tekstikaste ka pööratud ning peegeldatud plaadil. Kastid arvestavad kasutatava fondi tegelikke mõõte ja halo. Tähis jääb tehniku valitud kohta; automaatne tähis hoiab padjanditest ekraani üles-suunas eemale. Näit proovib esmalt nelja lähedast kohta ning seejärel kaugemaid kohti. Kaugema näidu juurest viib jala rõngani peen viitejoon. Lohistamise ajal liigub näit senise nihkega kaasa; paigutus ei muuda dokumenti ega tähise salvestatud nihet.
+Näidupill kuvatakse, kui 1,2 mm on ekraanil vähemalt 8 px. Pill on 18 px kõrge, raadius on 9 px ja külgvaru 8 px. Tekst on 11 px monokirjas `--ink`, täide `--panel` ja ääris 1,5 px `--ink-2`. Pill jääb suumimisel sama suureks ning pööratud ja peegeldatud vaates püsti. Paigutus arvestab pilli tegelikku kasti ja väldib komponendi tähist ning teisi pille. Igal kaugusel proovib pill esmalt kohti jala real või veerul, alustades komponendist eemale jäävast kohast. Seejärel proovib pill diagonaalseid kohti. Viitejoon puudub ainult lähimas rea või veeru kohas. Mujal ühendab padja ja pilli serva 1,2 px `--ink-2` joon. Lohistamisel liigub näit komponendiga kaasa.
 
 ## Ühendused
 
@@ -83,20 +89,41 @@ Näidu silt väldib komponendi tähise ja teiste näitude tekstikaste ka pööra
 | Juhe | pidev, kumer kaar (juhe on plaadist kõrgemal) |
 | Õhujoon, oletatud (ühendus ilma fotojoonistuseta) | 1,5 px katkendjoon `6 4`; kihina peidetav |
 | Õhujoon, mõõdetud | 1,5 px punktiirjoon `2 3` + ✓ |
-| Liitepunkt (haru) | täidetud täpp 2,5 × raja laius (vähemalt 5 px) nii plaadil kui ka skeemil; ristuvad jooned ilma täpita **ei ole** ühendatud |
+| Liitepunkt plaadil | paigutatud liitepunkt on täidetud täpp 2,5 × raja laius (vähemalt 5 px). Plaadikohata liitepunkt on valitav kontuur naabrite keskel, kuhu ulatuvad õhujooned. Ristuvad jooned ilma täpita **ei ole** ühendatud. |
+| Juhe skeemil | 1,5 px `--ink` murdjoon. Oletatud ühendus on katkendjoon `6 4`, nähtud ühendus pidev ja mõõdetud ühendus pidev koos ✓-märgiga. Valitud juhe on `--accent`. |
+| Õhujoon skeemil | sirge joon skeemijoonistuseta ühenduse teadaolevate otste vahel, samade kriipsude ja värviga kui plaadil. Mõõdetud ühendusel on ✓-märk. Valitud õhujoon on `--accent`. Õhujoonte lüliti peidab joone ja selle tabamuse mõlemas vaates. |
+| Liitepunkt skeemil | raadius 0,5 mm (vähemalt 2,5 px ekraanil). Paigutatud liitepunkt on täidetud `--ink` täpp. Paigutamata liitepunkt on naabrite keskel kontuurina. |
 | Lahtine ots | tühi ring raja lõpus |
 | Mõõtmine aegunud või kustutatud | joonistatakse algse taseme järgi (nähtud rada või oletatud õhujoon) ilma ✓-märgita; kontekstis „Mõõda uuesti“ |
 | Raja silt | võrgu nimi raja kõrval; lohistatav nihe, vaikimisi peidetud kaugel suumil |
 | Alumine kiht | 70 % läbipaistvusega, kui vaadatakse pealmist poolt |
 | Rollikonflikt | punane 2 px halo ümber kogu võrgu |
 
+Ühenduse valik püsib plaadi ja skeemi vahel. Plaadil ulatub valitud raja või õhujoone `--sel` aluskiht joonest 2 px välja.
+
+`W` valib skeemil tööriista „Juhe“. Alusta ja lõpeta jalal või skeemile paigutatud liitepunktil. Tühja koha klõps lisab ruudustikule haagitud täisnurkse käänu. Olemasolev õhujoon nende otste vahel saab skeemijoonistuse ja säilitab ühenduse senise aluse. Joonistatud juhtmel klõpsamine loob haru. Viimase punkti kordusklõps jätab lahtise otsa.
+
+Haru jagab ka teise vaate olemasoleva joonistuse samas suhtelises kohas, kui selle mõlemad otsad on teada. Uus haru on teises vaates õhujoon. Üks tagasivõtmine taastab mõlema vaate joonistused.
+
+Valitud skeemijuhtmel on käepidemed käänupunktides ja lõikudel. Käänupunkt haakub ruudustikule ning naaberlõigud jäävad täisnurkseks. Lõiku saab lohistada risti selle suunaga. Liitepunkti lohistamine kinnitab selle asukoha ruudustikul. Juhtmed järgivad liitepunkti ning sümboli jalgu sümboli liigutamisel, pööramisel ja peegeldamisel. Üks `Ctrl+Z` võtab kogu muudatuse tagasi. `Esc` tühistab poolelioleva lohistuse.
+
+Skeemi ühenduse menüü „Eemalda skeemijoonistus“ jätab ühenduse skeemile õhujoonena ja säilitab plaadijoonistuse. „Kustuta ühendus“ eemaldab ühenduse mõlemast vaatest. `Del` kustutab valitud ühenduse.
+
+Vajuta skeemil `L` ja klõpsa jalal või liitepunktil. Sama sisendi avab kontekstimenüü „Võrgusilt…“. `Enter` salvestab võrgu nime ja rolli ühe tagasivõetava sammuna. `Esc` sulgeb sisendi muutmata. Sama nimi või roll ei ühenda eri võrke.
+
+Iga skeemil eraldi joonistatud maandus- või toiterühm saab ühe märgi. Maandust tähistab IEC sümbol ning toidet rolli nimega nool. Rühma kuuluvad samas võrgus olevad jalad ja liitepunktid, mida ühendab nähtavatest juhtmetest koosnev tee. Üksik juhtmeta jalg moodustab oma rühma. Märgi saab rühma esimene jalg tähiste loomulikus järjestuses. Ainult liitepunktidest joonistatud harul valitakse esimene liitepunkt ID järgi. Kasutaja antud nimi jääb oma ankru juurde. Maandus- ja toitevõrkude õhujooned on skeemil peidetud ja tabamuseta. Rollikonfliktiga võrgul jäävad õhujooned nähtavaks.
+
+Silt ja rollimärk liiguvad jala või liitepunktiga kaasa juba lohistamise ajal. `Esc` taastab algasendi. Hiirenupu vabastamine kinnitab eelvaates nähtud asukoha ühe tagasivõetava sammuna.
+
 ## Komponendid
 
-- Kere on kontuurjoon (1,4 px, `--body`) ja kerge täide, et foto paistaks läbi. Halo 3,6 px tagab loetavuse.
-- Alumise poole komponent: katkendjoonega kere.
-- Tuvastamata: tähise juures väike „?“.
-- DNP: kere 40 % läbipaistvusega, tähis läbikriipsutatud.
+- Kere täide on `--panel` (62%), kontuur `--body` (1,4 px) ja üks 4 px `--halo`-kontuur.
+- Tähis ja väärtus on kere sees, kui salvestatud nihe puudub ja teksti kasti kõik nurgad jäävad koos 2 px äärega kere kontuuri sisse ning sama varuga kast ei kattu ühegi oma padja ümbriskastiga. Tähis on monokirjas 600 ja värviga `--ink`. Väärtuse kiri on 0,85 × tähise suurus ja värv `--ink-2`. Kere sees on tekst halota. Kere kõrval olev tähis ja väärtus on haloga ning nende suurus on väiksem väärtustest 1,6 mm plaadil ja 16 px ekraanil. See piir kehtib nii automaatsele asukohale kui ka salvestatud nihkele. Sildi kast ja automaatne asukoht lähtuvad piiratud suurusest. Kere sees olev tähis ei ole eraldi lohistatav, nii saab komponendist haarata kere keskelt. Kere väljas olevat tähist saab lohistada ja salvestatud nihe kehtib edasi. Takistuse kast arvestab tegelikult joonistatud tekstiga ka siis, kui tähis on kere sees.
+- Alumise poole komponendi kere kontuur on katkendjoon ja padjandite läbipaistmatus on 70%.
+- Tuvastamata komponendil on 8 px raadiusega `--warn` ring ja selles monokirjas 600 „?“ värviga `--panel`. Märgi keskpunkt asub ekraanil kere ja selle padjandite ühise ümbriskasti paremast ülanurgast 5,6 px paremal ja 5,6 px kõrgemal.
+- DNP korral on kere läbipaistmatus 40%, tähis on läbi kriipsutatud ja kere ümbriskasti diagonaalidel on 1,2 px `--ink-2` rist.
 - Valitud: kontuur `--sel`, 8 käepidet (8 px ruudud), pöördekäepide üleval (ring, 16 px kaugusel).
+- **Infomull.** Plaadil ja skeemil avaneb mull üksiku valitud komponendi või jala kohta. Muudel juhtudel avaneb mull, kui kursor püsib komponendil või selle jalal vähemalt 500 ms. Mull kuvab tähise, väärtuse, märgistuse, korpuse ja jalgade tabeli koos näitudega. NC-jala näidu veerus on „NC“ ja valitud jala rida on esile tõstetud. Tabelis on kuni 12 jalga ning ülejäänute arv. Mull on ekraanil kuni 260 px lai ja proovib ruumi leida komponendi paremal, vasakul, all ja üleval. Mull laseb klõpsu lõuendile läbi ning peitub lohistuse või skaleerimise eelvaate ajal.
 
 ## Mõõda-plokk
 
@@ -109,6 +136,12 @@ Näidu silt väldib komponendi tähise ja teiste näitude tekstikaste ka pööra
 - Sisendite ja sekundaarsete nuppude raam kasutab `--control-border` tokenit: heledas teemas `#7d8a82`, tumedas `#63786d`. Kontrast paneeli taustaga on ümardatult 3,38 : 1 ja 3,67 : 1, mõlemas vähemalt 3 : 1; fookuse ning vea värvid säilivad.
 
 ## Mõõtmiste loend
+
+Mõõda, musta sondi valik, Piiks ja kiirühendus töötavad ka skeemil. Jala valik näitab Mõõda-plokki avatud omaduste paneelis. Peidetud paneeli avab `M` või jala kontekstimenüü „Mõõda“. Valitud jalg, must sond ja salvestamata näit püsivad ülariba nuppudega vaadet vahetades. Iga mustand kuulub oma sondipaarile.
+
+Skeemil on mõõdetud jala otsas 1,5 px neutraalne `--ink-2` ring. Musta sondi otsa tähistavad sinine `--bottom` ring ja tekst „Must sond“. Piiksu nupud ning ankrumärk järgivad skeemijala otsa ka suumides.
+
+Aktiivse Piiksu (`B`) must ankur säilib sama projekti Plaat ↔ Skeem vahetusel. Märk järgib sama jala asukohta uues vaates. Vaatevahetus sulgeb punase sihi ja küsimuse „Ühenda ikkagi“ ning katkestab poolelioleva hiirežesti. Vaatevahetusega mõõtmist, ühendust ega ajaloosammu ei lisandu. Kaitseküsimusele eelnenud salvestatud mõõtmine jääb ajalukku.
 
 - Ajaloo rea esimene rida on 15 px poolpaksus monokirjas väärtus, teine rida 12 px monokirjas sondipaar. Toiteolek ja kellaaeg on kolmandal real 11 px kõrvaltekstina ning jäävad samale reale.
 - Paremal on 28 px veerus prügikastiikooniga kustutamisnupp. Nupu ligipääsetav nimi on „Kustuta mõõtmine {väärtus} {paar}“, kohtspikker „Kustuta mõõtmine“ ja klaviatuurifookus nähtav. Kustutamise, tagasivõtmise ning veateate käitumine säilib.
@@ -132,11 +165,11 @@ Näidu silt väldib komponendi tähise ja teiste näitude tekstikaste ka pööra
 | `K` | Kalibreeri | `Esc` | katkesta → tagasi Vali tööriista → tühjenda valik |
 | `X` | Märgi kahjustatud ala | `?` | kiirklahvide abi |
 
-**Skeemivaates** lisaks: `W` juhe · `L` võrgusilt · `R` pööra sümbolit. „Näita teises vaates“ on kontekstimenüüs ja käsupaletis.
+**Skeemivaates** lisaks: `W` Juhe · `L` võrgusilt · `R` pööra sümbolit. Juhtme joonistamisel eemaldab `Backspace` viimase punkti ja katkestab mustandi, kui punkte pole. `Esc` katkestab joonistamise. „Näita teises vaates“ on kontekstimenüüs ja käsupaletis.
 
 **Väärtuse väljas** (mõõtmine): `Enter` salvesta · `Alt+↓` / `Alt+↑` järgmine/eelmine jalg · `Tab` / `Shift+Tab` järgmine/eelmine vormiväli · `Alt+1…4` režiim · `Alt+P` toide · `Esc` tühjenda mustand ja välju. Sisestusväljas ei käivitu ükski lõuendi täheklahv.
 Mitme jalaga komponendil on „Salvesta“ nupu all nähtav vihje „Alt+↓ järgmine jalg · Alt+↑ eelmine“. Vihje ei lisa fookuspeatust; `Tab` ja `Shift+Tab` liiguvad vormiväljade vahel.
-**Piiksumisrežiimi nuppudel:** `Enter` „Piiksub ja ühenda“ · `Shift+Enter` „Ainult mõõtmine“ · `N` „Ei piiksu“ · `Esc` katkesta (ei salvesta midagi). Klahvid on nuppude peal kirjas.
+**Piiksumisrežiimi nuppudel** on klahvid `Enter` „Piiksub ja ühenda“, `Shift+Enter` „Ainult mõõtmine“ ning `N` „Ei piiksu“. Esimene `Esc` sulgeb avatud sihi või kaitseküsimuse. Järgmine `Esc` lõpetab Piiksu. Tööriistast lahkumine, projektivahetus või ankurjala UID aegumine tühjendab Piiksu ankru.
 
 Kontekstiklahvid (piiksu nupud, raja joonistamine, skeemivaade) kehtivad ainult selles olekus ja on registris kontekstiga seotud.
 

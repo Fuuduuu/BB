@@ -1,37 +1,14 @@
 import type { BoardDoc } from '../model/board';
-import type { MeasuredPin } from '../model/primitives';
-import { compareTimestamps } from './compare-timestamps';
-import { endKey, pinKey } from './nets';
+import { latestContinuityEvidence } from './continuity-evidence';
+import type { ContinuityEvidence } from './continuity-evidence';
+import { endKey } from './nets';
 
 export type ConnectionLevel = {
   level: 'measured' | 'visual' | 'assumed';
   noContinuity?: true;
 };
 
-type Evidence = { start: string; end: string; beep: boolean; takenAt: string };
 type Neighbor = { id: string; to: string; junction: boolean };
-function latestEvidence(doc: BoardDoc): Map<string, Evidence> {
-  const pinUids = new Map(
-    doc.components.map(({ id, pins }) => [id, new Map(pins.map((pin) => [pin.id, pin.uid]))]),
-  );
-  const isActive = ({ c, p, uid }: MeasuredPin) => pinUids.get(c)?.get(p) === uid;
-  const evidence = new Map<string, Evidence>();
-  for (const { mode, at, ref, beep, staleByRepairId, takenAt } of doc.measurements) {
-    if (mode !== 'continuity' || !ref || beep === undefined || staleByRepairId !== undefined) {
-      continue;
-    }
-    if (!isActive(at) || !isActive(ref)) continue;
-    const pair: [string, string] = [pinKey(at), pinKey(ref)];
-    const [start, end] = pair.sort();
-    if (start === end) continue;
-    const key = JSON.stringify(pair);
-    const prior = evidence.get(key);
-    if (!Number.isFinite(Date.parse(takenAt))) continue;
-    if (prior && compareTimestamps(takenAt, prior.takenAt) < 0) continue;
-    evidence.set(key, { start, end, beep, takenAt });
-  }
-  return evidence;
-}
 
 function adjacency(doc: BoardDoc): Map<string, Neighbor[]> {
   const neighbors = new Map<string, Neighbor[]>();
@@ -85,7 +62,7 @@ function searchPaths(
   return visits;
 }
 
-function groupSearches(evidence: Map<string, Evidence>) {
+function groupSearches(evidence: Map<string, ContinuityEvidence>) {
   const startCounts = new Map<string, number>();
   const endCounts = new Map<string, number>();
   for (const { start, end } of evidence.values()) {
@@ -93,8 +70,8 @@ function groupSearches(evidence: Map<string, Evidence>) {
     endCounts.set(end, (endCounts.get(end) ?? 0) + 1);
   }
 
-  const byStart = new Map<string, Evidence[]>();
-  const byEnd = new Map<string, Evidence[]>();
+  const byStart = new Map<string, ContinuityEvidence[]>();
+  const byEnd = new Map<string, ContinuityEvidence[]>();
   for (const item of evidence.values()) {
     const forward = startCounts.get(item.start)! >= endCounts.get(item.end)!;
     const groups = forward ? byStart : byEnd;
@@ -118,7 +95,7 @@ function markLevel(level: ConnectionLevel, mark: Mark) {
 function markFromStartTrees(
   levels: Record<string, ConnectionLevel>,
   neighbors: Map<string, Neighbor[]>,
-  groups: Map<string, Evidence[]>,
+  groups: Map<string, ContinuityEvidence[]>,
 ) {
   for (const [start, group] of groups) {
     const visits = searchPaths(neighbors, start, new Set(group.map(({ end }) => end)));
@@ -137,7 +114,7 @@ function markFromStartTrees(
 function markFromEndDistances(
   levels: Record<string, ConnectionLevel>,
   neighbors: Map<string, Neighbor[]>,
-  groups: Map<string, Evidence[]>,
+  groups: Map<string, ContinuityEvidence[]>,
 ) {
   for (const [end, group] of groups) {
     const visits = searchPaths(neighbors, end, new Set(group.map(({ start }) => start)));
@@ -170,7 +147,7 @@ export function connectionLevels(doc: BoardDoc): Record<string, ConnectionLevel>
   if (!doc.connections.length || !doc.measurements.some(({ mode }) => mode === 'continuity')) {
     return levels;
   }
-  const evidence = latestEvidence(doc);
+  const evidence = latestContinuityEvidence(doc);
   if (!evidence.size) return levels;
 
   const neighbors = adjacency(doc);

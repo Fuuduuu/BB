@@ -69,10 +69,10 @@ test('first_through_flow_measurement_survives_reopen', async ({ page }) => {
 
   await closeAndReopen(page, name);
   const reading = readings(page).getByText('4,98 V', { exact: true });
-  const ring = await center(reading.locator('..').locator('circle'));
+  const border = await center(readings(page).locator('[data-measured-pin-border]'));
   const measuredPin = await center(pin(page, '3'));
-  expect(ring.x).toBeCloseTo(measuredPin.x, 1);
-  expect(ring.y).toBeCloseTo(measuredPin.y, 1);
+  expect(border.x).toBeCloseTo(measuredPin.x, 1);
+  expect(border.y).toBeCloseTo(measuredPin.y, 1);
   await expect(reading).toBeVisible();
 
   await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
@@ -174,7 +174,10 @@ test('undo_redo_of_placement_and_measurement', async ({ page }) => {
 
   const redo = page.getByRole('button', { name: 'Tee uuesti', exact: true });
   await redo.click();
-  expect(await center(body(page))).toEqual(placedAt);
+  const restoredAt = await center(body(page));
+  // Chromium's SVG bounding box coordinates may differ in the last floating-point bit.
+  expect(restoredAt.x).toBeCloseTo(placedAt.x, 2);
+  expect(restoredAt.y).toBeCloseTo(placedAt.y, 2);
   await expect(readings(page).getByText('4,98 V', { exact: true })).toHaveCount(0);
   await redo.click();
   await expect(readings(page).getByText('4,98 V', { exact: true })).toBeVisible();

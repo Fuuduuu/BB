@@ -1,4 +1,5 @@
 import type { BoardDoc } from '@pcbk/domain';
+import { withSchematicWireFollow } from '@pcbk/domain/rules';
 import { schematicContacts, schematicSymbolId, snapToSchematicGrid } from '@pcbk/domain/schematic';
 import { CommandTargetNotFound, reject } from '@pcbk/engine';
 import type { CommandSpec, EngineModule } from '@pcbk/engine';
@@ -19,20 +20,27 @@ const place: CommandSpec<SchematicPlaceParams> = {
   id: 'schematic.place',
   title: 'schematic.place',
   params: SchematicPlaceSchema,
-  alsoWrites: ['components'],
+  alsoWrites: ['components', 'connections'],
   run(doc, { items }) {
-    for (const { id, at, rot, mirror } of items) {
-      const target = component(doc, id);
-      const symbol = schematicSymbolId(target.kind);
-      if (symbol === null) reject('no_symbol');
-      target.schematic = {
-        ...target.schematic,
-        symbol,
-        at: snapToSchematicGrid(at),
-        rot,
-        mirror,
-      };
-    }
+    const ids = new Set(items.map(({ id }) => id));
+    withSchematicWireFollow(
+      doc,
+      (end) => 'pin' in end && ids.has(end.pin.c),
+      () => {
+        for (const { id, at, rot, mirror } of items) {
+          const target = component(doc, id);
+          const symbol = schematicSymbolId(target.kind);
+          if (symbol === null) reject('no_symbol');
+          target.schematic = {
+            ...target.schematic,
+            symbol,
+            at: snapToSchematicGrid(at),
+            rot,
+            mirror,
+          };
+        }
+      },
+    );
   },
 };
 
@@ -50,29 +58,33 @@ const setSymbol: CommandSpec<SchematicSetSymbolParams> = {
   id: 'schematic.setSymbol',
   title: 'schematic.setSymbol',
   params: SchematicSetSymbolSchema,
-  alsoWrites: ['components'],
+  alsoWrites: ['components', 'connections'],
   run(doc, { id, pinMap }) {
     const target = component(doc, id);
     const placement = target.schematic;
     if (!placement) reject('component_not_on_schematic');
-    if (pinMap === null) {
-      delete placement.pinMap;
-      return;
+    if (pinMap !== null) {
+      const contacts = schematicContacts(target.kind);
+      const pinIds = new Set(target.pins.map((pin) => pin.id));
+      const mappedPins = Object.values(pinMap);
+      if (
+        contacts.length === 0 ||
+        contacts.length !== mappedPins.length ||
+        contacts.some((contact) => !Object.hasOwn(pinMap, contact)) ||
+        new Set(mappedPins).size !== mappedPins.length ||
+        mappedPins.some((pinId) => !pinIds.has(pinId))
+      ) {
+        reject('invalid_pin_map');
+      }
     }
-
-    const contacts = schematicContacts(target.kind);
-    const pinIds = new Set(target.pins.map((pin) => pin.id));
-    const mappedPins = Object.values(pinMap);
-    if (
-      contacts.length === 0 ||
-      contacts.length !== mappedPins.length ||
-      contacts.some((contact) => !Object.hasOwn(pinMap, contact)) ||
-      new Set(mappedPins).size !== mappedPins.length ||
-      mappedPins.some((pinId) => !pinIds.has(pinId))
-    ) {
-      reject('invalid_pin_map');
-    }
-    placement.pinMap = pinMap;
+    withSchematicWireFollow(
+      doc,
+      (end) => 'pin' in end && end.pin.c === id,
+      () => {
+        if (pinMap === null) delete placement.pinMap;
+        else placement.pinMap = pinMap;
+      },
+    );
   },
 };
 

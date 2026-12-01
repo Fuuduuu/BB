@@ -9,24 +9,32 @@ const input = {
   textSize: 12,
   radius: 7,
   labelOffset: 9,
-  isLeft: false,
+  directionFromBody: { x: 1, y: 0 },
   obstacles: [] as LabelObstacle[],
   placed: [] as LabelObstacle[],
   transform: 'none' as SceneTransform,
 };
 const candidates = [
+  [9, 0],
+  [-9, 0],
   [9, -9],
   [-9, -9],
   [9, 9],
   [-9, 9],
+  [21, 0],
+  [-21, 0],
   [21, -21],
   [-21, -21],
   [21, 21],
   [-21, 21],
+  [33, 0],
+  [-33, 0],
   [33, -33],
   [-33, -33],
   [33, 33],
   [-33, 33],
+  [45, 0],
+  [-45, 0],
   [45, -45],
   [-45, -45],
   [45, 45],
@@ -54,18 +62,21 @@ test('reading_placement_tries_all_candidates_in_card_order_under_all_8_transform
         x: result.box.center.x - 100,
         y: result.box.center.y - 100,
       });
-      expect(center).toEqual({ x: x + Math.sign(x) * 20, y });
-      expect(Boolean(result.leader)).toBe(index >= 4);
-      const delta = screenToSceneVector(transform, { x: x + Math.sign(x) * 20, y });
+      // Inverted transforms can represent an aligned position as -0.
+      expect({ x: center.x, y: center.y + 0 }).toEqual({ x: x + Math.sign(x) * 20, y });
+      expect(Boolean(result.leader)).toBe(index >= 2);
+      // A row blocker at the near edge leaves the next ring's row candidate free.
+      const blockingX = x + Math.sign(x) * (y === 0 ? 1 : 20);
+      const delta = screenToSceneVector(transform, { x: blockingX, y });
       obstacles.push({
         owner: 'test.label',
         center: { x: 100 + delta.x, y: 100 + delta.y },
         half: { x: 1, y: 1 },
       });
     }
-    // All sixteen choices blocked: the original location is the specified fallback.
+    // With all candidates blocked, the first position is the specified fallback.
     const fallback = placeReadingLabel({ ...input, transform, obstacles });
-    expect(fallback.offset).toEqual({ x: 9, y: -9 });
+    expect(fallback.offset).toEqual({ x: 9, y: 0 });
     expect(fallback.leader).toBeUndefined();
   }
 });
@@ -73,8 +84,8 @@ test('reading_placement_tries_all_candidates_in_card_order_under_all_8_transform
 test('reading_placement_is_deterministic', () => {
   const first = placeReadingLabel(input);
   const second = placeReadingLabel({ ...input, placed: [first.box] });
-  expect(first.offset).toEqual({ x: 9, y: -9 });
-  expect(second.offset).toEqual({ x: -9, y: -9 });
+  expect(first.offset).toEqual({ x: 9, y: 0 });
+  expect(second.offset).toEqual({ x: -9, y: 0 });
   for (let iteration = 0; iteration < 5; iteration++) {
     expect(placeReadingLabel(input)).toEqual(first);
     expect(placeReadingLabel({ ...input, placed: [first.box] })).toEqual(second);
@@ -83,14 +94,15 @@ test('reading_placement_is_deterministic', () => {
   expect(input.obstacles).toEqual([]);
 });
 
-test('reading_placement_left_pin_keeps_left_first_and_bottom_right_before_bottom_left', () => {
-  const first = placeReadingLabel({ ...input, isLeft: true });
-  const second = placeReadingLabel({ ...input, isLeft: true, placed: [first.box] });
-  const third = placeReadingLabel({ ...input, isLeft: true, placed: [first.box, second.box] });
-  expect(first.offset).toEqual({ x: -9, y: -9 });
-  expect(second.offset).toEqual({ x: 9, y: -9 });
-  expect(third.offset).toEqual({ x: 9, y: 9 });
-  expect(third.leader).toBeUndefined();
+test('reading_placement_left_pin_tries_both_row_sides_before_moving_outward', () => {
+  const leftInput = { ...input, directionFromBody: { x: -1, y: 0 } };
+  const first = placeReadingLabel(leftInput);
+  const second = placeReadingLabel({ ...leftInput, placed: [first.box] });
+  const third = placeReadingLabel({ ...leftInput, placed: [first.box, second.box] });
+  expect(first.offset).toEqual({ x: -9, y: 0 });
+  expect(second.offset).toEqual({ x: 9, y: 0 });
+  expect(third.offset).toEqual({ x: -21, y: -21 });
+  expect(third.leader).toBeDefined();
 });
 
 test('reading_placement_leader_runs_from_ring_edge_to_nearest_box_point', () => {

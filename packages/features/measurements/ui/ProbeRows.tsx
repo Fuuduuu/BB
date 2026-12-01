@@ -1,6 +1,6 @@
 import type { Snapshot } from '@pcbk/contracts';
 import type { MeasuredPin } from '@pcbk/domain';
-import { Button, useSessionStore } from '@pcbk/ui';
+import { Button, useSessionStore, useViewStore } from '@pcbk/ui';
 import { resolveContact } from './contacts';
 import { measureEt as text } from './i18n/et';
 import { useMeasureStore } from './measure-store';
@@ -22,9 +22,11 @@ export function ProbeRows({
   suggestions: MeasuredPin[];
 }) {
   const picking = useSessionStore((state) => state.toolId === PICK_REF_TOOL_ID);
+  const isSchematic = useViewStore((state) => state.activeView === 'schematic');
   const setBlackProbe = useMeasureStore((state) => state.setBlackProbe);
   const atContact = resolveContact(snapshot, at);
   const refContact = blackProbe && resolveContact(snapshot, blackProbe);
+  const pickingHint = isSchematic ? text.pickingBlackSchematic : text.pickingBlack;
   return (
     <div className="pcbk-probe-rows">
       <div className="pcbk-probe-row" role="group" aria-label={text.redProbe}>
@@ -49,7 +51,7 @@ export function ProbeRows({
             {text.blackProbe} ·{' '}
             <span className="bb-mono">
               {picking
-                ? text.pickingBlack
+                ? pickingHint
                 : refContact
                   ? label(refContact)
                   : blackProbe

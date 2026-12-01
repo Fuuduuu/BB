@@ -3,6 +3,7 @@ const path = require('node:path');
 const tests = '(?:[.](?:test|spec)(?:-d)?[.][cm]?[jt]sx?$|/(?:__tests__|tests)/)';
 const react = '(?:^|/)node_modules/(?:@types/)?react(?:-dom)?(?:/|$)|^react(?:-dom)?(?:/|$)';
 const tauri = '(?:^|/)node_modules/@tauri-apps/|^@tauri-apps/';
+const featureRootHelper = '^packages/features/[^/]+/(?!engine/|ui/|contract(?:[.]ts$|/))';
 
 /** @param {string} name @param {string} from @param {string} to */
 const forbid = (name, from, to) => ({
@@ -60,6 +61,11 @@ module.exports = {
         dependencyTypesNot: ['type-only'],
       },
     },
+    forbid(
+      'feature-root-pure',
+      featureRootHelper,
+      `^packages/(?:ui|client|adapters)/|^packages/features/[^/]+/ui/|^apps/|${react}|${tauri}`,
+    ),
     forbid(
       'feature-engine-no-ui',
       '^packages/features/[^/]+/engine/',
@@ -121,7 +127,7 @@ module.exports = {
       name: 'shared-code-no-node',
       severity: 'error',
       from: {
-        path: '^packages/(?:domain/|contracts/|engine/|client/|ui/|features/[^/]+/(?:engine/|ui/|contract(?:[.]ts$|/)))',
+        path: `^packages/(?:domain/|contracts/|engine/|client/|ui/|features/[^/]+/(?:engine/|ui/|contract(?:[.]ts$|/)))|${featureRootHelper}`,
         pathNot: tests,
       },
       to: { dependencyTypes: ['core'] },

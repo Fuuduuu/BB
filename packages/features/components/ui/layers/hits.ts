@@ -53,8 +53,12 @@ export function componentLabelHits(
   transform: SceneTransform,
 ): HitItem[] {
   const hits: HitItem[] = [];
-  for (const [id, { offset, textSize, box }] of componentLabelPlacements(doc, zoom, transform)) {
-    if (!isComponentLabelVisible(textSize, zoom)) continue;
+  for (const [id, { offset, textSize, box, inside }] of componentLabelPlacements(
+    doc,
+    zoom,
+    transform,
+  )) {
+    if (inside || !isComponentLabelVisible(textSize, zoom)) continue;
 
     const polygon = [
       { x: -box.half.x, y: -box.half.y },

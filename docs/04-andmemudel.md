@@ -192,7 +192,7 @@ Tumedas teemas joonistatakse GND heledama halliga (`#9aa5a0`), et see paistaks t
   Seda reeglit järgivad joonistustööriist ja import.
 - **Võrgu võti** on väikseima liikme võti (jala võti või liitepunkti id). See on ainult esituse jaoks; püsivad viited (sildid, remont) kasutavad ankruid.
 - **Nimi ja roll** tulevad siltidest, mille `anchor` kuulub võrku. Kui kahel sildil on eri `roleId`, siis `roleConflict = true`, `role = undefined` ja `conflictingRoles` loetleb need. Nimeks saab esimene mitte-tühi `name` (ankrute tähestikulises järjekorras); kui seda pole, siis `N1`, `N2` … (võrgu võtme järjekorras). Võrgu nimetamine ei liida võrke; „Ühenda võrguga…“ on eraldi käsk, mis loob ühenduse.
-- **Negatiivne läbivus:** kui kahe jala vahel on mõõtmine `beep = false` ja need jalad satuvad samasse võrku, siis `beepContradiction = true` (hoiatus „Läbivustest ütles, et ühendust pole“).
+- **Negatiivne läbivus:** kui vähemalt ühe samasse võrku kuuluva jalapaari viimane kehtiv läbivus on `beep = false`, on `beepContradiction = true` (hoiatus „Läbivustest ütles, et ühendust pole“). Uus kehtiv piiks kustutab selle paari vastuolu. Hoiatus püsib, kui mõne teise paari viimane kehtiv vastus näitab endiselt katkestust.
 - **Lühistatud kahejalgne komponent:**
   - Kui kahejalgse komponendi (`resistor`, `capacitor`, `capacitor_polarized`, `inductor`, `diode`, `led`, `zener`, `fuse`, `crystal`) mõlemad jalad on samas võrgus, siis `shortedComponents` sisaldab seda komponenti ja tuleb hoiatus „R5 mõlemad jalad on samas võrgus. Kas ühendus on õige?“.
   - Tavaliselt on see kaardistusviga, näiteks piiks läbi väikese takisti, aga see võib olla ka päris lühis.
@@ -203,7 +203,7 @@ Tumedas teemas joonistatakse GND heledama halliga (`#9aa5a0`), et see paistaks t
 
 Ühenduse usaldusväärsuse tase ([01](01-pohimotted.md#info-usaldusväärsus-kolm-taset)) arvutatakse mootoris mõõtmistest, mitte ei salvestata ühenduse külge:
 
-- **Jalapaari tõend:** jalapaar `(A, B)` on mõõdetud, kui nende jalgade vahel (kummaski suunas) on kehtiv, mitte aegunud ja aktiivsete kontaktidega läbivusmõõtmine ning viimane selline on `beep = true`. Pole vahet, kas see tehti piiksumisrežiimis või tavalise mõõtmisena.
+- **Jalapaari tõend:** võrguhoiatus ja ühenduse tase kasutavad sama viimast kehtivat läbivusmõõtmist jalapaarile `(A, B)` kummaski suunas. Kehtiv mõõtmine viitab mõlema jala praegusele UID-le ja sellel puudub remondist tulenev aegumismärge. Viimane mõõtmine leitakse tegeliku ajahetke järgi. Võrdse ajahetke korral võidab mõõtmiste loendis hiljem olev kirje. Paar on mõõdetud, kui selle tõend on `beep = true`.
 - **Ühenduse tase:** ühendus on **mõõdetud**, kui see asub mõõdetud jalapaari `(A, B)` vahelisel teel, mis läbib **ainult liitepunkte** (mitte teisi jalgu). Kui selliseid teid on mitu, kasutatakse lühimat; võrdse pikkusega teede korral valitakse ühenduste id järjekorras. Nii jääb A–B ✓ alles ka siis, kui ühendus on haruks jagatud (A–J ja J–B saavad ✓, haru J–C mitte). Muidu on tase `basis`.
 - Kui viimane kehtiv läbivus jalapaari vahel on `beep = false`, saavad selle paari vahelise tee ühendused taseme `basis` ja hoiatuse „Läbivustest ütles, et ühendust pole“.
 - Mõõtmise kustutamine, remondist tulenev aegumine või otsa lahtiühendamine viib ühenduse kohe tagasi *nähtud* või *oletatud* tasemele. Uus kehtiv piiks taastab ✓. Ühenduse andmeid selleks ei muudeta.
@@ -306,19 +306,20 @@ Edenemisriba = keskmine kolmest osakaalust: komponendid tuvastatud, jalad kaardi
 ## Kustutamise reeglid
 
 - **Komponendi kustutamine** on üks tagasivõetav käsk:
-  - selle jalgadele viitavate ühenduste otsad muutuvad liitepunktideks jala endises kohas (plaadil ja/või skeemil), nii et joonistused jäävad alles ja need saab teisele jalale ümber tõsta;
+  - selle jalgadele viitavate ühenduste otsad muutuvad liitepunktideks jala endises kohas. Plaadil jääb liitepunkt padjandi keskmesse ja skeemil jala nähtavasse otsa vastavalt jalakaardile, pöördele ja peegeldusele. Vaates, kus jalal asukohta polnud, jääb ka liitepunkti paigutus määramata. Joonistused jäävad alles ja need saab teisele jalale ümber tõsta;
   - sildid, mille ankur oli selle jalg, kustutatakse;
   - mõõtmised jäävad ajaloolistena alles.
 
   Komponent kaob mõlemast vaatest.
 - **Jala kustutamisel** kehtivad samad reeglid selle ühe jala kohta.
-- **„Eemalda paigutus plaadilt“ või „… skeemilt“** eemaldab ainult vastava esituse. Komponent, jalad, ühendused ja mõõtmised jäävad alles ning komponent ilmub loendisse „Plaadile paigutamata“ või „Skeemile paigutamata“.
+- **„Eemalda paigutus plaadilt“ või „… skeemilt“** eemaldab ainult vastava esituse. Komponent, jalad, ühendused ja mõõtmised jäävad alles ning komponent ilmub loendisse „Plaadile paigutamata“ või „Skeemile paigutamata“. Skeemile tagasi paigutades viiakse juhtme ots sama füüsilise jala uude asukohta täisnurksete lõikudega. Kaugemad käänud säilivad.
 - **„Eemalda joonistus“** eemaldab ühenduse joonistuse plaadilt või skeemilt, aga elektriline ühendus jääb alles (plaadil õhujoonena).
 - **„Kustuta ühendus“** eemaldab elektrilise sideme koos mõlema joonistusega. Liitepunktid, mis jäävad ilma ühendusteta, kaovad samuti. Mõõtmised jäävad.
 - **Liitepunkti kustutamine** kustutab kõik selle ühendused. Äpp ütleb enne, mitu ühendust see on. Sellele ankurdatud sildid käsitletakse sama käsu sees ([Võrkude arvutus](#võrkude-arvutus-resolvenets)).
 - **Korpuse vahetus** (`components.changeFootprint` muudab `board.footprint`-i või jalgade arvu mõjutavaid `params`-e):
   - Siht `area` („Tundmatu komponent“) säilitab kõik jalad samas järjekorras koos `uid`-i, nime ja NC-ga ning säilitab `customPads` ja `padMap` kirjed. Muutuvad ainult `board.footprint` ja `board.params`; mõju on null ning kinnitusdialoogi ei näidata.
   - Sama id-ga jalad jäävad seotuks ja säilitavad oma `uid`-i, ka kui nende asukoht muutub. Uued jalad saavad uue `uid`-i.
+  - Korpusevahetus või plaadile taaspaigutus katkeb, kui säiliva vaskraja kiht ei sobi jala uue padjandiga. Sel juhul säilib kogu eelnev dokumendi seis. Läbiv padjand on lubatud mõlemal vaskkihil.
   - Kui vastavus pole üheselt selge, pakub äpp jalgade vastavuse tabelit ega tõsta midagi vaikselt ümber.
   - Kui mõni kaduv jalg on ühenduse ots, sildi ankur või mõõtmise kontakt või kui sellel on nimi või NC-märge, küsib äpp enne kinnitust ja loetleb mõju („Kaovad jalad 9–14: 3 ühendust, 2 mõõtmist, 1 silt“).
   - Kinnitamisel on kõik üks tagasivõetav käsk ja kaduvaid jalgu puudutavad samad reeglid nagu jala kustutamisel.

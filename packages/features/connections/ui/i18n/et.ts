@@ -7,6 +7,7 @@ export const connectionsEt = {
   insertWaypoint: 'Lisa käänupunkt',
   removeWaypoint: 'Eemalda käänupunkt',
   removeBoardDrawing: 'Eemalda joonistus',
+  removeSchematicDrawing: 'Eemalda skeemijoonistus',
   deleteConnection: 'Kustuta ühendus',
   deleteJunction: (count: number) =>
     `Kustuta liitepunkt (${count} ${count === 1 ? 'ühendus' : 'ühendust'})`,
@@ -14,6 +15,8 @@ export const connectionsEt = {
   traceTop: 'Rada · pealmine',
   traceBottom: 'Rada · alumine',
   traceWire: 'Juhe',
+  wireTool: 'Juhe',
+  wireFailed: 'Juhet ei saanud salvestada.',
   startTrace: 'Alusta rada siit',
   resetLabelOffset: 'Lähtesta sildi asukoht',
   basisVisual: 'Alus: nähtud',

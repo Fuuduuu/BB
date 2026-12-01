@@ -564,11 +564,13 @@ test('label_hit_area_matches_screen_text_under_all_8_transforms', () => {
     const hit = label.hits!(engine.snapshot(), 2, transform)[0]!;
     expect(hit.shape.type).toBe('area');
     if (hit.shape.type !== 'area') throw new Error('Expected label polygon');
+    // At 2× the 16 px cap gives an 8-unit font and 1 unit of halo and safety padding.
+    // Half-width: 4 × 0.72 × 8 / 2 + 1 = 12.52. Half-height: 1.25 × 8 / 2 + 1 = 6.
     const expected = [
-      [-24.04, -11],
-      [24.04, -11],
-      [24.04, 30.2],
-      [-24.04, 30.2],
+      [-12.52, -6],
+      [12.52, -6],
+      [12.52, 15.6],
+      [-12.52, 15.6],
     ];
     hit.shape.polygon.forEach(({ x, y }, index) => {
       const screen = projectOffset(x, y);
@@ -582,7 +584,7 @@ test('label_hit_area_matches_screen_text_under_all_8_transforms', () => {
       Number(value.getAttribute('y')),
     );
     expect(valueOffset.x, transform).toBeCloseTo(0);
-    expect(valueOffset.y, transform).toBeCloseTo(19.2);
+    expect(valueOffset.y, transform).toBeCloseTo(1.2 * 8);
     act(() =>
       useSessionStore.getState().setPreview({
         owner: 'components.label',

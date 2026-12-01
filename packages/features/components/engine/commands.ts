@@ -1,13 +1,18 @@
-import {
-  BoardPlacementSchema,
-  FOOTPRINTS,
-  footprintGeometry,
-  footprintPinIds,
-  nextRef,
-} from '@pcbk/domain';
+import { BoardPlacementSchema, FOOTPRINTS, footprintPinIds, nextRef } from '@pcbk/domain';
 import type { BoardDoc, BoardPlacement, Component, Pin } from '@pcbk/domain';
-import { flipComponentSides, isEmptyReport, removePins } from '@pcbk/domain/rules';
-import { schematicSymbolId, snapToSchematicGrid } from '@pcbk/domain/schematic';
+import {
+  flipComponentSides,
+  isEmptyReport,
+  removePins,
+  validateBoardPlacementLayers,
+  withSchematicWireFollow,
+} from '@pcbk/domain/rules';
+import {
+  schematicContacts,
+  schematicSymbol,
+  schematicSymbolId,
+  snapToSchematicGrid,
+} from '@pcbk/domain/schematic';
 import { CommandTargetNotFound, reject } from '@pcbk/engine';
 import type { CommandSpec } from '@pcbk/engine';
 import {
@@ -45,6 +50,7 @@ import type {
   SetNcParams,
   SetScaleParams,
 } from '../contract';
+import { changeBoardFootprint } from './change-board-footprint';
 
 function component(doc: BoardDoc, id: string): Component {
   const found = doc.components.find((item) => item.id === id);
@@ -97,26 +103,6 @@ function hasFootprintPad(board: BoardPlacement, pinId: string): boolean {
   return padIds?.some((padId) => (board.padMap?.[padId] ?? padId) === pinId) ?? false;
 }
 
-function compatiblePadMap(padMap: Record<string, string>, footprintIds: ReadonlySet<string>) {
-  const links = new Map(
-    Object.entries(padMap).filter(
-      ([padId, pinId]) => footprintIds.has(padId) && footprintIds.has(pinId),
-    ),
-  );
-  return Object.fromEntries(
-    [...links].filter(([padId, pinId]) => {
-      // Other pads keep their own IDs, so a remap is valid only in a closed cycle.
-      const visited = new Set([padId]);
-      let next: string | undefined = pinId;
-      while (next !== undefined && !visited.has(next)) {
-        visited.add(next);
-        next = links.get(next);
-      }
-      return next === padId;
-    }),
-  );
-}
-
 const add: CommandSpec<AddComponentParams> = {
   id: 'components.add',
   title: 'components.add',
@@ -147,10 +133,38 @@ const update: CommandSpec<UpdateComponentParams> = {
   id: 'components.update',
   title: 'components.update',
   params: UpdateComponentSchema,
+  alsoWrites: ['connections'],
   run(doc, params) {
     const target = component(doc, params.id);
+    const { kind } = params;
+    const placement = target.schematic;
+    if (kind !== undefined && kind !== target.kind) {
+      if (placement) {
+        const symbol = schematicSymbolId(kind);
+        if (symbol === null) reject('no_symbol');
+        withSchematicWireFollow(
+          doc,
+          (end) => 'pin' in end && end.pin.c === target.id,
+          () => {
+            target.kind = kind;
+            placement.symbol = symbol;
+            if (placement.pinMap) {
+              const contacts = schematicContacts(kind);
+              if (
+                contacts.length === 0 ||
+                Object.keys(placement.pinMap).length !== contacts.length ||
+                schematicSymbol(target)?.id !== symbol
+              ) {
+                delete placement.pinMap;
+              }
+            }
+          },
+        );
+      } else {
+        target.kind = kind;
+      }
+    }
     if (params.ref !== undefined) target.ref = params.ref;
-    if (params.kind !== undefined) target.kind = params.kind;
     if (params.marking !== undefined) target.marking = params.marking;
     if (params.value !== undefined) target.value = params.value;
     if (params.note !== undefined) target.note = params.note;
@@ -214,8 +228,14 @@ const removePin: CommandSpec<PinTargetParams> = {
       throw new CommandTargetNotFound(`${id}:${pinId}`);
     const board = target.board;
     if (board && hasFootprintPad(board, pinId)) reject('footprint_pin_locked');
-    const report = removePins(doc, id, [pinId]);
-    if (!isEmptyReport(report)) ctx.emit({ type: 'rules.report', payload: report });
+    withSchematicWireFollow(
+      doc,
+      (end) => 'pin' in end && end.pin.c === id,
+      () => {
+        const report = removePins(doc, id, [pinId]);
+        if (!isEmptyReport(report)) ctx.emit({ type: 'rules.report', payload: report });
+      },
+    );
   },
 };
 const placeOnBoard: CommandSpec<PlaceOnBoardParams> = {
@@ -226,6 +246,7 @@ const placeOnBoard: CommandSpec<PlaceOnBoardParams> = {
     const target = component(doc, params.id);
     if (target.board) reject('already_placed');
     target.board = makeBoardPlacement(params.board, target.pins);
+    validateBoardPlacementLayers(doc, target.id);
   },
 };
 const removeFromBoard: CommandSpec<ComponentListParams> = {
@@ -247,46 +268,8 @@ const changeFootprint: CommandSpec<ChangeFootprintParams> = {
   run(doc, params, ctx) {
     const target = component(doc, params.id);
     const board = placedBoard(doc, params.id);
-    const definition = FOOTPRINTS.find((entry) => entry.key === params.footprint);
-    if (!definition) reject('invalid_footprint');
-    const footprintParams = { ...definition.defaults, ...params.params };
-    const geometry = footprintGeometry(params.footprint, footprintParams);
-    if (!geometry) reject('invalid_footprint');
-    if (params.footprint === 'area') {
-      board.footprint = params.footprint;
-      board.params = footprintParams;
-      return;
-    }
-    const footprintIds = new Set(geometry.pads.map(({ id }) => id));
-    const removedIds = target.pins
-      .filter(({ id }) => !footprintIds.has(id) && !Object.hasOwn(board.customPads, id))
-      .map(({ id }) => id);
-    const report = removePins(doc, params.id, removedIds);
-    if (!isEmptyReport(report)) ctx.emit({ type: 'rules.report', payload: report });
-    const existing = new Map(target.pins.map((pin) => [pin.id, pin]));
-    const ownPins = target.pins.filter(({ id }) => !footprintIds.has(id));
-    const footprintPins = geometry.pads.map(({ id, name }) => {
-      const retained = existing.get(id);
-      if (retained) return retained;
-      if (!Object.hasOwn(params.newPinUids, id)) reject('missing_pin_uid');
-      return {
-        id,
-        uid: params.newPinUids[id]!,
-        nc: false,
-        ...(name === undefined ? {} : { name }),
-      };
-    });
-    target.pins = [...footprintPins, ...ownPins];
-    board.footprint = params.footprint;
-    board.params = footprintParams;
-    if (board.padMap) {
-      const retained = compatiblePadMap(board.padMap, footprintIds);
-      if (Object.keys(retained).length > 0) board.padMap = retained;
-      else delete board.padMap;
-    }
-    for (const id of Object.keys(board.customPads)) {
-      if (footprintIds.has(id) || !existing.has(id)) delete board.customPads[id];
-    }
+    const report = changeBoardFootprint(doc, target, board, params);
+    if (report && !isEmptyReport(report)) ctx.emit({ type: 'rules.report', payload: report });
   },
 };
 const rotate: CommandSpec<RotateParams> = {

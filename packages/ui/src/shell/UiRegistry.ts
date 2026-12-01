@@ -1,6 +1,7 @@
 import type { ParamsOf, Snapshot } from '@pcbk/contracts';
 import type { Vec2 } from '@pcbk/domain';
 import type { ReactNode } from 'react';
+import type { HudSpec } from '../canvas/CanvasHud';
 import type { LayerSpec, ToolApi, ToolSpec } from '../canvas/tools';
 import type { Selection, SelectionItem } from './session-store';
 import { isShellShortcut } from './keymap';
@@ -76,6 +77,8 @@ export interface UiModule {
   bottomBar?: SlotSpec[];
   canvasLayers?: LayerSpec[];
   schematicLayers?: LayerSpec[];
+  canvasHuds?: HudSpec[];
+  schematicHuds?: HudSpec[];
   tools?: ToolSpec[];
   keys?: KeySpec[];
   contextMenu?: ContextMenuItemSpec[];
@@ -99,6 +102,8 @@ function copyModule(module: UiModule): UiModule {
     bottomBar: module.bottomBar?.map((item) => ({ ...item })),
     canvasLayers: module.canvasLayers?.map((item) => ({ ...item })),
     schematicLayers: module.schematicLayers?.map((item) => ({ ...item })),
+    canvasHuds: module.canvasHuds?.map((item) => ({ ...item })),
+    schematicHuds: module.schematicHuds?.map((item) => ({ ...item })),
     tools: module.tools?.map((item) => ({ ...item })),
     keys: module.keys?.map((item) => ({ ...item })),
     contextMenu: copyMenu(module.contextMenu),
@@ -184,6 +189,8 @@ export class UiRegistry {
       'bottomBar',
       'canvasLayers',
       'schematicLayers',
+      'canvasHuds',
+      'schematicHuds',
       'contextMenu',
       'schematicContextMenu',
     ] as const) {
@@ -317,6 +324,12 @@ export class UiRegistry {
     return this.modules()
       .flatMap((module) => module.schematicLayers ?? [])
       .sort((a, b) => a.z - b.z);
+  }
+  canvasHuds(): HudSpec[] {
+    return this.modules().flatMap((module) => module.canvasHuds ?? []);
+  }
+  schematicHuds(): HudSpec[] {
+    return this.modules().flatMap((module) => module.schematicHuds ?? []);
   }
   tools(): ToolSpec[] {
     return this.modules().flatMap((module) => module.tools ?? []);

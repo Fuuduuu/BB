@@ -92,7 +92,7 @@ function rotatedAt(element: Element, angle: number, x: number, y: number) {
 }
 
 function outline(container: Element, id = '1') {
-  const element = container.querySelector(`[data-pin="${id}"] [stroke="var(--ink-3)"]`);
+  const element = container.querySelector(`[data-pin="${id}"] [stroke="var(--pad-edge)"]`);
   expect(element).toBeTruthy();
   return element!;
 }
@@ -159,8 +159,9 @@ test('selected_rect_outline_adds_two_screen_pixels_to_each_half_side', () => {
   expect(number(pad, 'width')).toBe(20);
   expect(number(pad, 'height')).toBe(20);
   expect(selected.tagName).toBe('rect');
-  expect(number(selected, 'width')).toBe(36);
-  expect(number(selected, 'height')).toBe(36);
+  // At 25% zoom, the 3.5 px frame offset adds 14 scene pixels to each half.
+  expect(number(selected, 'width')).toBe(48);
+  expect(number(selected, 'height')).toBe(48);
   expect(selected.getAttribute('transform')).toBe(pad.getAttribute('transform'));
   expect(container.querySelectorAll('[stroke="var(--sel)"]')).toHaveLength(1);
 });
@@ -185,18 +186,19 @@ test('rect_labels_use_short_half_side_at_number_and_name_thresholds', () => {
   expect(number(name, 'font-size')).toBe(3);
 });
 
-test('nc_cross_rotates_with_rect_top_right_corner_and_survives_hidden_numbers', () => {
+test('nc_cross_rotates_with_rect_center_and_survives_hidden_numbers', () => {
   const part = component({ rotationDeg: 90 });
   part.pins[0]!.nc = true;
   const container = mount(part, 'labels');
   expect(container.textContent).toBe('U1');
-  const cross = container.querySelector('path[stroke="var(--ink-3)"]')!;
+  const cross = container.querySelector('path[stroke="var(--ink-2)"]')!;
   rotatedAt(cross, 90, 119.05, 52.25);
   const vertices = cross
     .getAttribute('d')!
     .match(/-?\d+(?:\.\d+)?/g)!
     .map(Number);
-  [123.8, 46.25, 129.8, 52.25, 129.8, 46.25, 123.8, 52.25].forEach((value, index) => {
+  // Center (119.05, 52.25), short half 3, so max(0.7 × 3, 3) = 3.
+  [116.05, 49.25, 122.05, 55.25, 122.05, 49.25, 116.05, 55.25].forEach((value, index) => {
     expect(vertices[index]).toBeCloseTo(value);
   });
   expect(container.querySelectorAll('path')).toHaveLength(2);
@@ -272,8 +274,9 @@ test('circle_render_and_selection_use_scaled_ellipse_radii', () => {
   expect(number(pad, 'ry')).toBe(30);
   rotatedAt(pad, 90, 100, 80);
   const selected = container.querySelector('[stroke="var(--sel)"]');
-  expect(number(selected, 'rx')).toBe(24);
-  expect(number(selected, 'ry')).toBe(34);
+  // The 3.5 px frame offset at 50% zoom adds 7 scene pixels to each radius.
+  expect(number(selected, 'rx')).toBe(27);
+  expect(number(selected, 'ry')).toBe(37);
 });
 
 test('rect_custom_pad_draws_and_accepts_a_corner_click', () => {
@@ -311,7 +314,7 @@ test('pin_name_starts_outside_long_rect_at_visible_name_zoom', () => {
   }
 });
 
-test('scaled_circle_nc_cross_uses_both_visible_radii', () => {
+test('scaled_circle_nc_cross_uses_shorter_radius', () => {
   const part = component({
     footprint: 'area',
     scaleX: 1,
@@ -320,7 +323,7 @@ test('scaled_circle_nc_cross_uses_both_visible_radii', () => {
   });
   part.pins[0]!.nc = true;
   const container = mount(part, 'labels');
-  const cross = container.querySelector('path[stroke="var(--ink-3)"]')!;
-  // Pad center (100,80), radii 10 and 50: top-right (110,30), cross arms +/-3.
-  expect(cross.getAttribute('d')).toBe('M107,27 L113,33 M113,27 L107,33');
+  const cross = container.querySelector('path[stroke="var(--ink-2)"]')!;
+  // Center (100, 80), shorter radius 10, so the arms are ±max(0.7 × 10, 3) = ±7.
+  expect(cross.getAttribute('d')).toBe('M93,73 L107,87 M107,73 L93,87');
 });

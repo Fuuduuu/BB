@@ -185,38 +185,37 @@ test('component_rerenders_only_on_own_change', () => {
   expect(new Set(renderPads.mock.calls.map(([board]) => board.center.x))).toEqual(new Set([100]));
 });
 
-test('nc_cross_visible_beside_pin_number', () => {
+test('nc_cross_replaces_pin_number', () => {
   const engine = circularPadsBoard();
   expect(engine.execute('components.setNc', { id: 'cmp_a', pinId: '2', nc: true }).ok).toBe(true);
   const { group, update } = mount(engine);
   const pins = group('pins');
   const nc = pins?.querySelector('[data-pin="2"]');
   const ordinary = pins?.querySelector('[data-pin="GND"]');
-  const number = screen.getByText('2');
   const halo = group('labels')?.querySelector('path[stroke="var(--halo)"]');
-  const cross = group('labels')?.querySelector('path[stroke="var(--ink-3)"]');
+  const cross = group('labels')?.querySelector('path[stroke="var(--ink-2)"]');
   expect(cross).toBeTruthy();
-  expect(number.compareDocumentPosition(halo!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByText('2')).toBeNull();
   expect(halo!.compareDocumentPosition(cross!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(number.getAttribute('x')).toBe('120');
-  expect(number.getAttribute('y')).toBe('80');
-  expect(cross?.getAttribute('d')).toBe('M127,67 L133,73 M133,67 L127,73');
+  // Center (120, 80), shorter half 10, so the arms are ±max(0.7 × 10, 3) = ±7.
+  expect(cross?.getAttribute('d')).toBe('M113,73 L127,87 M127,73 L113,87');
   expect(halo?.getAttribute('d')).toBe(cross?.getAttribute('d'));
-  expect(halo?.getAttribute('stroke-width')).toBe('3.5');
-  expect(cross?.getAttribute('stroke-width')).toBe('1.5');
+  expect(halo?.getAttribute('stroke-width')).toBe('4');
+  expect(cross?.getAttribute('stroke-width')).toBe('2');
   expect(halo?.getAttribute('vector-effect')).toBe('non-scaling-stroke');
   expect(cross?.getAttribute('vector-effect')).toBe('non-scaling-stroke');
   expect(group('labels')?.querySelectorAll('path')).toHaveLength(2);
   expect(pins?.querySelector('path')).toBeNull();
-  expect(nc?.querySelector('[stroke="var(--ink-3)"]')?.getAttribute('stroke-width')).toBe('1');
-  expect(ordinary?.querySelector('[stroke="var(--ink-3)"]')?.getAttribute('stroke-width')).toBe(
-    '1.5',
+  expect(nc?.querySelector('[stroke="var(--pad-edge)"]')?.getAttribute('stroke-width')).toBe('1');
+  expect(ordinary?.querySelector('[stroke="var(--pad-edge)"]')?.getAttribute('stroke-width')).toBe(
+    '1',
   );
 
   update(0.25);
   expect(screen.queryByText('2')).toBeNull();
-  expect(group('labels')?.querySelector('path[stroke="var(--ink-3)"]')?.getAttribute('d')).toBe(
-    'M118,58 L142,82 M142,58 L118,82',
+  // At 25% zoom, the 3 px minimum becomes 12 scene pixels for each arm.
+  expect(group('labels')?.querySelector('path[stroke="var(--ink-2)"]')?.getAttribute('d')).toBe(
+    'M108,68 L132,92 M132,68 L108,92',
   );
 });
 
@@ -231,7 +230,12 @@ test('dnp_and_unidentified_component_markers', () => {
   const ref = screen.getByText('R1');
   expect(ref.getAttribute('text-decoration')).toBe('line-through');
   const marker = screen.getByText('?');
-  expect(marker.closest('text')).toBe(ref.closest('text'));
+  expect(group('bodies')?.contains(marker)).toBe(true);
+  expect(marker.getAttribute('fill')).toBe('var(--panel)');
+  expect(group('bodies')?.querySelector('circle[fill="var(--warn)"]')?.getAttribute('r')).toBe('8');
+  expect(
+    group('bodies')?.querySelector('path[stroke="var(--ink-2)"]')?.getAttribute('stroke-width'),
+  ).toBe('1.2');
   expect(Number(marker.getAttribute('font-size'))).toBeLessThan(16);
   expect(screen.getByText('10 kΩ').getAttribute('text-decoration')).toBeNull();
 });
@@ -357,8 +361,9 @@ test('component_labels_use_scene_text', () => {
   expect(ref.getAttribute('transform')).toBe('matrix(-1 0 0 1 206 0)');
   expect(value.getAttribute('transform')).toBe('matrix(-1 0 0 1 206 0)');
   expect(ref.getAttribute('y')).toBe('60');
-  expect(Number(value.getAttribute('y'))).toBeCloseTo(79.2);
-  expect(ref.getAttribute('font-size')).toBe('16');
+  // At 2× the 16 px screen cap gives an 8-unit font and a 1.2 × 8 value line offset.
+  expect(Number(value.getAttribute('y'))).toBeCloseTo(69.6);
+  expect(ref.getAttribute('font-size')).toBe('8');
   expect(ref.getAttribute('font-family')).toBe('var(--f-mono)');
   expect(ref.style.fontVariantNumeric).toBe('tabular-nums');
 });
@@ -378,4 +383,67 @@ test('selection_highlights_only_the_selected_pin_or_body', () => {
   select('component', 'cmp_a');
   expect(group('pins')?.querySelector('[stroke="var(--sel)"]')).toBeNull();
   expect(group('bodies')?.querySelector('[stroke="var(--sel)"]')).toBeTruthy();
+});
+
+test('unidentified_badge_sits_outside_body_corner', () => {
+  for (const rotationDeg of [0, 45]) {
+    const { engine } = setup();
+    add(engine, {
+      kind: 'capacitor',
+      ref: 'C1',
+      board: { ...chip, params: { size: '0805' }, rotationDeg },
+    });
+    expect(engine.execute('components.update', { id: 'cmp_a', identified: false }).ok).toBe(true);
+
+    const zoom = 2;
+    const { group } = mount(engine, zoom);
+    const body = group('bodies')!;
+    const outline = body
+      .querySelector('polygon')!
+      .getAttribute('points')!
+      .split(' ')
+      .map((point) => point.split(',').map(Number));
+    const badge = body.querySelector('circle[fill="var(--warn)"]')!;
+    const x = Number(badge.getAttribute('cx'));
+    const y = Number(badge.getAttribute('cy'));
+    const radius = Number(badge.getAttribute('r'));
+    const angle = (rotationDeg * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(angle));
+    const sin = Math.abs(Math.sin(angle));
+    const padRects = group('pins')!.querySelectorAll('rect[stroke="var(--pad-edge)"]');
+    const pads = Array.from(padRects, (rect) => {
+      const halfWidth = Number(rect.getAttribute('width')) / 2;
+      const halfHeight = Number(rect.getAttribute('height')) / 2;
+      const corner = Number(rect.getAttribute('rx'));
+      return {
+        x: Number(rect.getAttribute('x')) + halfWidth,
+        y: Number(rect.getAttribute('y')) + halfHeight,
+        halfWidth: cos * (halfWidth - corner) + sin * (halfHeight - corner) + corner,
+        halfHeight: sin * (halfWidth - corner) + cos * (halfHeight - corner) + corner,
+        corner,
+      };
+    });
+
+    expect(pads).toHaveLength(2);
+    const right = Math.max(
+      ...outline.map(([x]) => x!),
+      ...pads.map((pad) => pad.x + pad.halfWidth),
+    );
+    const top = Math.min(
+      ...outline.map(([, y]) => y!),
+      ...pads.map((pad) => pad.y - pad.halfHeight),
+    );
+    expect.soft((x - right) * zoom).toBeCloseTo(5.6);
+    expect.soft((y - top) * zoom).toBeCloseTo(-5.6);
+    expect.soft(radius * zoom).toBeCloseTo(8);
+    for (const pad of pads) {
+      // At 0° the 5.6 px diagonal reaches the nominal box corner by 0.08 px,
+      // but the actual rounded pad is clear. For the rotated pads test the whole box.
+      const corner = rotationDeg === 0 ? pad.corner : 0;
+      const dx = Math.max(0, Math.abs(x - pad.x) - pad.halfWidth + corner);
+      const dy = Math.max(0, Math.abs(y - pad.y) - pad.halfHeight + corner);
+      expect.soft(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(radius + corner);
+    }
+    cleanup();
+  }
 });

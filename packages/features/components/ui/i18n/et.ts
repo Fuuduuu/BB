@@ -1,5 +1,15 @@
 import type { ComponentKind } from '@pcbk/domain';
 
+export const infoBubbleEt = {
+  marking: 'Märgistus',
+  footprint: 'Korpus',
+  pin: 'Jalg',
+  name: 'Nimi',
+  reading: 'Näit',
+  nc: 'NC',
+  morePins: (n: number) => `+ veel ${n} jalga`,
+} as const;
+
 export const componentEt = {
   title: 'Komponendid',
   add: 'Lisa komponent',
@@ -30,7 +40,10 @@ export const componentEt = {
   clearNc: 'Eemalda NC-märge',
   ncPin: (id: string) => `Jalg ${id}: kinnitatud ühendamata`,
   invalid: 'Kontrolli sisestatud väärtust.',
+  layerMismatch:
+    'Vaskraja kiht ei sobi komponendi padjandiga. Vali sobiv korpus või paiguta komponent teisele poolele.',
   duplicateRef: 'See tähis on juba kasutusel.',
+  kindNeedsSchematicRemoval: 'Sellel tüübil pole skeemisümbolit. Eemalda esmalt skeemipaigutus.',
   missing: 'Komponenti või jalga ei leitud (võib-olla kustutati).',
   readOnly: 'Projekt on kirjutuskaitstud.',
   failed: 'Muudatust ei saanud teha. Proovi uuesti.',
@@ -140,6 +153,7 @@ export const placementEt = {
       point: 'Punktid plaadil',
     },
     unknownSubtitle: 'Kohandatud korpus',
+    dimensions: { pitch: 'samm', row: 'rida', body: 'keha', pins: 'jalga', exposedPad: 'EP' },
     preview: (name: string, pins: number) =>
       `Pealtvaade: ${name}${pins > 0 ? `, ${pins} ${pins === 1 ? 'jalg' : 'jalga'}` : ''}`,
     previewInvalid: 'Kontrolli parameetreid',

@@ -6,11 +6,14 @@ import {
   endAcceptsDrawing,
   endKey,
   endRefsByKey,
+  endsAcceptSchematic,
   isEmptyReport,
   removeBoardDrawing,
   removeConnections,
   removeJunctions,
+  withSchematicWireFollow,
 } from '@pcbk/domain/rules';
+import { snapToSchematicGrid } from '@pcbk/domain/schematic';
 import { CommandTargetNotFound, reject } from '@pcbk/engine';
 import type { CommandSpec, EngineModule } from '@pcbk/engine';
 import {
@@ -19,11 +22,14 @@ import {
   BranchConnectionSchema,
   ConnectionIdsSchema,
   DrawOnBoardSchema,
+  DrawOnSchematicSchema,
   InsertWaypointSchema,
   MoveJunctionSchema,
+  MoveSchematicJunctionSchema,
   RemoveWaypointSchema,
   SetLabelOffsetSchema,
   UpdateConnectionSchema,
+  UpdateSchematicSchema,
 } from '../contract';
 import type {
   AddConnectionsParams,
@@ -31,11 +37,14 @@ import type {
   BranchConnectionParams,
   ConnectionIdsParams,
   DrawOnBoardParams,
+  DrawOnSchematicParams,
   InsertWaypointParams,
   MoveJunctionParams,
+  MoveSchematicJunctionParams,
   RemoveWaypointParams,
   SetLabelOffsetParams,
   UpdateConnectionParams,
+  UpdateSchematicParams,
 } from '../contract';
 import { connectionLevelsDerive } from './derive';
 
@@ -43,6 +52,10 @@ function verifyDrawing(doc: BoardDoc, a: EndRef, b: EndRef, board: DrawOnBoardPa
   const { kind, layer } = board;
   if (!endAcceptsDrawing(doc, a, kind, layer) || !endAcceptsDrawing(doc, b, kind, layer))
     reject('layer_mismatch');
+}
+
+function verifySchematicDrawing(doc: BoardDoc, a: EndRef, b: EndRef) {
+  if (!endsAcceptSchematic(doc, [a, b])) reject('not_on_schematic');
 }
 
 const add: CommandSpec<AddConnectionsParams> = {
@@ -60,8 +73,9 @@ const add: CommandSpec<AddConnectionsParams> = {
       if (!endpoints.has(b)) throw new CommandTargetNotFound(b);
       if (a === b) reject('connection_ends_equal');
       if (item.board) verifyDrawing(doc, item.a, item.b, item.board);
+      if (item.schematic) verifySchematicDrawing(doc, item.a, item.b);
       if (connectivity && connectivity.find(a) === connectivity.find(b)) continue;
-      doc.connections.push({ ...item, basis });
+      doc.connections.push({ ...item, basis: item.schematic && !item.board ? 'assumed' : basis });
       connectivity?.union(a, b);
     }
   },
@@ -81,6 +95,19 @@ const drawOnBoard: CommandSpec<DrawOnBoardParams> = {
   },
 };
 
+const drawOnSchematic: CommandSpec<DrawOnSchematicParams> = {
+  id: 'connections.drawOnSchematic',
+  title: 'connections.drawOnSchematic',
+  params: DrawOnSchematicSchema,
+  run(doc, { id, waypoints }) {
+    const connection = doc.connections.find((entry) => entry.id === id);
+    if (!connection) throw new CommandTargetNotFound(id);
+    if (connection.schematic) reject('already_drawn');
+    verifySchematicDrawing(doc, connection.a, connection.b);
+    connection.schematic = { waypoints };
+  },
+};
+
 const branch: CommandSpec<BranchConnectionParams> = {
   id: 'connections.branch',
   title: 'connections.branch',
@@ -89,7 +116,10 @@ const branch: CommandSpec<BranchConnectionParams> = {
     const plan = branchConnection(doc, input);
     const target = doc.connections[plan.targetIndex]!;
     target.b = plan.targetEnd;
-    target.board!.waypoints = plan.targetWaypoints;
+    if (plan.targetWaypoints) target.board!.waypoints = plan.targetWaypoints;
+    else if (target.board) delete target.board;
+    if (plan.targetSchematic) target.schematic = plan.targetSchematic;
+    else if (target.schematic) delete target.schematic;
     doc.junctions.push(plan.junction);
     doc.connections.push(plan.split, plan.trace);
   },
@@ -112,6 +142,18 @@ const update: CommandSpec<UpdateConnectionParams> = {
   params: UpdateConnectionSchema,
   run(doc, { id, waypoints }) {
     boardDrawing(doc, id).waypoints = waypoints;
+  },
+};
+
+const updateSchematic: CommandSpec<UpdateSchematicParams> = {
+  id: 'connections.updateSchematic',
+  title: 'connections.updateSchematic',
+  params: UpdateSchematicSchema,
+  run(doc, { id, waypoints }) {
+    const connection = doc.connections.find((entry) => entry.id === id);
+    if (!connection) throw new CommandTargetNotFound(id);
+    if (!connection.schematic) reject('not_drawn');
+    connection.schematic.waypoints = waypoints;
   },
 };
 
@@ -160,6 +202,25 @@ const moveJunction: CommandSpec<MoveJunctionParams> = {
   },
 };
 
+const moveSchematicJunction: CommandSpec<MoveSchematicJunctionParams> = {
+  id: 'connections.moveSchematicJunction',
+  title: 'connections.moveSchematicJunction',
+  params: MoveSchematicJunctionSchema,
+  run(doc, { id, at }) {
+    const junction = doc.junctions.find((entry) => entry.id === id);
+    if (!junction) throw new CommandTargetNotFound(id);
+    const next = snapToSchematicGrid(at);
+    if (junction.schematic?.at.x === next.x && junction.schematic.at.y === next.y) return;
+    withSchematicWireFollow(
+      doc,
+      (end) => 'junction' in end && end.junction === id,
+      () => {
+        junction.schematic = { at: next };
+      },
+    );
+  },
+};
+
 const attachJunction: CommandSpec<AttachJunctionToPinParams> = {
   id: 'junctions.attachToPin',
   title: 'junctions.attachToPin',
@@ -199,6 +260,18 @@ const removeDrawing: CommandSpec<ConnectionIdsParams> = {
   },
 };
 
+const removeSchematicDrawing: CommandSpec<ConnectionIdsParams> = {
+  id: 'connections.removeSchematicDrawing',
+  title: 'connections.removeSchematicDrawing',
+  params: ConnectionIdsSchema,
+  run(doc, { ids }) {
+    const selected = new Set(existingIds(doc.connections, ids));
+    for (const connection of doc.connections) {
+      if (selected.has(connection.id)) delete connection.schematic;
+    }
+  },
+};
+
 const removeJunction: CommandSpec<ConnectionIdsParams> = {
   id: 'junctions.remove',
   title: 'junctions.remove',
@@ -217,14 +290,18 @@ export const connectionsEngine: EngineModule = {
   commands: [
     add,
     drawOnBoard,
+    drawOnSchematic,
     branch,
     update,
+    updateSchematic,
     insertWaypoint,
     removeWaypoint,
     setLabelOffset,
     remove,
     removeDrawing,
+    removeSchematicDrawing,
     moveJunction,
+    moveSchematicJunction,
     attachJunction,
     removeJunction,
   ],

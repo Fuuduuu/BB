@@ -1,4 +1,7 @@
+import type { Snapshot } from '@pcbk/contracts';
+import { endKey, schematicEndpoints } from '@pcbk/domain/rules';
 import type { AddComponentParams } from '@pcbk/features/components/contract';
+import type { AddConnectionsParams } from '@pcbk/features/connections/contract';
 import {
   MONO_ADVANCE_EM,
   SCHEMATIC_GRID_MM,
@@ -100,4 +103,47 @@ export function placeSyntheticSymbols(components: AddComponentParams[]): Placeme
     };
   }
   return placements;
+}
+
+function bendCoordinate(a: number, b: number) {
+  const center = Math.round((a + b) / 2 / grid) * grid;
+  // An adjacent or aligned pair needs a lane outside the endpoints to keep both bends.
+  if (Math.abs(center - a) < 1e-6 || Math.abs(center - b) < 1e-6)
+    return (Math.ceil(Math.max(a, b) / grid) + 1) * grid;
+  return center;
+}
+
+export function withSyntheticWires(doc: Snapshot['doc'], connections: AddConnectionsParams) {
+  const endpoints = schematicEndpoints(doc);
+  return {
+    ...connections,
+    items: connections.items.map((connection) => {
+      const a = endpoints.get(endKey(connection.a));
+      const b = endpoints.get(endKey(connection.b));
+      if (!a || !b) throw new Error('Synthetic wire has an unplaced endpoint');
+      if (Math.abs(a.y - b.y) >= 1e-6) {
+        const x = bendCoordinate(a.x, b.x);
+        return {
+          ...connection,
+          schematic: {
+            waypoints: [
+              { x, y: a.y },
+              { x, y: b.y },
+            ],
+          },
+        };
+      }
+      if (Math.abs(a.x - b.x) < 1e-6) throw new Error('Synthetic wire endpoints coincide');
+      const y = bendCoordinate(a.y, b.y);
+      return {
+        ...connection,
+        schematic: {
+          waypoints: [
+            { x: a.x, y },
+            { x: b.x, y },
+          ],
+        },
+      };
+    }),
+  } satisfies AddConnectionsParams;
 }

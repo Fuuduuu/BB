@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { boardBaseline, gestureBudgets } from '../../apps/desktop/src/perf/probe-budgets.mjs';
 
 /** @typedef {Awaited<ReturnType<typeof import('../../apps/desktop/src/perf/probe-gestures').measureGestures>>} Gestures */
 /** @typedef {Awaited<ReturnType<typeof import('../../apps/desktop/src/perf/probe-commands').measureCommands>>[number]} CommandSample */
@@ -16,7 +17,7 @@ import { join, resolve } from 'node:path';
  *   seed: number,
  *   window: { width: number, height: number },
  *   open: { runsMs: number[], medianMs: number },
- *   schematic: Gestures & { drag: { command: string, view: string } },
+ *   schematic: Gestures & { drag: { command: string, view: string }, target: { wires: number } },
  *   input: Input & { measurementsAfterAnchoring: number },
  *   ipc: { samples: IpcSample[] },
  *   commands: { samples: CommandSample[] },
@@ -89,6 +90,9 @@ for (const run of runs) {
   assert.equal(run.input.pins, 3000);
   assert.equal(run.input.traces, 1000);
   assert.equal(run.input.schematicSymbols, 300);
+  assert.equal(run.input.schematicWires, 1000);
+  assert.equal(run.input.renderedSchematicWires, 1000);
+  assert.ok(run.schematic.target.wires > 0);
   assert.equal(run.input.anchorPins, 51);
   assert.equal(run.input.measurements, run.input.expected.measurements);
   assert.equal(run.input.namedNets, run.input.expected.namedNets);
@@ -133,20 +137,29 @@ function measure(unit, readRun, previous = null, budget = null) {
   return { unit, runs: values, median: current, previous, budget, passed };
 }
 
-// v0.7.0 medians are the M2-2b-5 handover measurements.
 const metrics = {
-  workbenchAndPhoto: measure('ms', (run) => run.open.medianMs, 984.2, { lt: 1500 }),
-  pan: measure('fps', (run) => run.pan.fps, 59.01, { gte: 57.2 }),
-  zoom: measure('fps', (run) => run.zoom.fps, 60.0, { gte: 58.2 }),
-  drag: measure('fps', (run) => run.drag.fps, 41.86, { gte: 40.6 }),
-  zoomSettleWorst: measure('ms', (run) => run.zoomSettle?.worstMs, 66.8),
-  projectOpen: measure('ms', ipc('project_open'), 159.6),
-  projectSave: measure('ms', ipc('project_save'), 108.7),
+  workbenchAndPhoto: measure('ms', (run) => run.open.medianMs, boardBaseline.workbenchAndPhoto, {
+    lt: 1500,
+  }),
+  pan: measure('fps', (run) => run.pan.fps, boardBaseline.pan, { gte: gestureBudgets.board.pan }),
+  zoom: measure('fps', (run) => run.zoom.fps, boardBaseline.zoom, {
+    gte: gestureBudgets.board.zoom,
+  }),
+  drag: measure('fps', (run) => run.drag.fps, boardBaseline.drag, {
+    gte: gestureBudgets.board.drag,
+  }),
+  zoomSettleWorst: measure('ms', (run) => run.zoomSettle?.worstMs, boardBaseline.zoomSettleWorst),
+  projectOpen: measure('ms', ipc('project_open'), boardBaseline.projectOpen),
+  projectSave: measure('ms', ipc('project_save'), boardBaseline.projectSave),
 };
 const schematicMetrics = {
-  pan: measure('fps', (run) => run.schematic.pan.fps, null, { gte: 57 }),
-  zoom: measure('fps', (run) => run.schematic.zoom.fps, null, { gte: 57 }),
-  drag: measure('fps', (run) => run.schematic.drag.fps, null, { gte: 45 }),
+  pan: measure('fps', (run) => run.schematic.pan.fps, null, { gte: gestureBudgets.schematic.pan }),
+  zoom: measure('fps', (run) => run.schematic.zoom.fps, null, {
+    gte: gestureBudgets.schematic.zoom,
+  }),
+  drag: measure('fps', (run) => run.schematic.drag.fps, null, {
+    gte: gestureBudgets.schematic.drag,
+  }),
 };
 
 const derivedSlots = [
@@ -203,7 +216,7 @@ const summary = {
   procedure: {
     seed: 127,
     runtime: 'Tauri dev / WebView2, isolated probe app, 1280x800',
-    boardBaseline: 'v0.7.0, docs/plans/M2-2b-uleandmine.md',
+    boardBaseline: 'v0.8.0, docs/plans/M2-3-uleandmine.md',
     open: 'Median of three workbench opens per run, followed by the median of three valid runs.',
     gestures: '180 pan frames, 180 zoom frames and one committed 120-frame drag in each view.',
     commands:

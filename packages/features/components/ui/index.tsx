@@ -11,6 +11,7 @@ import { ComponentDetails } from './ComponentDetails';
 import { ComponentsPanel } from './ComponentsPanel';
 import { createDuplicateAction } from './duplicate';
 import { useHoverStore } from './hover-store';
+import { InfoBubble, type ComponentPinReading } from './InfoBubble';
 import { PinCard, usePinNameFocus } from './PinCard';
 import { Library } from './Library';
 import { OwnPinHint } from './OwnPinHint';
@@ -25,8 +26,9 @@ import {
   rotateCounterclockwise,
 } from './PlacementSection';
 import { componentEt, placementEt } from './i18n/et';
-import { COMPONENTS_LAYERS } from './layers';
+import { COMPONENTS_LAYERS, createComponentsLayers } from './layers';
 import { ALIGN_LAYER, AlignHint } from './layers/AlignLayer';
+import type { ComponentPadStyle } from './layers/ComponentsLayer';
 import { HOVER_LAYER } from './layers/HoverLayer';
 import { usePlaceStore } from './place-store';
 import { isPlacedOnSchematic } from './placement';
@@ -113,12 +115,34 @@ const contextMenu: ContextMenuItemSpec[] = [
   },
 ];
 
-export function createComponentsUi(ids: IdGen): UiModule {
+export type { ComponentPadStyle } from './layers/ComponentsLayer';
+
+export function createComponentsUi(
+  ids: IdGen,
+  { padStyle, pinReading }: { padStyle?: ComponentPadStyle; pinReading?: ComponentPinReading } = {},
+): UiModule {
   const duplicate = createDuplicateAction(ids);
+  const layers = padStyle ? createComponentsLayers(padStyle) : COMPONENTS_LAYERS;
   return {
     id: 'components',
     title: componentEt.title,
-    canvasLayers: [...COMPONENTS_LAYERS, HOVER_LAYER, ALIGN_LAYER],
+    canvasLayers: [...layers, HOVER_LAYER, ALIGN_LAYER],
+    canvasHuds: [
+      {
+        id: 'components.infoBubble',
+        render: ({ snapshot }) => (
+          <InfoBubble snapshot={snapshot} space="board" pinReading={pinReading} />
+        ),
+      },
+    ],
+    schematicHuds: [
+      {
+        id: 'components.infoBubble',
+        render: ({ snapshot }) => (
+          <InfoBubble snapshot={snapshot} space="schematic" pinReading={pinReading} />
+        ),
+      },
+    ],
     tools: [createPlaceToolSpec(ids), alignToolSpec(), ownPinToolSpec(ids)],
     schematicTools: [createPlaceSchematicToolSpec(ids)],
     keys: [

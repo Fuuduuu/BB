@@ -3,6 +3,7 @@ import type { NetRole } from '@pcbk/domain';
 import { createEngine } from '@pcbk/engine';
 import { expect, test } from 'vitest';
 import { engineFeatures, RESERVED_FIELDS } from '../engine';
+import * as netContract from './contract';
 
 const anchor = (p: string) => ({ pin: { c: 'cmp_fixture', p } });
 const key = (p: string) => `cmp_fixture:${p}`;
@@ -41,6 +42,34 @@ function load(doc = networkFixture()) {
   return result;
 }
 
+test('net_info_gives_name_and_source', () => {
+  const doc = networkFixture();
+  doc.components[0]!.pins.push(
+    { id: '6', uid: 'pin_6', nc: false },
+    { id: '7', uid: 'pin_7', nc: false },
+  );
+  doc.connections.push({ id: 'con_third', a: anchor('6'), b: anchor('7'), basis: 'visual' });
+  doc.netLabels.push(
+    { id: 'lbl_user', anchor: anchor('1'), name: 'VBUS', source: 'user' },
+    { id: 'lbl_later', anchor: anchor('2'), name: 'LATER', source: 'import' },
+    { id: 'lbl_role', anchor: anchor('3'), roleId: 'rol_sig', source: 'user' },
+    { id: 'lbl_import', anchor: anchor('4'), name: 'DATA', source: 'import' },
+  );
+  const snapshot = load(doc).engine.snapshot();
+
+  expect(netContract.netInfo).toEqual(expect.any(Function));
+  expect(netContract.netInfo(snapshot, key('2'))).toMatchObject({
+    name: 'VBUS',
+    nameSource: 'user',
+  });
+  expect(netContract.netInfo(snapshot, key('3'))).toMatchObject({
+    name: 'DATA',
+    nameSource: 'import',
+  });
+  expect(netContract.netInfo(snapshot, key('7'))).toMatchObject({ name: 'N1', nameSource: 'auto' });
+  expect(netContract.netInfo(snapshot, key('missing'))).toBeUndefined();
+});
+
 test('same_name_does_not_join_nets', () => {
   const { engine } = load();
   const before = engine.snapshot();
@@ -60,10 +89,12 @@ test('same_name_does_not_join_nets', () => {
     }).ok,
   ).toBe(true);
   expect(
-    engine.snapshot().derived.nets?.list.map(({ key, name, named }) => ({ key, name, named })),
+    engine
+      .snapshot()
+      .derived.nets?.list.map(({ key, name, nameSource }) => ({ key, name, nameSource })),
   ).toEqual([
-    { key: key('1'), name: 'GND', named: true },
-    { key: key('3'), name: 'GND', named: true },
+    { key: key('1'), name: 'GND', nameSource: 'user' },
+    { key: key('3'), name: 'GND', nameSource: 'user' },
   ]);
   expect(engine.snapshot().doc.connections).toEqual(before.doc.connections);
   expect(before.derived.nets?.list.map(({ key, name }) => [key, name])).toEqual([
@@ -111,7 +142,7 @@ test('same_name_does_not_join_nets', () => {
   expect(engine.snapshot().derived.nets?.list.at(-1)).toMatchObject({
     key: key('5'),
     members: [key('5')],
-    named: false,
+    nameSource: 'auto',
     name: 'N2',
     roleId: 'rol_sig',
   });
@@ -152,7 +183,7 @@ test('joining_gnd_and_5v_flags_conflict_and_undo_restores', () => {
       key: key('1'),
       members: [key('1'), key('2'), key('3'), key('4')],
       name: 'GND',
-      named: true,
+      nameSource: 'user',
       roleConflict: true,
       conflictingRoles: ['rol_5v', 'rol_gnd'],
       beepContradiction: false,

@@ -14,7 +14,8 @@ export type { RuleReport } from './connections';
 export * from './errors';
 export * from './invariants';
 export * from './items';
-export { endAcceptsDrawing } from './layers';
+export { inferredBoardEndpoints } from './junction-positions';
+export { endAcceptsDrawing, validateBoardPlacementLayers } from './layers';
 export type { DrawingKind } from './layers';
 export { connectionLevels } from './levels';
 export type { ConnectionLevel } from './levels';
@@ -23,3 +24,9 @@ export { describeNets } from './net-info';
 export type { NetInfo, NetsDerived } from './net-info';
 export { pinSpacingMm, scaleFromPins } from './scale-from-pins';
 export type { PhysicalPin } from './scale-from-pins';
+export { endsAcceptSchematic, schematicEndpoints, schematicPath } from './schematic-drawing';
+export {
+  followSchematicPath,
+  simplifySchematicPath,
+  withSchematicWireFollow,
+} from './schematic-follow';

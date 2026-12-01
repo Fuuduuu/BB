@@ -47,6 +47,7 @@ export function SchematicCanvas({ registry }: { registry: UiRegistry }) {
   const snapshot = useSnapshot((current) => current);
   const execute = useMemo(() => engine.execute.bind(engine), [engine]);
   const layers = useMemo(() => [grid, ...registry.schematicLayers()], [registry]);
+  const huds = useMemo(() => registry.schematicHuds(), [registry]);
   const tools = useMemo(() => registry.schematicTools(), [registry]);
   const keys = useMemo(() => registry.schematicKeys(), [registry]);
   const contextMenu = useMemo(() => registry.schematicContextMenu.bind(registry), [registry]);
@@ -67,6 +68,7 @@ export function SchematicCanvas({ registry }: { registry: UiRegistry }) {
     <div className="pcbk-schematic-canvas">
       <Canvas
         layers={layers}
+        huds={huds}
         tools={tools}
         keys={keys}
         contextMenu={contextMenu}

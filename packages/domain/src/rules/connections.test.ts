@@ -11,6 +11,7 @@ import type { EndRef, Layer } from '../model/primitives';
 import { deleteItems } from './items';
 import { endAcceptsDrawing } from './layers';
 import { endKey } from './nets';
+import { schematicEndpoints } from './schematic-drawing';
 
 const pin = (c: string, p = '1'): EndRef => ({ pin: { c, p } });
 const junction = (id: string): EndRef => ({ junction: id });
@@ -94,11 +95,12 @@ test('delete_component_turns_connection_ends_into_junctions', () => {
     source: 'manual',
   });
   const before = structuredClone(doc);
+  const schematicAt = schematicEndpoints(before, [contact]).get(endKey(contact))!;
   const report = deleteItems(doc, [part.id, expectedId]);
 
   expect(doc.junctions).toEqual([
     { id: usedId },
-    { id: expectedId, board: { at, layer: 'top' }, schematic: { at: { x: 4, y: 7 } } },
+    { id: expectedId, board: { at, layer: 'top' }, schematic: { at: schematicAt } },
   ]);
   expect(doc.connections).toEqual([
     { ...before.connections[0], a: junction(expectedId) },
@@ -119,8 +121,10 @@ test('delete_component_turns_connection_ends_into_junctions', () => {
     shape: 'circle',
     through: false,
   };
-  removal.doc.connections.push(connection('con_own', pin(removal.part.id, ownId), pin('cmp_ref')));
+  const ownContact = pin(removal.part.id, ownId);
+  removal.doc.connections.push(connection('con_own', ownContact, pin('cmp_ref')));
   const ownAt = boardPads(removal.board, [ownId], removal.doc.scale.pxPerMm)[0]!.at;
+  const ownSchematicAt = schematicEndpoints(removal.doc, [ownContact]).get(endKey(ownContact))!;
   const remove = setup(removal.doc);
   expect(remove.execute('components.removePin', { id: removal.part.id, pinId: ownId }).ok).toBe(
     true,
@@ -130,7 +134,7 @@ test('delete_component_turns_connection_ends_into_junctions', () => {
     {
       id: 'jun_cmp_source_15',
       board: { at: ownAt, layer: 'bottom' },
-      schematic: { at: { x: 4, y: 7 } },
+      schematic: { at: ownSchematicAt },
     },
   ]);
   expect(afterRemove.connections[0]?.a).toEqual(junction('jun_cmp_source_15'));
@@ -138,8 +142,10 @@ test('delete_component_turns_connection_ends_into_junctions', () => {
   expect(afterRemove.components[0]?.board?.customPads).toEqual({});
 
   const swap = placedDoc();
-  swap.doc.connections.push(connection('con_soic', pin(swap.part.id, '14'), pin('cmp_ref')));
+  const lostContact = pin(swap.part.id, '14');
+  swap.doc.connections.push(connection('con_soic', lostContact, pin('cmp_ref')));
   const oldAt = boardPads(swap.board, ['14'], swap.doc.scale.pxPerMm)[0]!.at;
+  const oldSchematicAt = schematicEndpoints(swap.doc, [lostContact]).get(endKey(lostContact))!;
   const change = setup(swap.doc);
   expect(
     change.execute('components.changeFootprint', {
@@ -156,7 +162,7 @@ test('delete_component_turns_connection_ends_into_junctions', () => {
     {
       id: 'jun_cmp_source_14',
       board: { at: oldAt, layer: 'bottom' },
-      schematic: { at: { x: 4, y: 7 } },
+      schematic: { at: oldSchematicAt },
     },
   ]);
 });

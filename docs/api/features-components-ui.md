@@ -4,7 +4,15 @@
 
 Sisenemispunkt: `packages/features/components/ui/index.tsx`
 
+### `ComponentPadStyle`
+```ts
+export type ComponentPadStyle = (snapshot: Pick<Snapshot, 'doc' | 'derived'>, memberKey: string) => PadStyle | undefined;
+```
+
 ### `createComponentsUi`
 ```ts
-export function createComponentsUi(ids: IdGen): UiModule;
+export function createComponentsUi(ids: IdGen, { padStyle, pinReading }?: {
+    padStyle?: ComponentPadStyle;
+    pinReading?: ComponentPinReading;
+}): UiModule;
 ```

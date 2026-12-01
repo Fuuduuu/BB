@@ -63,14 +63,14 @@ function geometry(board: BoardPlacement, pxPerMm: number, zoom: number, transfor
   const labels: Label[] =
     layout.textSize * zoom >= 8
       ? [
-          { text: 'J29 ?', at: layout.at, fontSize: layout.textSize },
+          { text: 'J29', at: layout.at, fontSize: layout.textSize },
           { text: 'LONG CONNECTOR VALUE', at: layout.valueAt, fontSize: layout.textSize },
         ]
       : [];
   const numbers: Label[] = pads.flatMap(({ pinId, at, halfPx }) => {
     const shortHalf = Math.min(halfPx.x, halfPx.y);
     return shortHalf * zoom >= 7
-      ? [{ text: pinId, at, fontSize: Math.max(shortHalf, 8 / zoom) }]
+      ? [{ text: pinId, at, fontSize: Math.max(1.1 * shortHalf, 8 / zoom) }]
       : [];
   });
   return { labels, numbers, pads };

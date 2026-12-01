@@ -6,13 +6,15 @@ Sisenemispunkt: `packages/ui/src/canvas/index.ts`
 
 ### `Canvas`
 ```ts
-export function Canvas({ layers, tools, keys, contextMenu, moveRefs, itemsInFrame, deleteIds, space: coordinateSpace, sceneTransform, view, onViewChange, snapshot, execute, surface, fitInsets, }: CanvasProps): import("react").JSX.Element;
+export function Canvas({ layers, huds, tools, keys, contextMenu, moveRefs, itemsInFrame, deleteIds, space: coordinateSpace, sceneTransform, view, onViewChange, snapshot, execute, surface, fitInsets, }: CanvasProps): import("react").JSX.Element;
 ```
 
 ### `CanvasHudAnchor`
 ```ts
-export function CanvasHudAnchor({ at: { x, y }, children }: {
+export function CanvasHudAnchor({ at: { x, y }, avoid, pointerEvents, children, }: {
     at: Vec2;
+    avoid?: HudAvoid;
+    pointerEvents?: 'none';
     children: ReactNode;
 }): import("react").JSX.Element;
 ```
@@ -33,6 +35,7 @@ export interface CanvasPointer {
 ```ts
 export interface CanvasProps {
     layers: readonly LayerSpec[];
+    huds?: readonly HudSpec[];
     tools: readonly ToolSpec[];
     keys?: readonly KeySpec[];
     contextMenu?: (kind: string) => ContextMenuItemSpec[];
@@ -143,6 +146,16 @@ export type HitShape = {
 };
 ```
 
+### `HudSpec`
+```ts
+export type HudSpec = {
+    id: string;
+    render(props: {
+        snapshot: Snapshot;
+    }): ReactNode;
+};
+```
+
 ### `isToolKeyOrigin`
 ```ts
 export function isToolKeyOrigin(origin: EventTarget | null, hudSelector: string): boolean;
@@ -213,6 +226,14 @@ export function pickHit(index: HitIndex, world: Vec2, zoom: number, kind: string
 export function SceneText({ x, y, sceneTransform, transform, ...props }: SceneTextProps): import("react").JSX.Element;
 ```
 
+### `sceneTextMatrix`
+
+Keep the text anchor in the scene while cancelling its rotation and reflection.
+
+```ts
+export function sceneTextMatrix(transform: SceneTransform, { x, y }: Vec2): string;
+```
+
 ### `sceneToScreenVector`
 ```ts
 export function sceneToScreenVector(transform: SceneTransform, { x, y }: Vec2): Vec2;
@@ -264,6 +285,11 @@ export type TranslatePreviewData = {
     dx: number;
     dy: number;
 };
+```
+
+### `useCanvasHover`
+```ts
+export const useCanvasHover: import("zustand").UseBoundStore<import("zustand").StoreApi<CanvasHover>>;
 ```
 
 ### `useLabelObstacles`

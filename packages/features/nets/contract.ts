@@ -2,14 +2,14 @@ import type { Snapshot } from '@pcbk/contracts';
 import { EndRefSchema, IdSchema, NetRoleSchema } from '@pcbk/domain';
 import type { NetRole } from '@pcbk/domain';
 import { pinKey } from '@pcbk/domain/rules';
-import type { NetsDerived } from '@pcbk/domain/rules';
+import type { NetInfo, NetsDerived } from '@pcbk/domain/rules';
 import { z } from 'zod';
 
 const NetInfoSchema = z.strictObject({
   key: z.string(),
   members: z.array(z.string()),
   name: z.string(),
-  named: z.boolean(),
+  nameSource: z.enum(['user', 'import', 'auto']),
   roleId: z.string().optional(),
   roleConflict: z.boolean(),
   conflictingRoles: z.array(z.string()),
@@ -63,6 +63,14 @@ function netInfoByKey(list: NetsList) {
   return lookup;
 }
 
+export function netInfo(
+  { derived: { nets } }: Pick<Snapshot, 'derived'>,
+  memberKey: string,
+): NetInfo | undefined {
+  if (!nets || !Object.hasOwn(nets.netOf, memberKey)) return;
+  return netInfoByKey(nets.list).get(nets.netOf[memberKey]!);
+}
+
 function rolesById(roles: Roles) {
   let lookup = roleCache.get(roles);
   if (!lookup) {
@@ -81,14 +89,39 @@ export function roleSwatchColor(role: Pick<NetRole, 'id' | 'color'>): string {
 }
 
 export function netRoleColor(
-  { derived: { nets }, doc }: Pick<Snapshot, 'doc' | 'derived'>,
+  snapshot: Pick<Snapshot, 'doc' | 'derived'>,
   memberKey: string,
 ): { color?: string; conflict: boolean } {
-  if (!nets || !Object.hasOwn(nets.netOf, memberKey)) return { conflict: false };
-  const net = netInfoByKey(nets.list).get(nets.netOf[memberKey]!);
+  const net = netInfo(snapshot, memberKey);
   if (net?.roleConflict) return { conflict: true };
-  const role = net?.roleId ? rolesById(doc.roles).get(net.roleId) : undefined;
+  const role = net?.roleId ? rolesById(snapshot.doc.roles).get(net.roleId) : undefined;
   return role ? { color: roleSwatchColor(role), conflict: false } : { conflict: false };
+}
+
+function relativeLuminance(color: string): number {
+  const channel = (offset: number) => {
+    const srgb = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+export function netPadStyle(
+  snapshot: Pick<Snapshot, 'doc' | 'derived'>,
+  memberKey: string,
+): { fill: string; ink: string; conflict: boolean } | undefined {
+  const net = netInfo(snapshot, memberKey);
+  if (!net) return;
+  const { roleConflict: conflict, roleId } = net;
+  const role = !conflict && roleId ? rolesById(snapshot.doc.roles).get(roleId) : undefined;
+  if (!role) return { fill: 'var(--pad)', ink: 'var(--pad-ink)', conflict };
+  const fill = roleSwatchColor(role);
+  if (role.id === 'rol_gnd') return { fill, ink: 'var(--panel)', conflict };
+  return {
+    fill,
+    ink: relativeLuminance(role.color) >= 0.35 ? 'var(--pad-ink)' : '#ffffff',
+    conflict,
+  };
 }
 
 function csvField(value: string): string {

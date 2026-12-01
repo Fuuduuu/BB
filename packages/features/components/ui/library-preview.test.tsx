@@ -71,16 +71,16 @@ test('library_preview_frames_body_and_pads_with_padding_without_distortion', () 
   expect(viewBox[1]).toBeCloseTo(-2.94);
   expect(viewBox[2]).toBeCloseTo(8.52);
   expect(viewBox[3]).toBeCloseTo(5.88);
-  expect(svg.getAttribute('width')).toBe('120');
-  expect(svg.getAttribute('height')).toBe('72');
+  expect(svg.getAttribute('width')).toBe('280');
+  expect(svg.getAttribute('height')).toBe('168');
   expect(svg.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
-  const body = svg.querySelector('rect:not([data-pad])');
-  expect(body?.getAttribute('fill')).toBe('var(--body-fill)');
+  const body = svg.querySelector('[data-body]');
+  expect(body?.getAttribute('fill')).toBe('var(--body)');
   expect(body?.getAttribute('stroke')).toBe('var(--body)');
-  for (const shape of svg.querySelectorAll('rect, circle')) {
+  for (const shape of svg.querySelectorAll('rect, circle, polygon')) {
     expect(shape.getAttribute('vector-effect')).toBe('non-scaling-stroke');
   }
-  expect(svg.querySelector('[data-pad="1"]')?.getAttribute('stroke')).toBe('var(--ink-3)');
+  expect(svg.querySelector('[data-pad="1"]')?.getAttribute('stroke')).toBe('var(--pad-edge)');
 });
 
 test('library_preview_keeps_oval_pads_and_their_full_bounds', () => {
@@ -106,7 +106,7 @@ test('library_preview_point_has_one_real_pad_and_no_body', () => {
   const pad = svg.querySelector('[data-pad="1"]');
   expect(pad?.tagName).toBe('circle');
   expect(pad?.getAttribute('r')).toBe('0.75');
-  expect(svg.getAttribute('viewBox')).toBe('-1.25 -1.25 2.5 2.5');
+  expect(svg.getAttribute('viewBox')).toBe('-1.8 -1.8 3.6 3.6');
   expect(svg.querySelector('[data-pin1]')).toBeNull();
 });
 
@@ -135,7 +135,7 @@ test('library_preview_draws_footprint_shape', () => {
 });
 
 test('library_preview_draws_marks', () => {
-  const { container } = render(<Library />);
+  render(<Library />);
   for (const [name, marks] of [
     ['Elektrolüüt THT', ['plus', 'band']],
     ['Diood THT', ['band']],
@@ -143,13 +143,17 @@ test('library_preview_draws_marks', () => {
     ['TO-220', ['tab']],
     ['Takisti SMD', []],
   ] as const) {
-    fireEvent.click(screen.getByRole('button', { name }));
+    const row = screen.getByRole('button', { name });
+    fireEvent.click(row);
     const preview = screen.getByRole('img');
     const drawnMarks = Array.from(preview.querySelectorAll('[data-mark]'), (mark) =>
       mark.getAttribute('data-mark'),
     );
     expect(drawnMarks).toEqual(marks);
+    const rowMarks = Array.from(row.querySelectorAll('svg[data-silhouette] [data-mark]'), (mark) =>
+      mark.getAttribute('data-mark'),
+    );
+    expect(rowMarks).toEqual(marks);
     if (name === 'SOIC') expect(preview.querySelector('[data-pin1]')).not.toBeNull();
   }
-  expect(container.querySelectorAll('svg[data-silhouette] [data-mark]')).toHaveLength(0);
 });

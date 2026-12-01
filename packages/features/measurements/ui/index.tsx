@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useEngine } from '@pcbk/client';
 import type { IdGen } from '@pcbk/contracts';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
-import type { KeySpec, UiModule } from '@pcbk/ui';
+import type { ContextMenuItemSpec, KeySpec, UiModule } from '@pcbk/ui';
 import { BeepHint, createBeepToolSpec } from './BeepTool';
 import { resetBeepTool } from './beep-store';
 import { contactFromSelection } from './contacts';
@@ -14,6 +14,7 @@ import { MeasurementList } from './MeasurementList';
 import { useMeasureStore } from './measure-store';
 import { pickRefToolSpec } from './PickRefTool';
 import { PinMeasurements } from './PinMeasurements';
+import { SCHEMATIC_MEASUREMENT_MARKS_LAYER } from './schematic-measurement-marks-layer';
 
 function useMeasureVisible(): boolean {
   const engine = useEngine();
@@ -33,14 +34,27 @@ function useMeasureVisible(): boolean {
 
 const focusMeasurement: KeySpec['run'] = (api, selection) => {
   const store = useMeasureStore.getState();
-  if (!store.measureAt) {
-    const at = contactFromSelection(api.snapshot(), selection);
-    if (!at) return false;
-    store.setMeasureAt(at);
-  }
+  const at = contactFromSelection(api.snapshot(), selection);
+  if (at) store.setMeasureAt(at);
+  else if (!store.measureAt) return false;
   useViewStore.getState().setContextOpen(true);
   store.requestFocus();
   return true;
+};
+
+const measureKey: KeySpec = {
+  id: 'measurements.focus',
+  key: 'M',
+  run: focusMeasurement,
+};
+
+const measureMenuItem: ContextMenuItemSpec = {
+  id: measureKey.id,
+  appliesTo: ['pin'],
+  order: 10,
+  label: () => measureEt.title,
+  shortcut: { key: measureKey.key },
+  run: focusMeasurement,
 };
 
 export function createMeasurementsUi(ids: IdGen): UiModule {
@@ -78,26 +92,15 @@ export function createMeasurementsUi(ids: IdGen): UiModule {
         render: ({ selection }) => <MeasureAgain selection={selection} />,
       },
     ],
-    tools: [pickRefToolSpec(), createBeepToolSpec(ids)],
+    tools: [pickRefToolSpec(), createBeepToolSpec(ids, 'board')],
+    schematicTools: [pickRefToolSpec(), createBeepToolSpec(ids, 'schematic')],
     bottomBar: [{ id: 'measurements.beep', render: () => <BeepHint /> }],
-    keys: [
-      {
-        id: 'measurements.focus',
-        key: 'M',
-        run: focusMeasurement,
-      },
-    ],
-    contextMenu: [
-      {
-        id: 'measurements.focus',
-        appliesTo: ['pin'],
-        order: 10,
-        label: () => measureEt.title,
-        shortcut: { key: 'M' },
-        run: focusMeasurement,
-      },
-    ],
+    keys: [measureKey],
+    schematicKeys: [measureKey],
+    contextMenu: [measureMenuItem],
+    schematicContextMenu: [measureMenuItem],
     canvasLayers: [READING_LABELS_LAYER],
+    schematicLayers: [SCHEMATIC_MEASUREMENT_MARKS_LAYER],
     onSessionReset() {
       useMeasureStore.getState().reset();
       resetBeepTool();

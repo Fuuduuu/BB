@@ -1,9 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react';
 import { useEngine, useSnapshot } from '@pcbk/client';
-import type { IdGen, Snapshot } from '@pcbk/contracts';
-import type { BoardPlacement, MeasuredPin, Vec2 } from '@pcbk/domain';
-import { footprintPinIds } from '@pcbk/domain/footprints';
-import { boardPads } from '@pcbk/domain/geometry';
+import type { IdGen } from '@pcbk/contracts';
+import type { MeasuredPin, Vec2 } from '@pcbk/domain';
 import { pinKey } from '@pcbk/domain/rules';
 import {
   Button,
@@ -14,7 +12,8 @@ import {
   useSessionStore,
   useViewStore,
 } from '@pcbk/ui';
-import type { CanvasTool, HitItem, ToolApi, ToolSpec } from '@pcbk/ui';
+import type { CanvasTool, ToolApi, ToolSpec } from '@pcbk/ui';
+import { clickedPad, probePosition, type ProbeView } from './beep-probe-position';
 import {
   beepGuardSchema,
   closedBeepTarget,
@@ -33,46 +32,16 @@ const updateBeep = useBeepStore.setState;
 const clearTarget = () => updateBeep(closedBeepTarget);
 const moved = (from: Vec2, to: Vec2) => Math.hypot(to.x - from.x, to.y - from.y) >= 3;
 
-function pinPadIds(board: BoardPlacement, pinId: string) {
-  // boardPads emits footprint pads in this order, then any custom pad.
-  return (footprintPinIds(board.footprint, board.params) ?? []).filter(
-    (id) => (board.padMap?.[id] ?? id) === pinId,
-  );
+function zoomFor(state: ReturnType<typeof useViewStore.getState>, view: ProbeView): number {
+  return view === 'schematic' ? (state.schematicView?.zoom ?? 1) : state.boardView.zoom;
 }
 
-function clickedPad(snapshot: Snapshot, contact: MeasuredPin, { shape }: HitItem): ProbePad | null {
-  const board = resolveContact(snapshot, contact)?.component.board;
-  if (!board || (shape.type !== 'point' && shape.type !== 'rect')) return null;
-  const index = boardPads(board, [contact.p], snapshot.doc.scale.pxPerMm).findIndex((pad) => {
-    if (pad.at.x !== shape.at.x || pad.at.y !== shape.at.y) return false;
-    const circular = pad.shape === 'circle' && pad.halfPx.x === pad.halfPx.y;
-    return shape.type === 'point'
-      ? circular && pad.halfPx.x === shape.r
-      : !circular && pad.halfPx.x === shape.half.x && pad.halfPx.y === shape.half.y;
-  });
-  return index < 0 ? null : (pinPadIds(board, contact.p)[index] ?? index);
-}
-
-function probePad(snapshot: Snapshot, contact: MeasuredPin | null, location: ProbePad | null) {
-  const found = contact && resolveContact(snapshot, contact);
-  const board = found && found.component.board;
-  if (!found || !board) return;
-  const { component, pin } = found;
-  const pads = boardPads(board, [pin.id], snapshot.doc.scale.pxPerMm);
-  const index =
-    typeof location === 'string' ? pinPadIds(board, pin.id).indexOf(location) : location;
-  const pad = pads[index ?? 0] ?? pads[0];
-  if (!pad) return;
-  const radius = pad.shape === 'rect' ? Math.hypot(pad.halfPx.x, pad.halfPx.y) : pad.radiusPx;
-  return { at: pad.at, radius, ref: `${component.ref}.${pin.id}` };
-}
-
-function BeepOverlay() {
+function BeepOverlay({ view }: { view: ProbeView }) {
   const snapshot = useSnapshot((current) => current);
   const { anchor, anchorPad, target, targetPad, guard } = useBeepStore();
-  const zoom = useViewStore((state) => state.boardView.zoom);
-  const black = probePad(snapshot, anchor, anchorPad);
-  const red = probePad(snapshot, guard?.pin ?? target, targetPad);
+  const zoom = useViewStore((state) => zoomFor(state, view));
+  const black = probePosition(snapshot, anchor, anchorPad, view);
+  const red = probePosition(snapshot, guard?.pin ?? target, targetPad, view);
   if (!black) return null;
   return (
     <g pointerEvents="none">
@@ -200,7 +169,7 @@ function Action({
   );
 }
 
-function BeepHud({ api, ids }: { api: ToolApi; ids: IdGen }) {
+function BeepHud({ api, ids, view }: { api: ToolApi; ids: IdGen; view: ProbeView }) {
   const engine = useEngine();
   const snapshot = useSnapshot((current) => current);
   const { target, targetAt, targetPad, focusTarget, guard } = useBeepStore();
@@ -248,10 +217,11 @@ function BeepHud({ api, ids }: { api: ToolApi; ids: IdGen }) {
 
   const contact = guard?.pin ?? target;
   if (!contact) return null;
-  const at = probePad(snapshot, contact, targetPad)?.at ?? targetAt;
-  if (!at) return null;
+  const at = probePosition(snapshot, contact, targetPad, view)?.at;
+  const position = at ?? (view === 'board' ? targetAt : null);
+  if (!position) return null;
   return (
-    <CanvasHudAnchor at={at}>
+    <CanvasHudAnchor at={position}>
       <div
         ref={panel}
         className="pcbk-beep-hud"
@@ -296,7 +266,7 @@ function BeepHud({ api, ids }: { api: ToolApi; ids: IdGen }) {
   );
 }
 
-function createBeepTool(ids: IdGen): CanvasTool {
+function createBeepTool(ids: IdGen, view: ProbeView): CanvasTool {
   let gesture:
     | { contact: MeasuredPin; pad: ProbePad | null; screen: Vec2; shift: boolean; dragged: boolean }
     | undefined;
@@ -304,13 +274,19 @@ function createBeepTool(ids: IdGen): CanvasTool {
     id: toolId,
     cursor: 'crosshair',
     onPointerDown({ world, screen, shift }, api) {
-      const zoom = useViewStore.getState().boardView.zoom;
+      const zoom = zoomFor(useViewStore.getState(), view);
       const hit = pickHit(api.hitIndex, world, zoom, 'pin');
       const snapshot = api.snapshot();
       const contact = contactFromItem(snapshot, hit);
       gesture =
         hit && contact
-          ? { contact, pad: clickedPad(snapshot, contact, hit), screen, shift, dragged: false }
+          ? {
+              contact,
+              pad: view === 'board' ? clickedPad(snapshot, contact, hit) : null,
+              screen,
+              shift,
+              dragged: false,
+            }
           : undefined;
     },
     onPointerMove({ screen }) {
@@ -362,23 +338,35 @@ function createBeepTool(ids: IdGen): CanvasTool {
       }
       return recordNoBeepKey(event, api, ids);
     },
-    overlay: () => <BeepOverlay />,
-    hud: (api) => <BeepHud api={api} ids={ids} />,
-    onCancel() {
+    overlay: () => <BeepOverlay view={view} />,
+    hud: (api) => <BeepHud api={api} ids={ids} view={view} />,
+    onCancel(api) {
       gesture = undefined;
+      const snapshot = api.snapshot();
+      const session = useSessionStore.getState();
+      // A view switch replaces the canvas, but leaves the active tool and project in place.
+      if (
+        session.toolId === toolId &&
+        session.sessionId === snapshot.sessionId &&
+        useViewStore.getState().activeView !== view
+      ) {
+        clearTarget();
+        expireBeepState(snapshot);
+        return;
+      }
       resetBeepTool();
     },
   };
 }
 
-export function createBeepToolSpec(ids: IdGen): ToolSpec {
+export function createBeepToolSpec(ids: IdGen, view: ProbeView): ToolSpec {
   return {
     id: toolId,
     label: text.tool,
     icon: 'beep',
     key: 'B',
     group: 'measure',
-    create: () => createBeepTool(ids),
+    create: () => createBeepTool(ids, view),
   };
 }
 

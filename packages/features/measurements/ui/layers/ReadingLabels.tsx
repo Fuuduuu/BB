@@ -3,8 +3,9 @@ import type { Vec2 } from '@pcbk/domain';
 import { boardPads } from '@pcbk/domain/geometry';
 import { formatReading } from '@pcbk/domain/measure/reading';
 import {
-  monoLabelHalf,
+  MONO_ADVANCE_EM,
   SceneText,
+  sceneTextMatrix,
   sceneToScreenVector,
   useLabelObstacles,
   useSceneTransform,
@@ -15,16 +16,76 @@ import type { ReadingPlacement } from './reading-placement';
 
 const SCALE_DRAG_OWNER = 'components.scale';
 
+type PadShape = ReturnType<typeof boardPads>[number]['shape'];
+
 interface ReadingLayout {
   key: string;
   componentId: string;
   at: Vec2;
-  radius: number;
+  borderHalf: Vec2;
+  cornerRadius: number;
+  angleDeg: number;
+  shape: PadShape;
   text: string;
   placement: ReadingPlacement;
   showText: boolean;
-  textSize: number;
-  textInset: number;
+  zoom: number;
+}
+
+const PILL_FONT_PX = 11;
+const PILL_HEIGHT_PX = 18;
+const PILL_PADDING_PX = 8;
+
+// Find the pad edge along the direction of the leader in board coordinates.
+function padRadius(
+  direction: Vec2,
+  half: Vec2,
+  angleDeg: number,
+  shape: PadShape,
+  cornerRadius: number,
+) {
+  const angle = (angleDeg * Math.PI) / 180;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const x = Math.abs(cos * direction.x + sin * direction.y);
+  const y = Math.abs(-sin * direction.x + cos * direction.y);
+  if (shape === 'circle') return 1 / Math.hypot(x / half.x, y / half.y);
+  const edge = Math.min(half.x / x, half.y / y);
+  const cornerX = half.x - cornerRadius;
+  const cornerY = half.y - cornerRadius;
+  if (x * edge <= cornerX || y * edge <= cornerY) return edge;
+  const projection = cornerX * x + cornerY * y;
+  return projection + Math.sqrt(Math.max(0, cornerRadius ** 2 - (cornerX * y - cornerY * x) ** 2));
+}
+
+function MeasuredPinBorder({ x, y, layout }: { x: number; y: number; layout: ReadingLayout }) {
+  const { borderHalf: half, angleDeg, cornerRadius, shape } = layout;
+  const props = {
+    'data-measured-pin-border': '',
+    fill: 'none',
+    stroke: 'var(--ink-2)',
+    strokeWidth: 2.5,
+    vectorEffect: 'non-scaling-stroke',
+  };
+  const transform = 'rotate(' + angleDeg + ' ' + x + ' ' + y + ')';
+  if (shape === 'circle') {
+    return half.x === half.y ? (
+      <circle {...props} cx={x} cy={y} r={half.x} />
+    ) : (
+      <ellipse {...props} cx={x} cy={y} rx={half.x} ry={half.y} transform={transform} />
+    );
+  }
+  return (
+    <rect
+      {...props}
+      x={x - half.x}
+      y={y - half.y}
+      width={2 * half.x}
+      height={2 * half.y}
+      rx={cornerRadius}
+      transform={transform}
+    />
+  );
 }
 
 const ReadingLabel = memo(function ReadingLabel({
@@ -36,18 +97,17 @@ const ReadingLabel = memo(function ReadingLabel({
   dx: number;
   dy: number;
 }) {
-  const { at, radius, text, placement, showText, textSize, textInset } = layout;
+  const { at, text, placement, showText, zoom } = layout;
+  const transform = useSceneTransform();
+  const x = at.x + dx;
+  const y = at.y + dy;
+  const { offset, textAnchor } = placement;
+  const width = 2 * placement.box.half.x;
+  const halfHeight = placement.box.half.y;
+  const left = x + offset.x - (textAnchor === 'end' ? width : 0);
   return (
     <g>
-      <circle
-        cx={at.x + dx}
-        cy={at.y + dy}
-        r={radius}
-        fill="none"
-        stroke="var(--ink-2)"
-        strokeWidth={2.5}
-        vectorEffect="non-scaling-stroke"
-      />
+      <MeasuredPinBorder x={x} y={y} layout={layout} />
       {showText && (
         <>
           {placement.leader && (
@@ -57,28 +117,39 @@ const ReadingLabel = memo(function ReadingLabel({
               x2={placement.leader.end.x + dx}
               y2={placement.leader.end.y + dy}
               stroke="var(--ink-2)"
-              strokeWidth={1}
+              strokeWidth={1.2}
               vectorEffect="non-scaling-stroke"
             />
           )}
-          <SceneText
-            x={at.x + dx}
-            y={at.y + dy}
-            dx={placement.offset.x + (placement.textAnchor === 'end' ? -textInset : textInset)}
-            dy={placement.offset.y}
-            textAnchor={placement.textAnchor}
-            dominantBaseline="central"
-            fontSize={textSize}
-            fontFamily="var(--f-mono)"
-            fill="var(--ink)"
-            stroke="var(--halo)"
-            strokeWidth={2}
-            paintOrder="stroke"
-            vectorEffect="non-scaling-stroke"
-            style={{ fontVariantNumeric: 'tabular-nums' }}
-          >
-            {text}
-          </SceneText>
+          <g transform={sceneTextMatrix(transform, { x, y })}>
+            <rect
+              data-reading-pill=""
+              x={left}
+              y={y + offset.y - halfHeight}
+              width={width}
+              height={2 * halfHeight}
+              rx={halfHeight}
+              fill="var(--panel)"
+              stroke="var(--ink-2)"
+              strokeWidth={1.5}
+              vectorEffect="non-scaling-stroke"
+            />
+            <SceneText
+              sceneTransform="none"
+              x={x}
+              y={y}
+              dx={offset.x + (textAnchor === 'end' ? -PILL_PADDING_PX : PILL_PADDING_PX) / zoom}
+              dy={offset.y}
+              textAnchor={textAnchor}
+              dominantBaseline="central"
+              fontSize={PILL_FONT_PX / zoom}
+              fontFamily="var(--f-mono)"
+              fill="var(--ink)"
+              style={{ fontVariantNumeric: 'tabular-nums' }}
+            >
+              {text}
+            </SceneText>
+          </g>
         </>
       )}
     </g>
@@ -91,7 +162,6 @@ function ReadingLabels({ snapshot, zoom, preview }: Parameters<LayerSpec['render
   const { pxPerMm } = snapshot.doc.scale;
   const textSize = 1.2 * pxPerMm;
   const showText = textSize * zoom >= 8;
-  const textInset = monoLabelHalf('', 0, zoom).x;
   // Committed layout ignores gesture previews: every label retains its chosen pin-relative offset.
   const labels = useMemo<ReadingLayout[]>(() => {
     const placed: LabelObstacle[] = [];
@@ -108,20 +178,34 @@ function ReadingLabels({ snapshot, zoom, preview }: Parameters<LayerSpec['render
         const text = formatReading(reading, reading.mode);
         return pads
           .filter((pad) => pad.pinId === pinId)
-          .map(({ at, radiusPx }, index) => {
-            const radius = Math.max(radiusPx, 5 / zoom) + 2 / zoom;
-            const isLeft =
-              sceneToScreenVector(transform, {
-                x: at.x - board.center.x,
-                y: at.y - board.center.y,
-              }).x < 0;
+          .map(({ at, radiusPx, halfPx, angleDeg, shape }, index) => {
+            const half = { x: Math.max(halfPx.x, 2.5 / zoom), y: Math.max(halfPx.y, 2.5 / zoom) };
+            const shortHalf = Math.min(half.x, half.y);
+            const inset = Math.max(0, Math.min(2.5 / zoom, shortHalf - 1.5 / zoom));
+            const borderHalf = { x: half.x - inset, y: half.y - inset };
+            const cornerRadius = shape === 'oval' ? shortHalf : 0.4 * shortHalf;
+            const directionFromBody = sceneToScreenVector(transform, {
+              x: at.x - board.center.x,
+              y: at.y - board.center.y,
+            });
+            const boundsRadius = Math.max(radiusPx, 5 / zoom);
             const placement = placeReadingLabel({
               at,
-              half: monoLabelHalf(text, textSize, zoom),
+              half: {
+                x:
+                  ((Array.from(text).length * MONO_ADVANCE_EM * PILL_FONT_PX) / 2 +
+                    PILL_PADDING_PX) /
+                  zoom,
+                y: PILL_HEIGHT_PX / (2 * zoom),
+              },
               textSize,
-              radius,
-              labelOffset: radius + 2 / zoom,
-              isLeft,
+              cornerRadius: PILL_HEIGHT_PX / (2 * zoom),
+              radius: {
+                bounds: boundsRadius,
+                along: (direction) => padRadius(direction, half, angleDeg, shape, cornerRadius),
+              },
+              labelOffset: boundsRadius + 4 / zoom,
+              directionFromBody,
               obstacles,
               placed,
               transform,
@@ -131,17 +215,19 @@ function ReadingLabels({ snapshot, zoom, preview }: Parameters<LayerSpec['render
               key: `${id}:${pinId}:${index}`,
               componentId: id,
               at,
-              radius,
+              borderHalf,
+              cornerRadius,
+              angleDeg,
+              shape,
               text,
               placement,
               showText,
-              textSize,
-              textInset,
+              zoom,
             };
           });
       });
     });
-  }, [snapshot, zoom, transform, obstacles, pxPerMm, textSize, showText, textInset]);
+  }, [snapshot, zoom, transform, obstacles, pxPerMm, textSize, showText]);
   const stationaryLabels = useMemo(
     () => labels.map((layout) => <ReadingLabel key={layout.key} layout={layout} dx={0} dy={0} />),
     [labels],

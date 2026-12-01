@@ -30,11 +30,14 @@ test('scale_preview_moves_role_ring_and_trace_end', () => {
     svg.querySelector<SVGRectElement>(
       '[data-layer="components.pins"] [data-component="cmp_u1"] [data-pin="1"] rect',
     )!;
-  const ring = () => svg.querySelector('circle[data-pin-role="cmp_u1:1"]')!;
+  const filledPad = () =>
+    svg.querySelector<SVGRectElement>(
+      '[data-layer="components.pins"] [data-component="cmp_u1"] [data-pin="1"] rect[fill="var(--role-gnd)"]',
+    )!;
   const trace = () => svg.querySelector('[data-layer="connections.traces"] polyline')!;
 
   expect(rectCenter(pad()).x).toBeCloseTo(121.9);
-  expect(Number(ring().getAttribute('cx'))).toBeCloseTo(121.9);
+  expect(rectCenter(filledPad()).x).toBeCloseTo(121.9);
   expect(Number(trace().getAttribute('points')!.split(' ')[0]!.split(',')[0])).toBeCloseTo(121.9);
 
   act(() => {
@@ -52,8 +55,8 @@ test('scale_preview_moves_role_ring_and_trace_end', () => {
   const center = rectCenter(pad());
   expect(center.x).toBeCloseTo(84.4, 0);
   const [startX, startY] = trace().getAttribute('points')!.split(' ')[0]!.split(',').map(Number);
-  expect.soft(Number(ring().getAttribute('cx'))).toBeCloseTo(center.x);
-  expect.soft(Number(ring().getAttribute('cy'))).toBeCloseTo(center.y);
+  expect.soft(rectCenter(filledPad()).x).toBeCloseTo(center.x);
+  expect.soft(rectCenter(filledPad()).y).toBeCloseTo(center.y);
   expect.soft(startX).toBeCloseTo(center.x);
   expect.soft(startY).toBeCloseTo(center.y);
 });

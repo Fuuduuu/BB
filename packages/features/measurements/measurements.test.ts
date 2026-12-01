@@ -6,6 +6,12 @@ import { z } from 'zod';
 import { engineFeatures, RESERVED_FIELDS } from '../engine';
 import { AddMeasurementSchema } from './contract';
 
+declare module '@pcbk/contracts' {
+  interface CommandMap {
+    'foreign.write': undefined;
+  }
+}
+
 const takenAt = '2026-11-10T10:00:00.000Z';
 const withoutReference = {
   id: 'msr_a',

@@ -122,23 +122,35 @@
 .pcbk-library__group + .pcbk-library__group {
   border-top: 1px solid var(--line);
 }
+.pcbk-library__silhouette-slot {
+  display: flex;
+  flex: 0 0 44px;
+  align-items: center;
+  height: 30px;
+}
+.pcbk-library__row .pcbk-component-row__body > span:first-child {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.pcbk-library__dimensions {
+  color: var(--ink-2);
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
 @container library-group (max-width: 250px) {
   .pcbk-library__group > .pcbk-components__list {
+    margin-inline: -8px;
     padding-inline: 0;
   }
   .pcbk-library__row {
     gap: 4px;
     padding-inline: 3px;
   }
-}
-.pcbk-library__silhouette-slot {
-  display: flex;
-  flex: 0 0 28px;
-  align-items: center;
-  height: 0;
-}
-.pcbk-library__row .pcbk-component-row__body > span:first-child {
-  white-space: nowrap;
+  .pcbk-library__row .pcbk-component-row__body > span:first-child {
+    font-size: 12px;
+    white-space: nowrap;
+  }
 }
 .pcbk-library__row:focus-visible {
   outline: 2px solid var(--accent);
@@ -161,13 +173,20 @@
 .pcbk-library__preview {
   display: grid;
   place-items: center;
-  width: 120px;
-  height: 72px;
+  width: min(100%, 280px);
+  aspect-ratio: 5 / 3;
   margin-inline: auto;
+  border-radius: 7px;
+  background: var(--well);
   color: var(--ink-2);
   font-size: 11px;
   line-height: 1.4;
   text-align: center;
+}
+.pcbk-library__preview > svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .pcbk-unplaced__choices {
   display: grid;

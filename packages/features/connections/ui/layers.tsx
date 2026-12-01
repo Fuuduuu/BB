@@ -2,11 +2,13 @@ import type { Snapshot } from '@pcbk/contracts';
 import type { Vec2 } from '@pcbk/domain';
 import { drawingSegmentPoints, wirePath } from '@pcbk/domain/geometry';
 import { endKey } from '@pcbk/domain/rules';
+import { useSessionStore } from '@pcbk/ui';
 import type { LayerSpec, Preview } from '@pcbk/ui';
 import type { ReactElement } from 'react';
 import { memo, useMemo } from 'react';
 import { airLineHitsEnabled, useAirLinesVisible } from './air-lines-view';
-import { connectionPoints, drawingWidth } from './connection-geometry';
+import { connectionGeometry, drawingWidth } from './connection-geometry';
+import type { AirLine, Trace } from './connection-geometry';
 import {
   CONNECTION_PREVIEW_OWNERS,
   connectionMotion,
@@ -18,17 +20,9 @@ import {
 import { junctionDrag } from './junction-attachment';
 import { drawingMidpoint, LevelMark } from './level-mark';
 import { activeLayer } from './trace-geometry';
+import { TRACE_TOOL_ID } from './trace-store';
 
 type Doc = Snapshot['doc'];
-type Connection = Doc['connections'][number];
-type Drawing = NonNullable<Connection['board']>;
-type AirLine = { connection: Connection; a: Vec2; b: Vec2 };
-type Trace = { connection: Connection; board: Drawing; points: Vec2[] };
-type Geometry = Pick<Doc, 'components' | 'junctions'> & {
-  pxPerMm: number;
-  airLines: AirLine[];
-  traces: Trace[];
-};
 type Incident = { count: number; drawnWidth: number };
 export type ConnectionRoleColor = (
   snapshot: Pick<Snapshot, 'doc' | 'derived'>,
@@ -41,32 +35,21 @@ type RoleLayerProps = {
   roleColor: ConnectionRoleColor;
 };
 
-const geometryCache = new WeakMap<Doc['connections'], Geometry>();
 const incidentCache = new WeakMap<Doc, Map<string, Incident>>();
 
-function connectionGeometry(doc: Doc): Geometry {
-  const { components, connections, junctions } = doc;
-  const { pxPerMm } = doc.scale;
-  const cached = geometryCache.get(connections);
-  // A measurement changes the snapshot without changing these geometry inputs.
-  if (
-    cached?.components === components &&
-    cached.junctions === junctions &&
-    cached.pxPerMm === pxPerMm
-  ) {
-    return cached;
-  }
-  const geometry: Geometry = { components, junctions, pxPerMm, airLines: [], traces: [] };
-  for (const connection of connections) {
-    const points = connectionPoints(doc, connection);
-    if (!points) continue;
-    const { board } = connection;
-    if (board) geometry.traces.push({ connection, board, points });
-    else geometry.airLines.push({ connection, a: points[0]!, b: points[1]! });
-  }
-  geometryCache.set(connections, geometry);
-  return geometry;
+function useSelectedConnections(): ReadonlySet<string> {
+  const items = useSessionStore(({ selection }) => selection.items);
+  return useMemo(
+    () => new Set(items.filter(({ kind }) => kind === 'connection').map(({ id }) => id)),
+    [items],
+  );
 }
+
+// The board trace tool only targets real board geometry.
+const provisionalHitEnabled = () => useSessionStore.getState().toolId !== TRACE_TOOL_ID;
+const provisionalAirHitEnabled = () => provisionalHitEnabled() && airLineHitsEnabled();
+const selectionMarginPx = 2;
+const conflictExtraWidthPx = 2;
 
 const AirLineShape = memo(function AirLineShape({
   a,
@@ -74,9 +57,12 @@ const AirLineShape = memo(function AirLineShape({
   color,
   conflict,
   measured,
+  selected,
   zoom,
-}: Pick<AirLine, 'a' | 'b'> & RoleStyle & { measured: boolean; zoom: number }) {
+}: Pick<AirLine, 'a' | 'b'> & RoleStyle & { measured: boolean; selected: boolean; zoom: number }) {
   const stroke = color ?? 'var(--wire)';
+  const width = 1.5;
+  const outerWidth = width + (conflict ? conflictExtraWidthPx : 0);
   const coordinates = {
     x1: a.x,
     y1: a.y,
@@ -87,8 +73,18 @@ const AirLineShape = memo(function AirLineShape({
   };
   return (
     <>
-      {conflict && <line {...coordinates} stroke="var(--danger)" strokeWidth={3.5} />}
-      <line {...coordinates} stroke={stroke} strokeWidth={1.5} />
+      {selected && (
+        <path
+          d={`M ${a.x},${a.y} ${b.x},${b.y}`}
+          fill="none"
+          stroke="var(--sel)"
+          strokeWidth={outerWidth + 2 * selectionMarginPx}
+          strokeDasharray={coordinates.strokeDasharray}
+          vectorEffect={coordinates.vectorEffect}
+        />
+      )}
+      {conflict && <line {...coordinates} stroke="var(--danger)" strokeWidth={outerWidth} />}
+      <line {...coordinates} stroke={stroke} strokeWidth={width} />
       {measured && (
         <LevelMark at={{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }} color={stroke} zoom={zoom} />
       )}
@@ -98,6 +94,7 @@ const AirLineShape = memo(function AirLineShape({
 
 function AirLines({ snapshot, preview, roleColor, zoom }: RoleLayerProps & { zoom: number }) {
   const visible = useAirLinesVisible();
+  const selected = useSelectedConnections();
   const lines = useMemo(
     () =>
       visible
@@ -108,13 +105,14 @@ function AirLines({ snapshot, preview, roleColor, zoom }: RoleLayerProps & { zoo
               a,
               b,
               measured,
+              selected: selected.has(connection.id),
               zoom: measured ? zoom : 1,
               ...roleColor(snapshot, endKey(connection.a)),
             };
             return { connection, props, shape: <AirLineShape key={connection.id} {...props} /> };
           })
         : [],
-    [visible, snapshot, roleColor, zoom],
+    [visible, snapshot, roleColor, selected, zoom],
   );
   if (lines.length === 0) return null;
   const motion = connectionMotion(preview, snapshot.doc);
@@ -142,12 +140,12 @@ export function createAirLinesLayer(roleColor: ConnectionRoleColor): LayerSpec {
       <AirLines snapshot={snapshot} preview={preview} roleColor={roleColor} zoom={zoom} />
     ),
     hits: ({ doc }) =>
-      connectionGeometry(doc).airLines.map(({ connection, a, b }) => ({
+      connectionGeometry(doc).airLines.map(({ connection, a, b, provisional }) => ({
         id: connection.id,
         kind: 'connection',
         shape: { type: 'segment', a, b, width: 6, widthUnit: 'screen' },
         priority: 1,
-        enabled: airLineHitsEnabled,
+        enabled: provisional ? provisionalAirHitEnabled : airLineHitsEnabled,
       })),
   };
 }
@@ -179,11 +177,11 @@ const TraceShape = memo(function TraceShape({
   widthMm,
   zoom,
   conflict,
-}: TraceMarkProps & { pxPerMm: number; widthMm: number; conflict: boolean }) {
+  selected,
+}: TraceMarkProps & { pxPerMm: number; widthMm: number; conflict: boolean; selected: boolean }) {
   const Shape = wire ? 'path' : 'polyline';
-  const geometry = wire
-    ? { d: wirePath(points) }
-    : { points: points.map(({ x, y }) => `${x},${y}`).join(' ') };
+  const coordinates = wire ? wirePath(points) : points.map(({ x, y }) => `${x},${y}`).join(' ');
+  const geometry = wire ? { d: coordinates } : { points: coordinates };
   const style = {
     fill: 'none',
     strokeWidth: drawingWidth(widthMm, pxPerMm, zoom),
@@ -191,15 +189,19 @@ const TraceShape = memo(function TraceShape({
     strokeLinejoin: 'round' as const,
     opacity,
   };
+  const outerWidth = style.strokeWidth + (conflict ? conflictExtraWidthPx / zoom : 0);
   return (
     <>
-      {conflict && (
-        <Shape
-          {...geometry}
+      {selected && (
+        <path
           {...style}
-          stroke="var(--danger)"
-          strokeWidth={style.strokeWidth + 2 / zoom}
+          d={wire ? coordinates : `M ${coordinates}`}
+          stroke="var(--sel)"
+          strokeWidth={outerWidth + (2 * selectionMarginPx) / zoom}
         />
+      )}
+      {conflict && (
+        <Shape {...geometry} {...style} stroke="var(--danger)" strokeWidth={outerWidth} />
       )}
       <Shape {...geometry} {...style} stroke={stroke} />
     </>
@@ -207,6 +209,7 @@ const TraceShape = memo(function TraceShape({
 });
 
 function TraceDrawings({ snapshot, preview, roleColor, zoom }: RoleLayerProps & { zoom: number }) {
+  const selected = useSelectedConnections();
   const items = useMemo(() => {
     const { doc } = snapshot;
     const side = activeLayer(doc);
@@ -220,7 +223,13 @@ function TraceDrawings({ snapshot, preview, roleColor, zoom }: RoleLayerProps & 
         opacity: wire || side === board.layer ? 1 : 0.3,
         zoom,
       };
-      const props = { ...markProps, conflict, widthMm: board.widthMm, pxPerMm: doc.scale.pxPerMm };
+      const props = {
+        ...markProps,
+        conflict,
+        selected: selected.has(connection.id),
+        widthMm: board.widthMm,
+        pxPerMm: doc.scale.pxPerMm,
+      };
       const measured = snapshot.derived.connectionLevels?.[connection.id]?.level === 'measured';
       return {
         connection,
@@ -230,7 +239,7 @@ function TraceDrawings({ snapshot, preview, roleColor, zoom }: RoleLayerProps & 
         mark: measured ? <TraceMark key={connection.id} {...markProps} /> : null,
       };
     });
-  }, [snapshot, roleColor, zoom]);
+  }, [snapshot, roleColor, selected, zoom]);
   if (items.length === 0) return null;
   const motion = connectionMotion(preview, snapshot.doc);
   const shapes: ReactElement[] = [];
@@ -328,19 +337,21 @@ export const junctionsLayer: LayerSpec = {
   render({ snapshot: { doc }, preview, zoom }) {
     const incidents = junctionIncidents(doc);
     const motion = connectionMotion(preview);
+    const { junctionPositions } = connectionGeometry(doc);
     return (
       <g data-layer="connections.junctions" pointerEvents="none" aria-hidden="true">
         {doc.junctions.map(({ id, board }) => {
-          if (!board) return null;
+          const at = junctionPositions.get(endKey({ junction: id }));
+          if (!at) return null;
           const info = incidents.get(id);
-          const color = board.layer === 'top' ? 'var(--top)' : 'var(--bottom)';
+          const color = board ? `var(--${board.layer})` : 'var(--ink)';
           return (
             <JunctionDot
               key={id}
-              at={previewJunction(board.at, id, motion)}
+              at={board ? previewJunction(at, id, motion) : at}
               radius={junctionRadius(info, doc.scale.pxPerMm, zoom)}
               color={color}
-              open={info?.count === 1 && info.drawnWidth > 0}
+              open={!board || (info?.count === 1 && info.drawnWidth > 0)}
               zoom={zoom}
             />
           );
@@ -350,22 +361,24 @@ export const junctionsLayer: LayerSpec = {
   },
   hits({ doc }, zoom) {
     const incidents = junctionIncidents(doc);
-    return doc.junctions.flatMap(({ id, board }) =>
-      board
+    const { junctionPositions } = connectionGeometry(doc);
+    return doc.junctions.flatMap(({ id, board }) => {
+      const at = junctionPositions.get(endKey({ junction: id }));
+      return at
         ? [
             {
               id,
               kind: 'junction',
               shape: {
                 type: 'point',
-                at: board.at,
+                at,
                 r: junctionRadius(incidents.get(id), doc.scale.pxPerMm, zoom),
               },
-              priority: 3,
-              drag: junctionDrag(id, zoom),
+              priority: board ? 3 : 1.5,
+              ...(board ? { drag: junctionDrag(id, zoom) } : { enabled: provisionalHitEnabled }),
             },
           ]
-        : [],
-    );
+        : [];
+    });
   },
 };

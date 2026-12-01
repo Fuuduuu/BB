@@ -9,14 +9,14 @@ import {
 import type { SymbolId, SymbolPin, SymbolPrim } from '@pcbk/domain/schematic';
 import { MONO_ADVANCE_EM, monoLabelHalf, useSessionStore } from '@pcbk/ui';
 import type { HitItem, LayerSpec, TranslatePreviewData } from '@pcbk/ui';
-import { memo } from 'react';
+import { Fragment, memo } from 'react';
 import { schematicEt } from './i18n/et';
 
 type Component = Snapshot['doc']['components'][number];
 type DrawnSymbol = {
   id: SymbolId;
   prims: readonly SymbolPrim[];
-  pins: readonly SymbolPin[];
+  pins: readonly (SymbolPin & { nc: boolean })[];
   body: Vec2[];
   label: Vec2;
   textRotation: 0 | 90;
@@ -45,6 +45,7 @@ function drawnSymbol(component: Component): DrawnSymbol | null {
   // Keep glyphs unmirrored while their text starts in the same local direction.
   const reverseAnchor = placement.mirror !== placement.rot >= 180;
   const textRotation = placement.rot === 90 || placement.rot === 270 ? 90 : 0;
+  const ncPins = new Set(component.pins.filter(({ nc }) => nc).map(({ id }) => id));
   const geometry: DrawnSymbol = {
     id: symbol.id,
     prims: symbol.prims.map((shape) => {
@@ -54,7 +55,12 @@ function drawnSymbol(component: Component): DrawnSymbol | null {
       }
       return { ...shape, at: at(shape.at), anchor: shape.anchor === 'start' ? 'end' : 'start' };
     }),
-    pins: symbol.pins.map((pin) => ({ ...pin, end: at(pin.end), inner: at(pin.inner) })),
+    pins: symbol.pins.map((pin) => ({
+      ...pin,
+      end: at(pin.end),
+      inner: at(pin.inner),
+      nc: ncPins.has(pin.pinId),
+    })),
     body: [min, { x: max.x, y: min.y }, max, { x: min.x, y: max.y }].map(at),
     label: { x: label.x + (offset?.x ?? 0), y: label.y + (offset?.y ?? 0) },
     textRotation,
@@ -102,6 +108,22 @@ function SymbolPrimitive({ shape, textRotation }: { shape: SymbolPrim; textRotat
   }
 }
 
+function NcCross({ pinId, end: { x, y } }: { pinId: string; end: Vec2 }) {
+  const half = SCHEMATIC_GRID_MM / 4;
+  const left = x - half;
+  const right = x + half;
+  const top = y - half;
+  const bottom = y + half;
+  return (
+    <path
+      data-nc-cross={pinId}
+      d={`M${left},${top} L${right},${bottom} M${right},${top} L${left},${bottom}`}
+      fill="none"
+      {...stroke}
+    />
+  );
+}
+
 const SchematicSymbol = memo(function SchematicSymbol({
   component,
   selected,
@@ -127,16 +149,11 @@ const SchematicSymbol = memo(function SchematicSymbol({
       {symbol.prims.map((shape, index) => (
         <SymbolPrimitive key={index} shape={shape} textRotation={symbol.textRotation} />
       ))}
-      {symbol.pins.map(({ pinId, end, inner }) => (
-        <line
-          key={pinId}
-          data-pin={pinId}
-          x1={end.x}
-          y1={end.y}
-          x2={inner.x}
-          y2={inner.y}
-          {...stroke}
-        />
+      {symbol.pins.map(({ pinId, end, inner, nc }) => (
+        <Fragment key={pinId}>
+          <line data-pin={pinId} x1={end.x} y1={end.y} x2={inner.x} y2={inner.y} {...stroke} />
+          {nc && <NcCross pinId={pinId} end={end} />}
+        </Fragment>
       ))}
       <text
         x={symbol.label.x}

@@ -45,14 +45,28 @@ export type JoinNetsParams = {
 export const JoinNetsSchema: ZodType<JoinNetsParams>;
 ```
 
+### `netInfo`
+```ts
+export function netInfo({ derived: { nets } }: Pick<Snapshot, 'derived'>, memberKey: string): NetInfo | undefined;
+```
+
 ### `netlistCsv`
 ```ts
 export function netlistCsv({ doc, derived }: Pick<Snapshot, 'doc' | 'derived'>): string;
 ```
 
+### `netPadStyle`
+```ts
+export function netPadStyle(snapshot: Pick<Snapshot, 'doc' | 'derived'>, memberKey: string): {
+    fill: string;
+    ink: string;
+    conflict: boolean;
+} | undefined;
+```
+
 ### `netRoleColor`
 ```ts
-export function netRoleColor({ derived: { nets }, doc }: Pick<Snapshot, 'doc' | 'derived'>, memberKey: string): {
+export function netRoleColor(snapshot: Pick<Snapshot, 'doc' | 'derived'>, memberKey: string): {
     color?: string;
     conflict: boolean;
 };
@@ -60,7 +74,7 @@ export function netRoleColor({ derived: { nets }, doc }: Pick<Snapshot, 'doc' | 
 
 ### `NetsDerivedSchema`
 ```ts
-export const NetsDerivedSchema: ZodType<{ list: { key: string; members: string[]; name: string; named: boolean; roleConflict: boolean; conflictingRoles: string[]; beepContradiction: boolean; roleId?: string | undefined; }[]; netOf: Record<string, string>; shortedComponents: string[]; }>;
+export const NetsDerivedSchema: ZodType<{ list: { key: string; members: string[]; name: string; nameSource: "user" | "import" | "auto"; roleConflict: boolean; conflictingRoles: string[]; beepContradiction: boolean; roleId?: string | undefined; }[]; netOf: Record<string, string>; shortedComponents: string[]; }>;
 ```
 
 ### `RemoveRoleParams`

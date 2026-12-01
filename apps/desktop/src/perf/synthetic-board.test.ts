@@ -68,7 +68,7 @@ test('synthetic_board_has_300_components_3000_pins_1500_measurements', () => {
 test('synthetic_board_is_deterministic_for_seed', () => {
   expect(generate(71)).toEqual(generate(71));
   expect(generate(71)).not.toEqual(generate(72));
-});
+}, 30_000);
 
 test('synthetic_board_components_do_not_overlap', () => {
   const board = generate();

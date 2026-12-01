@@ -92,7 +92,7 @@ Kasutaja võttis ettepaneku M2.4 plaani vastu („Jah, võta“). Plaani otsus O
   - Osa A on M2.4 ülesanne 3 (rada A).
   - Osad B ja C on M2.4 ülesanne 2 (rada A) koos infomulli ja skeemi NC-tähisega.
   - Ülesande 2 võib kaardi kirjutamisel jagada kaheks: lõuendi kujundus ja infomull.
-- **Näidud jäävad lõuendile pillidena** (v2). Infomull on valiku ja kursori detailvaade: tähis, väärtus, märgistus, korpus ja jalgade tabel.
+- **Näidud jäävad lõuendile pillidena** (v2). Infomull on kursori detailvaade: tähis, väärtus, märgistus, korpus ja jalgade tabel. Kasutaja muutis 2026-12-01 käitumist nii, et mull avaneb ainult hõljumisel, on teksti suurune ja õrnalt läbipaistev ([M3-2](../../tasks/M3-2.md)).
 - **Tähis ja väärtus on kere sees**, kui need mahuvad. Muidu jääb praegune paigutus kere kohal.
 - **NC on tuhm padi ja rist keskel ning numbrit pole** (v2). Risti joon on 2 px `--ink-2` kontrastse äärisega, sest kasutaja algne mure oli märgatavus. Skeemil on IEC ühendamata rist jala otsas (O6); v2 skeemi ei kirjelda.
 - **Küsimus 3 (teegi rea mõõtude tekst):** otsustatakse kaardil jalajälje generaatori parameetrite järgi, kümnendkomaga.

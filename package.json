@@ -8,6 +8,7 @@
     "node": ">=26 <27"
   },
   "scripts": {
+    "bb-merge": "node tooling/merge/run.mjs",
     "bb-review-card": "node tooling/review-card/run.mjs",
     "proof": "node tooling/proof/run.mjs",
     "perf:native": "powershell.exe -NoProfile -File tooling/perf-native/run-native-probe.ps1",

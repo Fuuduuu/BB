@@ -1,6 +1,6 @@
 # TOOL-2 · Kaardi liitmine kahe käsuga (`pnpm bb-merge`)
 
-**Olek:** ehitamiseks · **Rada:** A · **Haru:** `astra/tool-2` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine), [ARHITEKT §6](../ARHITEKT.md#6-commit-liitmine-väljalase)
+**Olek:** ülevaatusel · **Rada:** A · **Haru:** `astra/tool-2` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine), [ARHITEKT §6](../ARHITEKT.md#6-commit-liitmine-väljalase)
 
 ## Eesmärk
 
@@ -67,8 +67,18 @@ flowchart LR
 
 ## Valmis kui
 
-- [ ] Neli nimega testi läbivad, `pnpm check` on roheline.
-- [ ] Muudetud on ainult „Muuda“-loendi failid ja see kaart.
-- [ ] Üleandmises on otsuste kaart (otsus → `fail:rida`). Commit ja push harule tehti [reegli 11](README.md#reeglid) järgi.
+- [x] Neli nimega testi läbivad, `pnpm check` on roheline.
+- [x] Muudetud on ainult „Muuda“-loendi failid ja see kaart.
+- [x] Üleandmises on otsuste kaart (otsus → `fail:rida`). Commit ja push harule tehti [reegli 11](README.md#reeglid) järgi.
 
 ## Üleandmine
+
+- Alus oli `origin/main` commit `42054d3`. Otsus 1 → `tooling/merge/merge.mjs:2` loeb päise ja `package.json:11` registreerib käsu.
+- Otsus 2 → `tooling/merge/run.mjs:71`. Enne liitmist kontrollitakse tööpuud, luba, haru tipu CI-d, faililoendit ja konflikte. Liitmiseks kasutatakse kontrollitud commit'i.
+- Otsus 3 → `tooling/merge/run.mjs:119`. Lõpetamine seob pooleli liitmise kaardi haru tipuga, kontrollib ülevaatust, STATUS-t, vormingut ning koodi. Valik `--no-push` jätab liitmise kohalikuks.
+- Otsus 4 → `tooling/merge/merge.mjs:2`, `:14`, `:26`, `:38`, `:46`. Puhtaid kontrolle katavad neli ühiktesti alates `tooling/merge/merge.test.ts:17`.
+- Alusel ebaõnnestusid kõik neli uut testi puuduva mooduli tõttu. Pärast teostust läbisid 4/4 ning `pnpm check` läbis 264 testifaili ja 1846/1846 testi. Pikkusehoiatusi oli kuues varasemas testifailis ja kahes API kokkuvõttes.
+- Põhikaustast `pnpm --dir <tööpuu> bb-review-card TOOL-2 --plan --worktree <tööpuu>` leidis 4/4 nime. Kaart ja kontrollija tulid tööpuust.
+- Sünteetiline Git-repo, kohalik paljas `origin`, päris Prettier ja `gh` testiasendus. Puuduv B-luba, puuduv või ebaõnnestunud CI, ootel CI ilma `--wait`-ita, loendiväline fail ja liitmiskonflikt peatasid toimingu. `--accept-extra` lubas nimetatud lisafaili.
+- Seadistamata Git-identiteediga läbisid algus ja `--finish --no-push`. Puuduv ülevaatus ja vigane Markdown peatasid lõpetamise. Korras juhul oli commit'il kaks vanemat, ette nähtud autor, mõlemad sõnumilisad ja haruga identne kood. Kohalik `origin/main` jäi alusele.
+- Muudatused on „Muuda“-loendi neli faili ja see üleandmine. Sõnumi mustand on `output/commit-msg/TOOL-2.txt`. Esimese päris kaardi vastuvõtt jääb arhitektile.

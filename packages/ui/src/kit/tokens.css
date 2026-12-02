@@ -41,22 +41,22 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0e1412;
-    --panel: #141c19;
-    --well: #1b2521;
-    --line: #25312c;
-    --line-2: #34433c;
-    --control-border: #63786d;
-    --ink: #e3eae6;
-    --ink-2: #a2b0a9;
-    --ink-3: #6b7972;
-    --accent: #e38a4c;
-    --accent-hi: #f19b5e;
-    --accent-ink: #1d0f05;
-    --accent-soft: #3a2617;
+    --bg: #101211;
+    --panel: #151715;
+    --well: #1c1e1b;
+    --line: #30332d;
+    --line-2: #464a41;
+    --control-border: #7c8174;
+    --ink: #f5f2e7;
+    --ink-2: #b4b6a8;
+    --ink-3: #969b8e;
+    --accent: #edcb80;
+    --accent-hi: #f5d898;
+    --accent-ink: #1d1606;
+    --accent-soft: #322c20;
     --mask: #2f8a62;
-    --canvas: #0a0f0d;
-    --grid: rgba(160, 200, 180, 0.07);
+    --canvas: #12372c;
+    --grid: rgba(245, 242, 231, 0.08);
     --top: #ff6449;
     --bottom: #5f97ff;
     --wire: #f2b632;
@@ -71,31 +71,31 @@
     --dim: #e273e2;
     --sel: #2fe0cf;
     --sel-fill: rgba(47, 224, 207, 0.12);
-    --ok: #4cbf7f;
+    --ok: #87cda2;
     --warn: #e3a72f;
-    --danger: #ff6b5b;
+    --danger: #ee9f91;
     --area: #e07b16;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --bg: #0e1412;
-  --panel: #141c19;
-  --well: #1b2521;
-  --line: #25312c;
-  --line-2: #34433c;
-  --control-border: #63786d;
-  --ink: #e3eae6;
-  --ink-2: #a2b0a9;
-  --ink-3: #6b7972;
-  --accent: #e38a4c;
-  --accent-hi: #f19b5e;
-  --accent-ink: #1d0f05;
-  --accent-soft: #3a2617;
+  --bg: #101211;
+  --panel: #151715;
+  --well: #1c1e1b;
+  --line: #30332d;
+  --line-2: #464a41;
+  --control-border: #7c8174;
+  --ink: #f5f2e7;
+  --ink-2: #b4b6a8;
+  --ink-3: #969b8e;
+  --accent: #edcb80;
+  --accent-hi: #f5d898;
+  --accent-ink: #1d1606;
+  --accent-soft: #322c20;
   --mask: #2f8a62;
-  --canvas: #0a0f0d;
-  --grid: rgba(160, 200, 180, 0.07);
+  --canvas: #12372c;
+  --grid: rgba(245, 242, 231, 0.08);
   --top: #ff6449;
   --bottom: #5f97ff;
   --wire: #f2b632;
@@ -110,9 +110,9 @@
   --dim: #e273e2;
   --sel: #2fe0cf;
   --sel-fill: rgba(47, 224, 207, 0.12);
-  --ok: #4cbf7f;
+  --ok: #87cda2;
   --warn: #e3a72f;
-  --danger: #ff6b5b;
+  --danger: #ee9f91;
   --area: #e07b16;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.45);
   color-scheme: dark;

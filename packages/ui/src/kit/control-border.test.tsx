@@ -48,10 +48,58 @@ test('input_border_contrast_at_least_3_to_1_in_both_themes', () => {
   }
 });
 
+function customProperties(theme: CSSStyleDeclaration) {
+  const names = Array.from(theme).filter((name) => name.startsWith('--'));
+  return Object.fromEntries(names.map((name) => [name, theme.getPropertyValue(name).trim()]));
+}
+
+test('dark_theme_uses_gold_black_palette', () => {
+  const themes = themeTokens();
+  const dark = customProperties(themes[2]!);
+  expect(customProperties(themes[1]!)).toEqual(dark);
+  expect(dark).toMatchObject({
+    '--bg': '#101211',
+    '--panel': '#151715',
+    '--well': '#1c1e1b',
+    '--line': '#30332d',
+    '--line-2': '#464a41',
+    '--control-border': '#7c8174',
+    '--ink': '#f5f2e7',
+    '--ink-2': '#b4b6a8',
+    '--ink-3': '#969b8e',
+    '--accent': '#edcb80',
+    '--accent-hi': '#f5d898',
+    '--accent-ink': '#1d1606',
+    '--accent-soft': '#322c20',
+    '--canvas': '#12372c',
+    '--grid': 'rgba(245, 242, 231, 0.08)',
+    '--ok': '#87cda2',
+    '--danger': '#ee9f91',
+    '--sel': '#2fe0cf',
+  });
+  expect(customProperties(themes[0]!)).toMatchObject({
+    '--bg': '#e8ede9',
+    '--accent': '#b35c22',
+    '--canvas': '#d3dbd5',
+  });
+
+  for (const [foreground, background, minimum] of [
+    ['--ink', '--panel', 7],
+    ['--ink-2', '--panel', 4.5],
+    ['--ink-3', '--panel', 3],
+    ['--accent-ink', '--accent', 4.5],
+  ] as const) {
+    const fg = luminance(dark[foreground]!);
+    const bg = luminance(dark[background]!);
+    const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    expect(ratio, `${foreground} / ${background}`).toBeGreaterThanOrEqual(minimum);
+  }
+});
+
 test.each([
   [0, 'rgb(125, 138, 130)'],
-  [1, 'rgb(99, 120, 109)'],
-  [2, 'rgb(99, 120, 109)'],
+  [1, 'rgb(124, 129, 116)'],
+  [2, 'rgb(124, 129, 116)'],
 ] as const)('controls use the contrasting border in theme branch %s', (branch, border) => {
   const theme = themeTokens()[branch]!;
   // jsdom does not resolve custom properties; substitute the real theme values only.

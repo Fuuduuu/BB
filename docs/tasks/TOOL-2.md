@@ -82,3 +82,11 @@ flowchart LR
 - Sünteetiline Git-repo, kohalik paljas `origin`, päris Prettier ja `gh` testiasendus. Puuduv B-luba, puuduv või ebaõnnestunud CI, ootel CI ilma `--wait`-ita, loendiväline fail ja liitmiskonflikt peatasid toimingu. `--accept-extra` lubas nimetatud lisafaili.
 - Seadistamata Git-identiteediga läbisid algus ja `--finish --no-push`. Puuduv ülevaatus ja vigane Markdown peatasid lõpetamise. Korras juhul oli commit'il kaks vanemat, ette nähtud autor, mõlemad sõnumilisad ja haruga identne kood. Kohalik `origin/main` jäi alusele.
 - Muudatused on „Muuda“-loendi neli faili ja see üleandmine. Sõnumi mustand on `output/commit-msg/TOOL-2.txt`. Esimese päris kaardi vastuvõtt jääb arhitektile.
+
+Parandus (2026-12-02)
+
+- Otsuse 3.5 parandatud kontroll võrdleb haru faile ühise eellase järgi. Ainult harus muudetud faili sisu peab vastama haru tipule. Ülejäänud kood peab vastama esimesele vanemale, välja arvatud mõlemas muudetud failid, mille kohta trükitakse hoiatus (`tooling/merge/run.mjs:151`, `tooling/merge/merge.mjs:62`).
+- Enne commit'i arvestab faililoendi kontroll, et mõlemas harus ühtemoodi muudetud või kustutatud fail võib juba `main`-is olla (`tooling/merge/run.mjs:143`). Ülevaatuse pealkiri võib sisaldada kuupäeva (`tooling/merge/merge.mjs:54`). Uued juhud on olemasolevas testis `finish_requires_review_header_and_status`.
+- Alusel `b5bdc6a` põhjustas ainult `main`-is muudetud `src/main-only.js` vale liitmisvea. Parandatud käsuga läbis sünteetiline algus ja `--finish --no-push` kuupäevaga ülevaatusega. Haru uus fail ja kustutus säilisid ning kolm mõlemas harus muudetud faili andsid hoiatuse.
+- Vigase harufaili sisuga sünteetilises katses andis `--finish` koodi 1 ja teate „Liidetud kood erineb harust.“ Kohalik liitmiscommit jäi alles ning kaugema hoidla `main` jäi endisele tipule.
+- `pnpm check` läbis (264 testifaili, 1846/1846 testi). `bb-review-card TOOL-2 --plan` leidis 4/4 nime.

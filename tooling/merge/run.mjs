@@ -5,6 +5,7 @@ import {
   allowedPaths,
   extraFiles,
   finishProblems,
+  mergeCodeProblems,
   pickBranchRun,
   readCardHeader,
 } from './merge.mjs';
@@ -135,18 +136,56 @@ function finishMerge(id, path, card, branch, mergeHead, flags) {
   );
   git('add', '--', path, statusPath);
   const nonDocs = ['--', '.', ':(exclude)docs'];
-  const staged = fileList('--cached', ...nonDocs);
-  const expected = fileList('HEAD...' + tip, ...nonDocs);
-  if (staged.length !== expected.length || staged.some((file, i) => file !== expected[i])) {
+  const staged = new Set(fileList('--cached', ...nonDocs));
+  const branchFiles = new Set(fileList('HEAD...' + tip, ...nonDocs));
+  // An identical change on both sides can already be present in HEAD.
+  const mainFiles = new Set(fileList(tip + '...HEAD', ...nonDocs));
+  const unexpected = [...staged].some((file) => !branchFiles.has(file));
+  const missing = [...branchFiles].some((file) => !mainFiles.has(file) && !staged.has(file));
+  if (unexpected || missing) {
     throw new Error('Lisatud koodifailide loend erineb harust.');
   }
   const subject = `Merge branch '${branch}': ${id} ${title}`;
   const message = flags.trailer?.length ? subject + '\n\n' + flags.trailer.join('\n') : subject;
   git(...identity, 'commit', '-m', message);
-  if (git('diff', '--stat', tip, 'HEAD', ...nonDocs))
-    throw new Error('Liidetud kood erineb harust.');
+  const parent = 'HEAD^1';
+  const base = git('merge-base', parent, tip);
+  const { problems, warnings } = mergeCodeProblems({
+    branchChanged: fileList(base, tip, ...nonDocs),
+    mainChanged: fileList(base, parent, ...nonDocs),
+    differentFromTip: changedBlobs(tip, 'HEAD', nonDocs),
+    changedFromParent: fileList(parent, 'HEAD', ...nonDocs),
+  });
+  if (warnings.length)
+    console.warn('Muudetud ka main-is, kontrolli käsitsi: ' + warnings.join(', '));
+  if (problems.length) throw new Error('Liidetud kood erineb harust.');
   if (!flags['no-push']) git('push', 'origin', 'HEAD:main');
   console.log('Liitmise commit: ' + git('rev-parse', '--short', 'HEAD'));
+}
+
+/** @param {string} before @param {string} after @param {string[]} paths */
+function changedBlobs(before, after, paths) {
+  // With rename detection off, each raw header is followed by one NUL-delimited path.
+  const raw = checked('git', [
+    'diff',
+    '--raw',
+    '--no-abbrev',
+    '--no-renames',
+    '-z',
+    before,
+    after,
+    ...paths,
+  ]);
+  const records = raw.split('\0').values();
+  const files = [];
+  for (const header of records) {
+    if (!header) break;
+    const [, , oldObject, newObject] = header.split(' ');
+    const file = records.next().value;
+    if (file === undefined) throw new Error('Git-i väljundist puudub failitee.');
+    if (oldObject !== newObject) files.push(file);
+  }
+  return files;
 }
 
 function main() {

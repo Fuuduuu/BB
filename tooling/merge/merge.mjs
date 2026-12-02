@@ -51,9 +51,28 @@ export function finishProblems({ card, statusChanged, tipShort }) {
   } else if (!tipShort.toLowerCase().startsWith(accepted)) {
     problems.push('Kaardi päise hash erineb haru tipust.');
   }
-  if (!/^## Arhitekti ülevaatus[ \t]*\r?$/m.test(card)) {
+  if (!/^## Arhitekti ülevaatus\b.*$/m.test(card)) {
     problems.push('Kaardil puudub jaotis „Arhitekti ülevaatus“.');
   }
   if (!statusChanged) problems.push('docs/STATUS.md pole muudetud.');
   return problems;
+}
+
+/** @param {{branchChanged: string[], mainChanged: string[], differentFromTip: string[], changedFromParent: string[]}} changes */
+export function mergeCodeProblems({
+  branchChanged,
+  mainChanged,
+  differentFromTip,
+  changedFromParent,
+}) {
+  const branch = new Set(branchChanged);
+  const main = new Set(mainChanged);
+  const different = new Set(differentFromTip);
+  return {
+    problems: [
+      ...branchChanged.filter((file) => !main.has(file) && different.has(file)),
+      ...changedFromParent.filter((file) => !branch.has(file)),
+    ],
+    warnings: branchChanged.filter((file) => main.has(file)),
+  };
 }

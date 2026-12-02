@@ -52,7 +52,7 @@ test('branch_run_must_be_green_on_tip', async () => {
 });
 
 test('finish_requires_review_header_and_status', async () => {
-  const { finishProblems } = await import('./merge.mjs');
+  const { finishProblems, mergeCodeProblems } = await import('./merge.mjs');
   const accepted = card.replace('ülevaatusel', 'vastu võetud `5003473`');
   const reviewed = accepted + '\n\n## Arhitekti ülevaatus\n\nSobib.';
   const valid = { card: reviewed, statusChanged: true, tipShort: '5003473' };
@@ -65,4 +65,39 @@ test('finish_requires_review_header_and_status', async () => {
   ]) {
     expect(finishProblems(invalid)).toHaveLength(1);
   }
+
+  const datedReview = reviewed.replace(
+    '## Arhitekti ülevaatus',
+    '## Arhitekti ülevaatus (2026-12-02)',
+  );
+  expect.soft(finishProblems({ ...valid, card: datedReview })).toEqual([]);
+
+  const branchFile = 'src/card.ts';
+  const mainFile = 'src/other.ts';
+  const advancedMain = {
+    branchChanged: [branchFile],
+    mainChanged: [mainFile],
+    differentFromTip: [mainFile],
+    changedFromParent: [branchFile],
+  };
+  expect(mergeCodeProblems(advancedMain)).toEqual({ problems: [], warnings: [] });
+  expect(mergeCodeProblems({ ...advancedMain, differentFromTip: [mainFile, branchFile] })).toEqual({
+    problems: [branchFile],
+    warnings: [],
+  });
+  expect(
+    mergeCodeProblems({
+      ...advancedMain,
+      mainChanged: [mainFile, branchFile],
+      differentFromTip: [mainFile, branchFile],
+    }),
+  ).toEqual({ problems: [], warnings: [branchFile] });
+  const extra = 'src/unexpected.ts';
+  expect(
+    mergeCodeProblems({
+      ...advancedMain,
+      differentFromTip: [mainFile, extra],
+      changedFromParent: [branchFile, extra],
+    }),
+  ).toEqual({ problems: [extra], warnings: [] });
 });

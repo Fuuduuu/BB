@@ -134,7 +134,7 @@ test('scale_chip_title_shows_photo_size', async () => {
     ).toBe(true);
   });
 
-  expect(chip.getAttribute('title')).toBe('Foto: 30 × 20 mm');
+  expect(chip.getAttribute('title')).toBe('Foto: 3 × 2 cm');
 });
 
 test('uncalibrated_shortcut_starts_calibration', async () => {

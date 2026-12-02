@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useEngine, useProjects, useSnapshot } from '@pcbk/client';
 import { Button, pickPhotoFile, useSessionStore, useViewStore } from '@pcbk/ui';
 import { mirrorHorizontal, rotateClockwise } from '../transform';
-import { calibrationPhotoSize, formatCalibrationDimension } from './calibration-preview';
+import { calibrationPhotoSize, formatPhotoDimensionCm } from './calibration-preview';
 import { photoEt as text } from './i18n/et';
 import { readPhotoView } from './photo-view';
 import type { PhotoView } from './photo-view';
@@ -94,8 +94,8 @@ export function PhotoControls() {
         title={
           photoMm
             ? text.calibration.photoSize(
-                formatCalibrationDimension(photoMm.width),
-                formatCalibrationDimension(photoMm.height),
+                formatPhotoDimensionCm(photoMm.width),
+                formatPhotoDimensionCm(photoMm.height),
               )
             : undefined
         }

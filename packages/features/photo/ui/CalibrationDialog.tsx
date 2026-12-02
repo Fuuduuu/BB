@@ -7,14 +7,15 @@ import { useCalibrateStore } from './calibrate-store';
 import {
   calibrationPreview,
   formatCalibrationDimension,
-  parseCalibrationMm,
+  formatPhotoDimensionCm,
+  parseCalibrationDistanceMm,
 } from './calibration-preview';
 import type { CalibrationPhoto } from './calibration-preview';
 import { photoEt } from './i18n/et';
 import './calibration-dialog.css';
 
 const text = photoEt.calibration;
-const quickChoices = ['2,54', '10,16', '25,4', '10', '50', '100'];
+const quickChoices = ['1', '2,54', '5', '10', '15', '20'];
 
 function commandError(error: EngineError): string {
   if (error.code === 'validation') {
@@ -66,7 +67,7 @@ function CalibrationForm({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          const mm = parseCalibrationMm(input);
+          const mm = parseCalibrationDistanceMm(input);
           if (mm === null) {
             setInvalid(true);
             return;
@@ -83,10 +84,10 @@ function CalibrationForm({
         <div className="pcbk-calibration-input">
           <Field
             ref={inputRef}
-            label={text.mm}
+            label={text.cm}
             inputMode="decimal"
             value={input}
-            error={invalid ? text.invalidMm : undefined}
+            error={invalid ? text.invalidCm : undefined}
             onChange={(event) => changeInput(event.currentTarget.value)}
           />
           <div className="pcbk-calibration-quick" role="group" aria-label={text.quick}>
@@ -116,8 +117,8 @@ function CalibrationForm({
                 {preview.photoMm && (
                   <span>
                     {text.photoSize(
-                      formatCalibrationDimension(preview.photoMm.width),
-                      formatCalibrationDimension(preview.photoMm.height),
+                      formatPhotoDimensionCm(preview.photoMm.width),
+                      formatPhotoDimensionCm(preview.photoMm.height),
                     )}
                   </span>
                 )}

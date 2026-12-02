@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { EngineProvider } from '@pcbk/client';
 import type { ProjectService } from '@pcbk/contracts';
@@ -62,17 +62,38 @@ async function fixture(a?: Vec2, b?: Vec2) {
 }
 
 function submit(value: string) {
-  const input = screen.getByRole('textbox', { name: 'Vahe millimeetrites' });
+  const input = screen.getByRole('textbox', { name: 'Vahe sentimeetrites' });
   fireEvent.change(input, { target: { value } });
   fireEvent.submit(input.closest('form')!);
 }
 
-test.each([' 2,54 ', ' 2.54 '])('calibration_accepts_decimal_comma (%s)', async (value) => {
+test('calibration_input_is_in_centimetres', async () => {
+  const { execute } = await fixture();
+  const quickChoices = within(screen.getByRole('group', { name: 'Kiirvalik' }));
+  expect(quickChoices.getAllByRole('button')).toEqual(
+    ['1 cm', '2,54 cm', '5 cm', '10 cm', '15 cm', '20 cm'].map((name) =>
+      quickChoices.getByRole('button', { name }),
+    ),
+  );
+
+  submit('100,01');
+  expect(screen.getByText('Sisesta vahe sentimeetrites, nt 10.')).toBeTruthy();
+  expect(execute).not.toHaveBeenCalled();
+
+  submit('2,54');
+  expect(execute).toHaveBeenCalledExactlyOnceWith('photo.setScale', {
+    a: { x: 10, y: 20 },
+    b: { x: 35.4, y: 20 },
+    mm: 25.4,
+  });
+});
+
+test.each([' 0,254 ', ' 0.254 '])('calibration_accepts_decimal_comma (%s)', async (value) => {
   const { engine, execute } = await fixture();
   const before = engine.snapshot();
   expect(screen.getByRole('dialog', { name: 'Kui pikk see lõik on?' })).toBeTruthy();
   expect(screen.getByText('Punktide vahe: 25,4 px')).toBeTruthy();
-  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Vahe millimeetrites' }));
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Vahe sentimeetrites' }));
   submit(value);
   expect(execute).toHaveBeenCalledExactlyOnceWith('photo.setScale', {
     a: { x: 10, y: 20 },
@@ -92,16 +113,16 @@ test.each([' 2,54 ', ' 2.54 '])('calibration_accepts_decimal_comma (%s)', async 
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-test.each(['', ' ', 'abc', '0', '-1', '1000.01', 'Infinity', 'NaN', '1,2.3'])(
+test.each(['', ' ', 'abc', '0', '-0.1', '100.01', 'Infinity', 'NaN', '1,2.3'])(
   'calibration_invalid_mm_sends_no_command (%s)',
   async (value) => {
     const { engine, execute } = await fixture();
     const before = engine.snapshot();
     submit(value);
-    const input = screen.getByRole('textbox', { name: 'Vahe millimeetrites' });
+    const input = screen.getByRole('textbox', { name: 'Vahe sentimeetrites' });
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).toBe(
-      'Sisesta vahe millimeetrites, nt 2,54.',
+      'Sisesta vahe sentimeetrites, nt 10.',
     );
     expect(execute).not.toHaveBeenCalled();
     expect(engine.snapshot()).toBe(before);
@@ -110,15 +131,15 @@ test.each(['', ' ', 'abc', '0', '-1', '1000.01', 'Infinity', 'NaN', '1,2.3'])(
 );
 
 test.each([
-  [{ x: 13, y: 20 }, '2', 'Punktid on liiga lähestikku. Vali kaugemal olevad punktid.'],
-  [{ x: 30, y: 20 }, '1000', 'Mõõtkava tuli ebausutav. Kontrolli punkte ja millimeetreid.'],
-] as const)('calibration_rejection_shows_reason_and_keeps_dialog (%j)', async (b, mm, reason) => {
+  [{ x: 13, y: 20 }, '0,2', 'Punktid on liiga lähestikku. Vali kaugemal olevad punktid.'],
+  [{ x: 30, y: 20 }, '100', 'Mõõtkava tuli ebausutav. Kontrolli punkte ja sentimeetreid.'],
+] as const)('calibration_rejection_shows_reason_and_keeps_dialog (%j)', async (b, cm, reason) => {
   const { engine, execute } = await fixture({ x: 10, y: 20 }, b);
   const before = engine.snapshot();
-  submit(mm);
+  submit(cm);
   expect(screen.getByRole('alert').textContent).toBe(reason);
   expect(screen.getByRole('dialog')).toBeTruthy();
-  expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(mm);
+  expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(cm);
   expect(useCalibrateStore.getState()).toMatchObject({
     a: { x: 10, y: 20 },
     b,
@@ -131,9 +152,9 @@ test.each([
 
 test('calibration_retries_after_rejection_with_same_points', async () => {
   const { engine, execute } = await fixture();
-  submit('1000');
+  submit('100');
   expect(screen.getByRole('alert')).toBeTruthy();
-  submit('2,54');
+  submit('0,254');
   expect(engine.snapshot().doc.scale.pxPerMm).toBeCloseTo(10);
   expect(execute).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -169,7 +190,7 @@ test('calibration_new_attempt_starts_with_empty_input', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Loobu' }));
   act(() => points());
   expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('');
-  expect(screen.queryByText('Sisesta vahe millimeetrites, nt 2,54.')).toBeNull();
+  expect(screen.queryByText('Sisesta vahe sentimeetrites, nt 10.')).toBeNull();
 });
 
 test('calibration_read_only_error_keeps_dialog_and_points', async () => {
@@ -177,7 +198,7 @@ test('calibration_read_only_error_keeps_dialog_and_points', async () => {
   const before = engine.snapshot();
   act(() => host.load(before.sessionId, structuredClone(before.doc) as BoardDoc, true));
   const readOnly = engine.snapshot();
-  submit('2.54');
+  submit('0.254');
   expect(screen.getByRole('alert').textContent).toBe('Projekt on kirjutuskaitstud.');
   expect(screen.getByRole('dialog')).toBeTruthy();
   expect(engine.snapshot()).toBe(readOnly);

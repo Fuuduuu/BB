@@ -5,10 +5,10 @@ import { useSessionStore } from '@pcbk/ui';
 import { calibrationWorkspace } from '../__tests__/calibration-workspace';
 import { useCalibrateStore } from './calibrate-store';
 
-function confirm(mm: string) {
+function confirm(cm: string) {
   const dialog = within(screen.getByRole('dialog', { name: 'Kui pikk see lõik on?' }));
-  fireEvent.change(dialog.getByRole('textbox', { name: 'Vahe millimeetrites' }), {
-    target: { value: mm },
+  fireEvent.change(dialog.getByRole('textbox', { name: 'Vahe sentimeetrites' }), {
+    target: { value: cm },
   });
   fireEvent.click(dialog.getByRole('button', { name: 'Kalibreeri' }));
 }
@@ -22,7 +22,7 @@ test('calibration_two_clicks_open_mm_dialog', async () => {
   click(257, 79);
   const dialog = screen.getByRole('dialog', { name: 'Kui pikk see lõik on?' });
   expect(within(dialog).getByText('Punktide vahe: 100,0 px')).toBeTruthy();
-  expect(within(dialog).getByRole('textbox', { name: 'Vahe millimeetrites' })).toBe(
+  expect(within(dialog).getByRole('textbox', { name: 'Vahe sentimeetrites' })).toBe(
     document.activeElement,
   );
   expect(execute).not.toHaveBeenCalled();
@@ -37,15 +37,15 @@ test('window_blur_keeps_calibration_draft', async () => {
   click(257, 79);
   const dialog = screen.getByRole('dialog', { name: 'Kui pikk see lõik on?' });
   const input = within(dialog).getByRole<HTMLInputElement>('textbox', {
-    name: 'Vahe millimeetrites',
+    name: 'Vahe sentimeetrites',
   });
-  fireEvent.change(input, { target: { value: '17' } });
+  fireEvent.change(input, { target: { value: '1,7' } });
   fireEvent(window, new Event('blur'));
 
   expect(useSessionStore.getState().toolId).toBe('photo.calibrate');
   expect(useCalibrateStore.getState()).toMatchObject({ a, b, dialogOpen: true });
   expect(screen.getByRole('dialog', { name: 'Kui pikk see lõik on?' })).toBe(dialog);
-  expect(input.value).toBe('17');
+  expect(input.value).toBe('1,7');
   expect(execute).not.toHaveBeenCalled();
 
   // jsdom does not perform the default form submission on Enter.
@@ -95,7 +95,7 @@ test('calibration_sets_px_per_mm_in_one_undoable_step', async () => {
   start();
   click(57, 79);
   click(257, 79);
-  confirm('5');
+  confirm('0,5');
   expect(execute).toHaveBeenCalledExactlyOnceWith('photo.setScale', {
     a: { x: 10, y: 20 },
     b: { x: 110, y: 20 },
@@ -123,7 +123,7 @@ test('calibration_keeps_component_centers', async () => {
   start();
   click(57, 79);
   click(257, 79);
-  confirm('5');
+  confirm('0,5');
   expect(engine.snapshot().doc.components).toEqual(before.doc.components);
   expect(engine.snapshot().doc.components[0]?.board?.center).toEqual({ x: 125, y: 87 });
   expect(engine.snapshot().doc.scale.pxPerMm).toBe(20);
@@ -135,7 +135,7 @@ test('calibration_points_are_world_coordinates_under_rotated_scene', async () =>
   // Literal projection: root(17,29) + pan(20,10) + 2 * rot90[400x300].
   click(597, 59);
   click(597, 259);
-  confirm('5');
+  confirm('0,5');
   expect(execute).toHaveBeenCalledExactlyOnceWith('photo.setScale', {
     a: { x: 10, y: 20 },
     b: { x: 110, y: 20 },
@@ -150,21 +150,21 @@ test('calibration_preview_shows_scale_and_photo_size', async () => {
   first.click(57, 79);
   first.click(257, 79);
 
-  function enter(mm: string) {
+  function enter(cm: string) {
     const dialog = screen.getByRole('dialog');
-    const input = within(dialog).getByRole('textbox', { name: 'Vahe millimeetrites' });
-    fireEvent.change(input, { target: { value: mm } });
+    const input = within(dialog).getByRole('textbox', { name: 'Vahe sentimeetrites' });
+    fireEvent.change(input, { target: { value: cm } });
     const output = dialog.querySelector('output[aria-live="polite"]');
     expect(output).not.toBeNull();
     return output!.textContent;
   }
 
-  const ten = enter('10');
+  const ten = enter('1');
   expect(ten).toContain('= 10,00 px/mm · 1 px = 100 µm');
-  expect(ten).toContain('Foto: 40 × 30 mm');
-  const pitch = enter('2,54');
+  expect(ten).toContain('Foto: 4 × 3 cm');
+  const pitch = enter('0,254');
   expect(pitch).toContain('= 39,37 px/mm · 1 px = 25 µm');
-  expect(pitch).toContain('Foto: 10 × 7,6 mm');
+  expect(pitch).toContain('Foto: 1 × 0,8 cm');
   expect(enter('0')).toBe('');
   expect(enter('abc')).toBe('');
   expect(screen.getByRole('dialog', { name: 'Kui pikk see lõik on?' })).toBeTruthy();
@@ -175,16 +175,16 @@ test('calibration_preview_shows_scale_and_photo_size', async () => {
   rotated.start();
   rotated.click(597, 59);
   rotated.click(597, 259);
-  const turned = enter('10');
+  const turned = enter('1');
   expect(turned).toContain('= 10,00 px/mm · 1 px = 100 µm');
-  expect(turned).toContain('Foto: 30 × 40 mm');
+  expect(turned).toContain('Foto: 3 × 4 cm');
 
   cleanup();
   const unpictured = await calibrationWorkspace({ withPhoto: false });
   unpictured.start();
   unpictured.click(57, 79);
   unpictured.click(257, 79);
-  const withoutPhoto = enter('10');
+  const withoutPhoto = enter('1');
   expect(withoutPhoto).toContain('= 10,00 px/mm · 1 px = 100 µm');
   expect(withoutPhoto).not.toContain('Foto:');
 });
@@ -196,12 +196,12 @@ test('calibration_quick_choice_fills_without_confirming', async () => {
   click(257, 79);
   const dialog = screen.getByRole('dialog');
   const form = within(dialog);
-  const input = form.getByRole<HTMLInputElement>('textbox', { name: 'Vahe millimeetrites' });
-  const choice = form.getByRole('button', { name: '25,4 mm' });
+  const input = form.getByRole<HTMLInputElement>('textbox', { name: 'Vahe sentimeetrites' });
+  const choice = form.getByRole('button', { name: '2,54 cm' });
   choice.focus();
   fireEvent.click(choice);
 
-  expect(input.value).toBe('25,4');
+  expect(input.value).toBe('2,54');
   expect(document.activeElement).toBe(input);
   expect(execute).not.toHaveBeenCalled();
   expect(dialog.querySelector('output[aria-live="polite"]')?.textContent).toContain(

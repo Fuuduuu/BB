@@ -137,9 +137,9 @@ test('scale_from_footprint_end_to_end', async ({ page }) => {
     await clickPhoto(page, { x: 20, y: 100 });
     await clickPhoto(page, { x: 780, y: 100 });
     const dialog = page.getByRole('dialog', { name: 'Kui pikk see lõik on?', exact: true });
-    await dialog.getByRole('button', { name: '25,4 mm', exact: true }).click();
+    await dialog.getByRole('button', { name: '2,54 cm', exact: true }).click();
     await expect(dialog.getByText('= 29,92 px/mm · 1 px = 33 µm', { exact: true })).toBeVisible();
-    await expect(dialog.getByText('Foto: 27 × 20 mm', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('Foto: 2,7 × 2 cm', { exact: true })).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(scaleChip).toHaveText(wrongScale);
   });
@@ -220,7 +220,7 @@ test('align_enter_on_other_button_keeps_scale', async ({ page }) => {
   await clickPhoto(page, { x: 20, y: 100 });
   await clickPhoto(page, { x: 780, y: 100 });
   const calibration = page.getByRole('dialog', { name: 'Kui pikk see lõik on?', exact: true });
-  await calibration.getByRole('button', { name: '25,4 mm', exact: true }).click();
+  await calibration.getByRole('button', { name: '2,54 cm', exact: true }).click();
   await page.keyboard.press('Enter');
   await expect(scaleChip).toHaveText(wrongScale);
 

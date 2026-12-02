@@ -9,9 +9,9 @@ export type CalibrationPreview = {
   photoMm?: PhotoDimensions;
 };
 
-export function parseCalibrationMm(input: string): number | null {
-  const mm = Number(input.trim().replace(',', '.'));
-  return Number.isFinite(mm) && mm > 0 && mm <= 1000 ? mm : null;
+export function parseCalibrationDistanceMm(input: string): number | null {
+  const cm = Number(input.trim().replace(',', '.'));
+  return cm > 0 && cm <= 100 ? cm * 10 : null;
 }
 
 export function calibrationPhotoSize(
@@ -32,6 +32,10 @@ export function formatCalibrationDimension(value: number): string {
   return value.toFixed(value >= 10 ? 0 : 1).replace('.', ',');
 }
 
+export function formatPhotoDimensionCm(mm: number): string {
+  return (mm / 10).toFixed(1).replace(/\.0$/, '').replace('.', ',');
+}
+
 export function calibrationPreview({
   distancePx,
   input,
@@ -41,7 +45,7 @@ export function calibrationPreview({
   input: string;
   photo: CalibrationPhoto | undefined;
 }): CalibrationPreview | null {
-  const mm = parseCalibrationMm(input);
+  const mm = parseCalibrationDistanceMm(input);
   if (mm === null || distancePx < 5) return null;
   const pxPerMm = distancePx / mm;
   if (!(pxPerMm >= 0.1 && pxPerMm <= 1000)) return null;

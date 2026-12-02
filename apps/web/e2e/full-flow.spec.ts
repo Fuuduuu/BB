@@ -152,9 +152,9 @@ async function prepareBoard(page: Page) {
       await page.keyboard.press('k');
       await clickPhoto(page, { x: 20, y: 100 });
       await clickPhoto(page, { x: 780, y: 100 });
-      const millimetres = page.getByRole('textbox', { name: 'Vahe millimeetrites', exact: true });
-      await millimetres.fill(String(widthMm));
-      await millimetres.press('Enter');
+      const centimetres = page.getByRole('textbox', { name: 'Vahe sentimeetrites', exact: true });
+      await centimetres.fill(String(widthMm / 10));
+      await centimetres.press('Enter');
       await expect(scaleChip(page)).toHaveText(/px\/mm$/);
       const text = await scaleChip(page).innerText();
       const expected = boardWidth / widthMm;

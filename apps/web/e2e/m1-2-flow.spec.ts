@@ -40,9 +40,9 @@ test('calibration_shows_scale_and_undo_restores', async ({ page }) => {
   await page.keyboard.press('k');
   await page.mouse.click(area.x + 100, area.y + 100);
   await page.mouse.click(area.x + 200, area.y + 100);
-  const mm = page.getByRole('textbox', { name: 'Vahe millimeetrites', exact: true });
-  await mm.fill('10');
-  await mm.press('Enter');
+  const cm = page.getByRole('textbox', { name: 'Vahe sentimeetrites', exact: true });
+  await cm.fill('1');
+  await cm.press('Enter');
   const scale = page.getByRole('button', { name: 'Kalibreeri mõõtkava (K)', exact: true });
   await expect(scale).toHaveText('10,00 px/mm');
   await expect(page.getByText('Kalibreerimata', { exact: true })).toHaveCount(0);

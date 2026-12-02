@@ -26,17 +26,18 @@ STATUS-e ja vestluse kokkuvõtte väited kontrolli Git-i vastu. Ära kanna commi
 2. Kontrolli **tegelikku** koodi: olemasolevad nimed, failid, ekspordid (`grep -n`). Kaardi vead tulid varem eeldustest (`doc.board.scale` vs `doc.scale`, puuduv alamtee).
 3. Kirjuta kaart [malli](tasks/README.md#mall) järgi; päisesse **Rada: A/B**. Otsused, signatuurid, tekstid ja testinimed välja kirjutatud; rajal A kuni 5 nimega testi, rohkem ainult rajal B või leitud vea korral; „Loe“ ≤ 5 viidet, iga viide eraldi real (`bb_task` loeb rea esimese viite).
 4. `bb_task <id>` (kas „Loe“ laheneb?) ja `bb_check_docs`.
-5. **Commit kaart `main`-i enne, kui Codex tööpuu loob** (alalise loaga, §6), siis anna kasutajale Codexi ülesande tekst ühes koodiplokis. Ehitaja küsimuse vastus läheb kaardile („Arhitekti vastus ehitajale“).
+5. **Commit kaart `main`-i enne, kui Codex tööpuu loob** (alalise loaga, §6), siis anna kasutajale Codexi ülesande tekst ühes koodiplokis. Ehitaja küsimuse vastus läheb kaardile („Arhitekti vastus ehitajale“) ainult siis, kui ehitaja pole veel harule commit'i teinud; muidu anna vastus ehitajale vestluses ja kanna see vastuvõtul ülevaatusse (kaardi kaks muudatust tekitaksid liitmiskonflikti).
 
 ## 4. Ülevaatus
 
-1. Loe kaardi üleanne **põhikaustas** ja `git status` tööpuus. Kui ehitaja kirjutas kaardi/STATUS-e tööpuusse, kanna sisu põhikausta ja eemalda tööpuu koopia enne commit'i.
+1. Ehitaja on teinud commit'i ja push'i oma harule koos kaardi üleandmisega ([kaartide reegel 11](tasks/README.md#reeglid)). Loe üleandmist harult: `git fetch -q origin; git show origin/<haru>:docs/tasks/<ID>.md`. Diff: `git diff --stat origin/main...origin/<haru>`. Haru CI jookseb ülevaatuse ajal.
 2. `git diff` ainult põhifailidele (mitte genereeritud `docs/api`, mitte testid tervikuna); testidest kontrolli, et kaardi testinimed on olemas (`grep -c`). Ehitaja otsuste kaardi (`otsus → fail:rida`) järgi kontrolli iga otsust nimetatud kohas; failid väljaspool „Muuda“-loendit ja mehaaniliselt kohandatud testid vaata kõik üle ([kaartide reeglid 9–10](tasks/README.md#reeglid)).
 3. Kontrolli kaardi otsuseid koodis, eriti: andmete säilimine, ajalugu üks samm, katkestus jäljetult, tekstid, sõltuvuse suund.
 4. Käsud: kui ehitaja `bb-review-card` kokkuvõte (`output/review-card/<ID>-*/summary.json`) on uuem kui tööpuu viimati muudetud fail, loe kokkuvõtet ja ära käivita uuesti. Ise käivita ainult kahtlane või UI-s nähtav osa (nt `pnpm proof` lõuendi muutuse järel). Rada B ja enne liitmist: täisring (allolevad lühiväljundiga käsud).
 5. Kui UI muutus ja ekraanipilti pole, kontrolli brauseris (veebiäpp tööpuust) või DOM-i mõõtudega; nimeta, kumba tegid.
-6. Kirjuta kaardile „Arhitekti ülevaatus (kuupäev)“: mida kontrollisid, tegelikud tulemused, **Otsus: sobib / vajab parandust** (parandused nummerdatult koos testinimedega), mitteblokeerivad märkused. Uuenda STATUS-e üks rida.
-7. Üks paranduse ring; ära loo eraldi „kinnitus“- või „sulgemis“-samme.
+6. **Vajab parandust:** anna parandused nummerdatult koos testinimedega ehitajale vestluses (Codexi tekst koodiplokis); ehitaja teeb harule uue commit'i ja lisab üleandmisse rea „Parandus“. Kaardile `main`-is ei kirjutata.
+7. **Sobib:** ülevaatus, kaardi päis ja STATUS-e rida lähevad **liitmise commit'i** (§6), mitte eraldi dokumendi commit'idesse. Ülevaatuse jaotis „Arhitekti ülevaatus (kuupäev)“: mida kontrollisid, tegelikud tulemused, **Otsus: sobib**, mitteblokeerivad märkused.
+8. Üks paranduse ring; ära loo eraldi „kinnitus“- või „sulgemis“-samme.
 
 ## 5. Lühiväljundiga käsud (PowerShell, tööpuus)
 
@@ -49,10 +50,9 @@ cargo test --locked --offline 2>&1 | Select-String "^test result" | ForEach-Obje
 
 ## 6. Commit, liitmine, väljalase
 
-- Koodi commit, silt ja liitmine vajavad kasutaja luba sellele sammule. **Dokumentide commit'id `main`-i on alalise loaga** (kasutaja otsus 2026-11-27): kaart, vastus ehitajale, ülevaatus, STATUS ja plaan lähevad `main`-i kohe, kui `bb_check_docs` ja prettier on puhtad; vastuses on hash. Plaani otsused kinnitab kasutaja endiselt. **Push käib commit'iga kaasas** (kasutaja otsus 2026-11-12): pärast commit'i push'i kohe sama haru (`main` või `codex/*`). Autor: `git -c user.name="Fuuduuu" -c user.email="elarvaltri@gmail.com" commit …` (Giti identiteeti pole seadistatud).
-- Kood: Codexi harus (`git add -A` ainult siis, kui tööpuus pole võõraid faile — vaata enne `git status --untracked-files=all`). Dokumendid: otse `main`-i, nimeliselt lisatud failid.
-- Koodi commit'i sõnum on ehitaja mustand `output/commit-msg/<ID>.txt`; arhitekt parandab seda vajadusel ja lisab `Co-Authored-By` rea.
-- Pärast commit'i: kaardi päisesse `vastu võetud <hash>`, STATUS-esse sama.
+- **Rada A liitmine on alalise loaga** (kasutaja otsus 2026-12-02), kui kõik neli kehtivad: (1) arhitekti otsus on „sobib“; (2) kasutaja on kujunduse kinnitanud, kui kaart nõuab visuaalset vastuvõttu; (3) haru CI on haru tipu commit'il roheline; (4) `merge-tree` on konfliktita ja liidetud kood on haruga identne. Rada B liitmine, silt ja väljalase vajavad endiselt kasutaja luba sellele sammule. Ehitaja commit ja push oma harule on üleandmise osa ega vaja luba. **Dokumentide commit'id `main`-i on alalise loaga** (kasutaja otsus 2026-11-27): kaart, vastus ehitajale, ülevaatus, STATUS ja plaan lähevad `main`-i kohe, kui `bb_check_docs` ja prettier on puhtad; vastuses on hash. Plaani otsused kinnitab kasutaja endiselt. **Push käib commit'iga kaasas** (kasutaja otsus 2026-11-12): pärast commit'i push'i kohe sama haru (`main` või `codex/*`). Autor: `git -c user.name="Fuuduuu" -c user.email="elarvaltri@gmail.com" commit …` (Giti identiteeti pole seadistatud).
+- Kood: ehitaja teeb commit'i oma harus sõnumiga `output/commit-msg/<ID>.txt`, failid nimeliselt, mitte `git add -A`; `git diff --cached --name-only` peab võrduma kaardi „Muuda“-loendi ja kaardifailiga. Dokumendid: otse `main`-i, nimeliselt lisatud failid.
+- **Vastuvõtt = üks commit `main`-is:** tööpuus `origin/main` peal `git merge --no-ff --no-commit origin/<haru>`, siis kaardi päisesse `vastu võetud <haru tipu hash>`, kaardi lõppu „Arhitekti ülevaatus“, STATUS-e rida, `bb_check_docs` + prettier, commit (sõnum `Merge branch '<haru>': <ID> …` ja `Co-Authored-By` rida), kontroll `git diff --stat origin/<haru> HEAD -- . ':(exclude)docs'` on tühi, push `main`. Kuni [TOOL-3](tasks/TOOL-3.md) pole liidetud, ära tee muid dokumendi push'e enne, kui `main`-i CI on lõppenud (push katkestab jooksva CI).
 - Liitmine: väljalaskekaardil on ehitaja harus juba tõstnud versiooni failis `apps/desktop/src-tauri/Cargo.toml` ja sama väärtuse `Cargo.lock`-is (ainus allikas alates M1-4-11); arhitekt kontrollib `cargo metadata --locked --offline` → `git merge-tree --write-tree main <haru>` (konfliktide eelkontroll) → `merge --no-ff` → kontrollid `main`-is → push `main` → annoteeritud silt → push silt. CI tulemust `gh` puudumisel ei näe; ütle seda.
 
 ## 7. Keskkonna lõksud

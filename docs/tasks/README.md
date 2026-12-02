@@ -4,7 +4,7 @@ Snaipriülesanne on **üks kaart** `docs/tasks/<id>.md`, kus on kõik, mida ehit
 
 Verstaposti plaan (`docs/plans/Mx-*.md`) jääb ülevaateks: ülesannete järjekord, ühised piirangud ja vastuvõtt. Kaart on ühe ülesande täitmise ühik. Arhitekt kirjutab kaardi vahetult enne ülesande algust, kui eelmine ülesanne on vastu võetud ja tegelik seis teada.
 
-Kaardid asuvad põhikaustas `C:\Users\TRUMPIT\Desktop\BB\docs\tasks\`, samamoodi nagu ühine STATUS. Eraldi tööpuus töötav ehitaja loeb kaarti sealt ja kirjutab üleandmise sama kaardi lõppu. Koodi ja testid teeb ta oma tööpuus.
+Kaardid asuvad põhikaustas `C:\Users\TRUMPIT\Desktop\BB\docs\tasks\`, samamoodi nagu ühine STATUS. Kaart on `origin/main`-is enne ehituse algust, nii et see on ka ehitaja tööpuus. Ehitaja kirjutab üleandmise **oma tööpuus** sama kaardi lõppu ja teeb selle commit'i koos koodiga oma harule (reegel 11). Põhikausta kaarti ehitaja ei muuda.
 
 Kaarte on kõige lihtsam lugeda MCP tööriistaga `bb_task`. See tagastab kaardi koos „Loe“-loendi dokumendijaotistega ühe päringuga. Ilma MCP-ta loe kaart ja loendi read käsitsi.
 
@@ -65,6 +65,12 @@ Mõlema teema J29 põhimõõt on `autoRefPinOverlapPx2`. See liidab automaatselt
     - tõstab väljalaskekaardil versiooni failides `apps/desktop/src-tauri/Cargo.toml` ja `Cargo.lock` ning kontrollib seda käsuga `cargo metadata --locked --offline`.
 
     Arhitekt kontrollib need väited diffist ega otsi neid ise üles. Ülevaatuse otsus jääb arhitektile.
+11. **Ehitaja teeb commit'i ja push'i oma harule koos üleandmisega** (kasutaja otsus 2026-12-02). Kui kontrollid on läbinud ja üleandmine on kaardil:
+    - lisab failid nimeliselt (mitte `git add -A`/`.`/`-u`) ja kontrollib, et `git diff --cached --name-only` on täpselt muudetud koodi- ja testifailid ning `docs/tasks/<ID>.md`;
+    - teeb commit'i sõnumiga `output/commit-msg/<ID>.txt`: `git -c user.name="Fuuduuu" -c user.email="elarvaltri@gmail.com" commit -F output/commit-msg/<ID>.txt`;
+    - teeb push'i: `git push -u origin <haru>`, ja nimetab üleandmise lõpus haru tipu lühihashi.
+
+    Paranduse ringis teeb ehitaja harule uue commit'i ja lisab üleandmisse rea „Parandus (kuupäev)“. `main`-i ehitaja ei liida ega muuda STATUS-t; vastuvõtt on arhitekti liitmise commit ([ARHITEKT §6](../ARHITEKT.md#6-commit-liitmine-väljalase)).
 
 ## Mall
 

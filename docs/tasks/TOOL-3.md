@@ -1,0 +1,51 @@
+# TOOL-3 · CI ei käivitu ainult dokumente muutva push'i peale
+
+**Olek:** ehitamiseks · **Rada:** A · **Haru:** `astra/tool-3` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine)
+
+## Eesmärk
+
+Kui push muudab ainult dokumente, ei käivitu täis-CI (Windows, testid ja installer, ~21 min). See ei katkesta enam jooksvat `main`-i CI-d. 2026-12-02 katkestasid dokumentide push'id viis `main`-i jooksu järjest, sh M3-1 liitmise jooksu. Koodi, testide, tööriistade ja genereeritud liidesekokkuvõtte `docs/api/` muutus käivitab CI nagu varem.
+
+## Loe (ainult need)
+
+- `.github/workflows/ci.yml:1-20`: käivitajad ja `concurrency`
+- `tooling/file-length.test.ts`: olemasoleva tööriistatesti kuju
+
+## Muuda
+
+- Muuda: `.github/workflows/ci.yml` (ainult plokk `on.push`)
+- Uus test: `tooling/ci-workflow.test.ts`
+
+## Ära puutu
+
+- Tööde (`jobs`) sisu, `concurrency`, `pull_request` käivitaja, sildi (`tags`) käivitaja ja õigused.
+- Uut sõltuvust (YAML-i teeki) ei lisata; test loeb faili tekstina.
+
+## Otsused ja liidesed
+
+1. **Filter.** `on.push` saab `branches` ja `tags` kõrvale plokid täpselt selles järjekorras:
+
+   ```yaml
+   paths:
+     - '**'
+     - '!docs/**'
+     - 'docs/api/**'
+   ```
+
+   Järjekord on oluline: hilisem muster kirjutab varasema üle. `docs/api/*.md` käivitab CI (seda kontrollib `api:check`). Muud `.md`-failid väljaspool `docs/` (juure `AGENTS.md`, tööriistade testiandmed) käivitavad CI nagu varem. GitHub ei rakenda `paths` filtrit sildi push'ile, seega väljalase toimib nagu varem.
+2. **Liitmise commit** sisaldab koodi, nii et `main`-i CI käivitub igal liitmisel.
+
+## Tõend
+
+- TS:
+  - `ci_skips_docs_only_pushes` (uus, `tooling/ci-workflow.test.ts`): faili `ci.yml` plokis `on.push` on otsuse 1 kolm `paths` mustrit täpselt selles järjekorras. `pull_request` ploki all ei ole `paths` filtrit. `tags: ['v*']` on alles.
+- Käsud: tööpuus `pnpm check` → kõik läbivad; põhikaustast `pnpm bb-review-card TOOL-3 --plan --worktree <tööpuu>` → nimi leitud. Rada A: täisringi ja katvust ei tehta.
+- Tegelik kontroll pärast liitmist (arhitekt): järgmine ainult dokumente muutev push `main`-i ei tekita uut CI jooksu (`gh run list --branch main --limit 3`).
+
+## Valmis kui
+
+- [ ] Nimega test läbib, `pnpm check` on roheline.
+- [ ] Muudetud on ainult „Muuda“-loendi failid ja see kaart.
+- [ ] Üleandmises on otsuste kaart (otsus → `fail:rida`). Commit ja push harule tehti [reegli 11](README.md#reeglid) järgi.
+
+## Üleandmine

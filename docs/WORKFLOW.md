@@ -4,7 +4,7 @@
 
 Kehtiv tööjaotus on [teekaardil](07-teekaart.md#rollid). Arhitekti teostusplaan kirjeldab ülesanded, failid, liidesed, invariandid, kontrollid ja vastuvõtu.
 
-Ehitaja annab arhitektile üle muudetud failid, plaani täitmise seisu, tegelikud kontrollitulemused ja piirangud. Arhitekti otsus on „sobib“ või „vajab parandust“; vajalikud parandused tehakse enne kasutaja loal commitimist. Arhitektuuri, andmemudeli või lepingu kõrvalekalle esitatakse ettepanekuna. Ülevaatus ei asenda kasutaja visuaalset vastuvõttu ega koodi commit'i luba.
+Ehitaja annab arhitektile üle muudetud failid, plaani täitmise seisu, tegelikud kontrollitulemused ja piirangud. Arhitekti otsus on „sobib“ või „vajab parandust“; vajalikud parandused tehakse ehitaja harus enne liitmist. Arhitektuuri, andmemudeli või lepingu kõrvalekalle esitatakse ettepanekuna. Ülevaatus ei asenda kasutaja visuaalset vastuvõttu. Raja A liitmine on alalise loaga, raja B liitmine ja silt vajavad kasutaja luba ([ARHITEKT §6](ARHITEKT.md#6-commit-liitmine-väljalase)).
 
 ## Ühe töö käik
 
@@ -15,7 +15,7 @@ Ehitaja annab arhitektile üle muudetud failid, plaani täitmise seisu, tegeliku
 5. Vaata tegelik diff üle. Andmete säilimist, mõõtmise tähendust, migratsiooni või salvestust muutvale tööle on vaja sihitud regressiooni-/taastekontrolli ja sõltumatut ülevaatust. Kasutajaliidese visuaalne vastuvõtt jääb inimesele.
 6. Uuenda muutunud teadmine oma allikas ning [STATUS](STATUS.md). Teata tulemusest ja tegelikest kontrollidest. Commit/push ainult vastava kasutaja ülesandega.
 
-Iga ehitusülesande jaoks kirjutab arhitekt vahetult enne algust [snaipriülesande kaardi](tasks/README.md) `docs/tasks/<id>.md`. Ehitaja loeb kaarti ja selle „Loe“-loendit, mitte kogu plaani ega dokumentatsiooni, ning kirjutab lühikese üleandmise kaardi lõppu. Arhitekt vaatab üle kaardi, diffi ja kontrollide väljundi põhjal.
+Iga ehitusülesande jaoks kirjutab arhitekt vahetult enne algust [snaipriülesande kaardi](tasks/README.md) `docs/tasks/<id>.md`. Ehitaja loeb kaarti ja selle „Loe“-loendit, mitte kogu plaani ega dokumentatsiooni, ning kirjutab lühikese üleandmise kaardi lõppu oma tööpuus ja teeb commit'i ja push'i oma harule ([reegel 11](tasks/README.md#reeglid)). Arhitekt vaatab üle haru kaardi, diffi ja kontrollide väljundi põhjal ning võtab vastu ühe liitmise commit'iga.
 
 Arhitekt kirjutab enne iga verstaposti teostusplaani `docs/plans/Mx-*.md`. Ehitaja kontrollib selle vastavust kehtivatele ADR-idele ja tegelikule repole ning alustab kasutaja ülesande alusel. Iga pisimuudatuse jaoks ei tehta uut plaani, auditipaketti ega registrikirjet. Kontrollid, tööpuu eraldamine ja ülevaatuse ulatus tulenevad tegelikust muutusest.
 

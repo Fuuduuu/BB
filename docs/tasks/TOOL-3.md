@@ -1,6 +1,6 @@
 # TOOL-3 · CI ei käivitu ainult dokumente muutva push'i peale
 
-**Olek:** ehitamiseks · **Rada:** A · **Haru:** `astra/tool-3` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine)
+**Olek:** arhitekti ülevaatuseks · **Rada:** A · **Haru:** `astra/tool-3` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine)
 
 ## Eesmärk
 
@@ -44,8 +44,15 @@ Kui push muudab ainult dokumente, ei käivitu täis-CI (Windows, testid ja insta
 
 ## Valmis kui
 
-- [ ] Nimega test läbib, `pnpm check` on roheline.
-- [ ] Muudetud on ainult „Muuda“-loendi failid ja see kaart.
-- [ ] Üleandmises on otsuste kaart (otsus → `fail:rida`). Commit ja push harule tehti [reegli 11](README.md#reeglid) järgi.
+- [x] Nimega test läbib, `pnpm check` on roheline.
+- [x] Muudetud on ainult „Muuda“-loendi failid ja see kaart.
+- [x] Üleandmises on otsuste kaart (otsus → `fail:rida`). Commit ja push harule tehti [reegli 11](README.md#reeglid) järgi.
 
 ## Üleandmine
+
+- Otsus 1 → `.github/workflows/ci.yml:7`. Push hõlmab kõiki teid, jätab välja `docs/**` ja kaasab uuesti `docs/api/**`.
+- Otsus 2 → `.github/workflows/ci.yml:5` ja `:8`. Koodi sisaldav liitmine kuulub kõigi harude push-filtri alla. Järgmise dokumentide push'i vaatlus `main`-il jääb arhitektile pärast liitmist.
+- `tooling/ci-workflow.test.ts:12` kontrollib mustrite järjekorda, väljalaskesiltide mustrit ja pull request'i käivitajat. Alusel puudus `paths`-plokk (1 ebaõnnestus), pärast muudatust 1/1 läbis.
+- `pnpm check` läbis, 264 testifaili ja 1842/1842 testi. Failipikkuse kontroll teatas kuuest olemasolevast pikast testifailist ning API kontroll kahest pikast kokkuvõttest.
+- Põhikaustast `pnpm --dir <tööpuu> bb-review-card TOOL-3 --plan --worktree <tööpuu>` leidis 1/1 nõutud nime. Tööpuu versioon sisaldab kaarti.
+- Muudetud failid on CI töövoog, uus töövootest ja see üleandmine. Sõnumi mustand on `output/commit-msg/TOOL-3.txt`.

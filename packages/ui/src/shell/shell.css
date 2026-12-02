@@ -155,24 +155,25 @@
   margin: 0;
 }
 .pcbk-tabs {
+  container: navigator-tabs / inline-size;
   display: flex;
   flex-wrap: nowrap;
   flex: none;
   gap: 2px;
   border-bottom: 1px solid var(--line);
-  padding: 8px 6px 0;
+  padding: 4px 8px 0;
 }
 .pcbk-tabs button {
   flex: 1 1 auto;
   min-width: 0;
   border: 0;
   border-bottom: 2px solid transparent;
-  padding: 8px 4px;
+  padding: 6px 4px;
   background: transparent;
   color: var(--ink-2);
   font: inherit;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 15px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -186,14 +187,15 @@
 .pcbk-tabs:has(> button:nth-child(4)) {
   gap: 0;
 }
-.pcbk-tabs:has(> button:nth-child(4)) > button {
-  padding-inline: 2px;
-  font-size: 12px;
+@container navigator-tabs (max-width: 240px) {
+  .pcbk-tabs:has(> button:nth-child(4)) > button {
+    padding-inline: 2px;
+  }
 }
 .pcbk-pane-summary {
   flex: none;
-  padding: 8px 16px;
-  font-size: 12px;
+  padding: 4px 10px;
+  font-size: 11px;
   color: var(--ink-2);
 }
 .pcbk-resizer {

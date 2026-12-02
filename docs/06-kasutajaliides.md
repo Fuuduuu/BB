@@ -164,6 +164,7 @@ Aktiivse Piiksu (`B`) must ankur säilib sama projekti Plaat ↔ Skeem vahetusel
 | `N` / `O` | näita/peida navigaatorit / omadusi | `0` / `+` / `−` | sobita / suumi |
 | `K` | Kalibreeri | `Esc` | katkesta → tagasi Vali tööriista → tühjenda valik |
 | `X` | Märgi kahjustatud ala | `?` | kiirklahvide abi |
+| `S` (hoia all) | puhas foto: ainult foto, joonisteta (plaadivaates, [M3-5](tasks/M3-5.md)) | | |
 
 **Skeemivaates** lisaks: `W` Juhe · `L` võrgusilt · `R` pööra sümbolit. Juhtme joonistamisel eemaldab `Backspace` viimase punkti ja katkestab mustandi, kui punkte pole. `Esc` katkestab joonistamise. „Näita teises vaates“ on kontekstimenüüs ja käsupaletis.
 

@@ -21,16 +21,7 @@ test('library_rows_show_silhouettes_at_240px', async ({ page }) => {
       const silhouette = button.querySelector('svg[data-silhouette]')!;
       const rowBox = button.getBoundingClientRect();
       const shape = silhouette.getBoundingClientRect();
-      const nameRange = document.createRange();
-      nameRange.selectNodeContents(name);
-      const nameBox = nameRange.getBoundingClientRect();
-      const style = getComputedStyle(button);
-      const rowWithoutSilhouette =
-        body.getBoundingClientRect().height +
-        parseFloat(style.paddingTop) +
-        parseFloat(style.paddingBottom) +
-        parseFloat(style.borderTopWidth) +
-        parseFloat(style.borderBottomWidth);
+      const nameBox = name.getBoundingClientRect();
       return {
         name: name.textContent,
         width: shape.width,
@@ -41,20 +32,26 @@ test('library_rows_show_silhouettes_at_240px', async ({ page }) => {
           shape.right <= rowBox.right &&
           shape.top >= rowBox.top &&
           shape.bottom <= rowBox.bottom,
-        nameFits: nameRange.getClientRects().length === 1 && nameBox.right <= rowBox.right,
-        heightUnchanged: Math.abs(rowBox.height - rowWithoutSilhouette) < 0.1,
+        nameFits:
+          name.getClientRects().length === 1 &&
+          nameBox.left >= rowBox.left &&
+          nameBox.right <= rowBox.right &&
+          nameBox.top >= rowBox.top &&
+          nameBox.bottom <= rowBox.bottom,
+        rowHeight: rowBox.height,
       };
     }),
   );
-  for (const metric of metrics) {
+  for (const [index, metric] of metrics.entries()) {
     expect(metric, metric.name ?? '').toMatchObject({
-      width: 44,
-      height: 30,
+      width: 32,
+      height: 22,
       hidden: 'true',
       shapeFits: true,
       nameFits: true,
-      heightUnchanged: true,
     });
+    expect(metric.rowHeight, metric.name ?? '').toBeLessThanOrEqual(36);
+    await expect(rows.nth(index)).toHaveAccessibleName(metric.name ?? '');
   }
 
   const row = (name: string) => library.getByRole('button', { name, exact: true });
@@ -85,8 +82,8 @@ test('library_rows_show_silhouettes_at_240px', async ({ page }) => {
     const style = getComputedStyle(panel);
     return panel.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   });
-  const previewWidth = Math.min(panelWidth, 280);
-  expect(previewBox.width).toBeCloseTo(previewWidth, 1);
-  expect(previewBox.height).toBeCloseTo((previewWidth * 3) / 5, 1);
+  const previewWidth = Math.min(panelWidth, 200);
+  expect(previewBox.width).toBeCloseTo(previewWidth - 16, 1);
+  expect(previewBox.height).toBeCloseTo((previewWidth * 3) / 4 - 16, 1);
   await expect(preview.locator('[data-pad]')).toHaveCount(14);
 });

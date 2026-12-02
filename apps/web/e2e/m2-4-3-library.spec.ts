@@ -22,8 +22,8 @@ test('library_icons_screenshots', async ({ page }, testInfo) => {
     await expect(preview).toBeVisible();
     await expect(soic).toContainText('keha 3,9 · 8 jalga');
     const icon = await bounds(soic.locator('svg[data-silhouette]'));
-    expect(icon.width).toBe(44);
-    expect(icon.height).toBe(30);
+    expect(icon.width).toBe(32);
+    expect(icon.height).toBe(22);
     for (let pin = 1; pin <= 8; pin++) {
       await expect(preview.locator('text').getByText(String(pin), { exact: true })).toBeVisible();
     }

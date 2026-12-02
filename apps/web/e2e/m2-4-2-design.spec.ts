@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { BoardDoc, Component, Vec2 } from '@pcbk/domain';
 import { canvas, createBoard, dropPhoto, photo } from './photo-flow-helpers';
 
@@ -247,6 +247,82 @@ test('component_design_v2_screenshots', async ({ page }, testInfo) => {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({
       path: testInfo.outputPath(`board-${theme}.png`),
+      animations: 'disabled',
+    });
+    await home.click();
+  }
+});
+
+async function expectHeightsAtMost(items: Locator, limit: number) {
+  const heights = await items.evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().height),
+  );
+  expect(heights.length).toBeGreaterThan(0);
+  expect(Math.min(...heights)).toBeGreaterThan(0);
+  expect(Math.max(...heights)).toBeLessThanOrEqual(limit);
+}
+
+test('navigator_is_compact', async ({ page }, testInfo) => {
+  await createBoard(page, name);
+  await dropPhoto(page, canvas(page), await boardPhoto(page));
+  await expect(photo(page)).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Salvestatud' })).toBeVisible();
+  const home = page.getByRole('button', { name: 'Tagasi avalehele', exact: true });
+  await home.click();
+  await seedBoard(page);
+
+  const tabs = page.locator('.pcbk-tabs').filter({ hasText: 'Komponendid' });
+  const saved = page.getByRole('status').filter({ hasText: 'Salvestatud' });
+  for (const theme of ['light', 'dark'] as const) {
+    await page.getByRole('combobox', { name: 'Välimus', exact: true }).selectOption(theme);
+    await page.getByRole('button', { name: `Ava ${name}`, exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await page.getByRole('button', { name: 'Sobita', exact: true }).click();
+    await tabs.getByText('Komponendid', { exact: true }).click();
+    await page.evaluate(() => document.fonts.ready);
+    const tabWidth = await tabs.evaluate((element) => element.getBoundingClientRect().width);
+    expect(Math.abs(tabWidth - 300)).toBeLessThanOrEqual(1);
+    await expectHeightsAtMost(tabs, 34);
+    const filters = page.locator('.pcbk-component-filters__option');
+    await expect(filters).toHaveCount(2);
+    await expectHeightsAtMost(filters, 28);
+    const paneLeft = await tabs.evaluate((element) => element.getBoundingClientRect().left);
+    const filtersLeft = await page
+      .locator('.pcbk-component-filters')
+      .evaluate((element) => element.getBoundingClientRect().left);
+    expect(filtersLeft - paneLeft).toBe(8);
+    const rows = page.locator('.pcbk-component-row');
+    await expect(rows).toHaveCount(5);
+    await expectHeightsAtMost(rows, 30);
+    for (const row of await rows.all()) {
+      const texts = row.locator('.pcbk-component-row__ref, .pcbk-component-row__body > span');
+      await expect(texts).toHaveCount(3);
+      const tops = await texts.evaluateAll((elements) =>
+        elements.map((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const lines = range.getClientRects();
+          if (lines.length !== 1) throw new Error(`Expected one line for "${element.textContent}"`);
+          return lines[0]!.top;
+        }),
+      );
+      expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(4);
+    }
+    await expect(saved).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: testInfo.outputPath(`navigator-components-${theme}.png`),
+      animations: 'disabled',
+    });
+
+    await tabs.getByText('Teek', { exact: true }).click();
+    const libraryRows = page.locator('.pcbk-library__row');
+    await expect(libraryRows.first()).toBeVisible();
+    await expectHeightsAtMost(libraryRows, 36);
+    await expect(saved).toBeVisible();
+    await page.mouse.move(0, 0);
+    await page.screenshot({
+      path: testInfo.outputPath(`navigator-library-${theme}.png`),
       animations: 'disabled',
     });
     await home.click();

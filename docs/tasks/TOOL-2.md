@@ -1,6 +1,6 @@
 # TOOL-2 · Kaardi liitmine kahe käsuga (`pnpm bb-merge`)
 
-**Olek:** ehitamiseks · **Rada:** A · **Haru:** `astra/tool-2` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine), [ARHITEKT §6](../ARHITEKT.md#6-commit-liitmine-väljalase)
+**Olek:** vastu võetud `ab7e72d` · **Rada:** A · **Haru:** `astra/tool-2` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine), [ARHITEKT §6](../ARHITEKT.md#6-commit-liitmine-väljalase)
 
 ## Eesmärk
 
@@ -67,8 +67,37 @@ flowchart LR
 
 ## Valmis kui
 
-- [ ] Neli nimega testi läbivad, `pnpm check` on roheline.
-- [ ] Muudetud on ainult „Muuda“-loendi failid ja see kaart.
-- [ ] Üleandmises on otsuste kaart (otsus → `fail:rida`). Commit ja push harule tehti [reegli 11](README.md#reeglid) järgi.
+- [x] Neli nimega testi läbivad, `pnpm check` on roheline.
+- [x] Muudetud on ainult „Muuda“-loendi failid ja see kaart.
+- [x] Üleandmises on otsuste kaart (otsus → `fail:rida`). Commit ja push harule tehti [reegli 11](README.md#reeglid) järgi.
 
 ## Üleandmine
+
+- Alus oli `origin/main` commit `42054d3`. Otsus 1 → `tooling/merge/merge.mjs:2` loeb päise ja `package.json:11` registreerib käsu.
+- Otsus 2 → `tooling/merge/run.mjs:71`. Enne liitmist kontrollitakse tööpuud, luba, haru tipu CI-d, faililoendit ja konflikte. Liitmiseks kasutatakse kontrollitud commit'i.
+- Otsus 3 → `tooling/merge/run.mjs:119`. Lõpetamine seob pooleli liitmise kaardi haru tipuga, kontrollib ülevaatust, STATUS-t, vormingut ning koodi. Valik `--no-push` jätab liitmise kohalikuks.
+- Otsus 4 → `tooling/merge/merge.mjs:2`, `:14`, `:26`, `:38`, `:46`. Puhtaid kontrolle katavad neli ühiktesti alates `tooling/merge/merge.test.ts:17`.
+- Alusel ebaõnnestusid kõik neli uut testi puuduva mooduli tõttu. Pärast teostust läbisid 4/4 ning `pnpm check` läbis 264 testifaili ja 1846/1846 testi. Pikkusehoiatusi oli kuues varasemas testifailis ja kahes API kokkuvõttes.
+- Põhikaustast `pnpm --dir <tööpuu> bb-review-card TOOL-2 --plan --worktree <tööpuu>` leidis 4/4 nime. Kaart ja kontrollija tulid tööpuust.
+- Sünteetiline Git-repo, kohalik paljas `origin`, päris Prettier ja `gh` testiasendus. Puuduv B-luba, puuduv või ebaõnnestunud CI, ootel CI ilma `--wait`-ita, loendiväline fail ja liitmiskonflikt peatasid toimingu. `--accept-extra` lubas nimetatud lisafaili.
+- Seadistamata Git-identiteediga läbisid algus ja `--finish --no-push`. Puuduv ülevaatus ja vigane Markdown peatasid lõpetamise. Korras juhul oli commit'il kaks vanemat, ette nähtud autor, mõlemad sõnumilisad ja haruga identne kood. Kohalik `origin/main` jäi alusele.
+- Muudatused on „Muuda“-loendi neli faili ja see üleandmine. Sõnumi mustand on `output/commit-msg/TOOL-2.txt`. Esimese päris kaardi vastuvõtt jääb arhitektile.
+
+Parandus (2026-12-02)
+
+- Otsuse 3.5 parandatud kontroll võrdleb haru faile ühise eellase järgi. Ainult harus muudetud faili sisu peab vastama haru tipule. Ülejäänud kood peab vastama esimesele vanemale, välja arvatud mõlemas muudetud failid, mille kohta trükitakse hoiatus (`tooling/merge/run.mjs:151`, `tooling/merge/merge.mjs:62`).
+- Enne commit'i arvestab faililoendi kontroll, et mõlemas harus ühtemoodi muudetud või kustutatud fail võib juba `main`-is olla (`tooling/merge/run.mjs:143`). Ülevaatuse pealkiri võib sisaldada kuupäeva (`tooling/merge/merge.mjs:54`). Uued juhud on olemasolevas testis `finish_requires_review_header_and_status`.
+- Alusel `b5bdc6a` põhjustas ainult `main`-is muudetud `src/main-only.js` vale liitmisvea. Parandatud käsuga läbis sünteetiline algus ja `--finish --no-push` kuupäevaga ülevaatusega. Haru uus fail ja kustutus säilisid ning kolm mõlemas harus muudetud faili andsid hoiatuse.
+- Vigase harufaili sisuga sünteetilises katses andis `--finish` koodi 1 ja teate „Liidetud kood erineb harust.“ Kohalik liitmiscommit jäi alles ning kaugema hoidla `main` jäi endisele tipule.
+- `pnpm check` läbis (264 testifaili, 1846/1846 testi). `bb-review-card TOOL-2 --plan` leidis 4/4 nime.
+
+## Arhitekti ülevaatus (2026-12-02)
+
+- **Diff.** Harus `astra/tool-2` (alus `42054d3`) on muudetud ainult „Muuda“-loendi failid: `tooling/merge/merge.mjs`, `run.mjs`, `merge.test.ts`, `package.json` ja see kaart. Rakenduse koodi ega CI-d pole puudutatud.
+- **Otsused 1–4.** Liidetakse kontrollitud tipu commit, mitte nihkuv viide. Failide võrdlus käib kolme punkti diffiga. Rada B nõuab `--approved`. `--finish` seob liitmise kaardi haru tipuga.
+- **Esimene ring: vajab parandust** (kaardi sõnastuse viga). (1) Koodi lõppkontroll `diff tip HEAD` andis vale tõrke, kui `main` oli pärast haru loomist edasi liikunud. (2) Pealkirja kontroll ei lubanud kuupäeva.
+- **Parandus `ab7e72d`.** `mergeCodeProblems` võrdleb faile haru tipuga ainult siis, kui `main` neid ei muutnud. Mõlemal pool muudetud failid annavad hoiatuse. Liitmise commit ei tohi muuta muid faile. Pealkirjas on kuupäev lubatud. Testid katavad kõiki nelja juhtu.
+- **Käsud.** Ehitaja `pnpm check` 1846/1846 ja `--plan` 4/4. Haru CI `ab7e72d` peal roheline.
+- **Tegelik kasutus.** See vastuvõtt lõpetati käsuga `node tooling/merge/run.mjs TOOL-2 --finish`. Algussammu kontrollid tegin käsitsi, sest käsk polnud veel `main`-is.
+
+**Otsus: sobib.** Liidetud raja A alalise loaga.

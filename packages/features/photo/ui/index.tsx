@@ -27,7 +27,7 @@ export function createPhotoUi(): UiModule {
     ],
     tools: [calibrateToolSpec()],
     canvasLayers: [
-      { id: 'photo.image', z: 0, render: (props) => <PhotoLayer {...props} /> },
+      { id: 'photo.image', z: 0, peek: true, render: (props) => <PhotoLayer {...props} /> },
       { id: 'photo.drop', z: 1, render: () => <PhotoDropLayer /> },
       PHOTO_CALIBRATION_LAYER,
     ],

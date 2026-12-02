@@ -16,6 +16,9 @@ export function PhotoControls() {
   const projects = useProjects();
   const { doc, sessionId } = useSnapshot((snapshot) => snapshot);
   const rawView = useViewStore((store) => store.modules.photo);
+  const photoPeek = useViewStore((store) => store.photoPeek);
+  const setPhotoPeek = useViewStore((store) => store.setPhotoPeek);
+  const activeView = useViewStore((store) => store.activeView);
   const view = readPhotoView(rawView);
   const [error, setError] = useState<{ sessionId: string; message: string }>();
   const photo = doc.photos.find(({ id }) => id === doc.activePhotoId);
@@ -26,6 +29,7 @@ export function PhotoControls() {
   const input = useRef<HTMLInputElement>(null);
   const feedback = usePhotoImportStore();
   const importing = feedback.sessionId === sessionId && feedback.busy;
+  const endPeek = () => setPhotoPeek(false);
 
   function changeView(change: Partial<PhotoView>) {
     useViewStore.getState().setModuleView('photo', { ...view, ...change });
@@ -77,6 +81,24 @@ export function PhotoControls() {
             onClick={() => changeView({ visible: !view.visible })}
           >
             {view.visible ? text.hide : text.show}
+          </Button>
+          <Button
+            variant="ghost"
+            title={text.peekHint}
+            tabIndex={-1}
+            aria-keyshortcuts="S"
+            aria-pressed={photoPeek}
+            disabled={activeView === 'schematic'}
+            onPointerDown={(event) => {
+              if (event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              setPhotoPeek(true);
+            }}
+            onPointerUp={endPeek}
+            onPointerCancel={endPeek}
+            onLostPointerCapture={endPeek}
+          >
+            {text.peek}
           </Button>
           <PhotoSettingsMenu
             key={`${sessionId}:${photo.id}`}

@@ -48,6 +48,7 @@ export interface ToolApi {
 export type LayerSpec = {
   id: string;
   z: number;
+  peek?: boolean;
   previewOwners?: readonly string[];
   render(props: { snapshot: Snapshot; preview: Preview | null; zoom: number }): ReactNode;
   hits?(snapshot: Snapshot, zoom: number, sceneTransform: SceneTransform): HitItem[];

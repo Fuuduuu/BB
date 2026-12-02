@@ -184,6 +184,7 @@ export const LabelObstaclesContext: import("react").Context<readonly LabelObstac
 export type LayerSpec = {
     id: string;
     z: number;
+    peek?: boolean;
     previewOwners?: readonly string[];
     render(props: {
         snapshot: Snapshot;

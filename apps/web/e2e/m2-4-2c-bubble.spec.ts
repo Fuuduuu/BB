@@ -198,10 +198,17 @@ async function expectCompactBubble(bubble: Locator) {
   expect(alpha).toBeLessThanOrEqual(0.9);
 }
 
-test('info_bubble_screenshots', async ({ page }, testInfo) => {
+async function seedPhotoBoard(page: Page) {
   await createBoard(page, name);
   await dropPhoto(page, canvas(page), await boardPhoto(page));
   await expect(photo(page)).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Salvestatud' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tagasi avalehele', exact: true }).click();
+  await seedProject(page);
+}
+
+test('info_bubble_screenshots', async ({ page }, testInfo) => {
+  await seedPhotoBoard(page);
   const saved = page.getByRole('status').filter({ hasText: 'Salvestatud' });
   const home = page.getByRole('button', { name: 'Tagasi avalehele', exact: true });
   const views = page.getByRole('group', { name: 'Vaade', exact: true });
@@ -209,10 +216,6 @@ test('info_bubble_screenshots', async ({ page }, testInfo) => {
   const body = page.locator('[data-layer="components.bodies"] [data-component="cmp_u1"]');
   const pads = page.locator('[data-layer="components.pins"] [data-component="cmp_u1"]');
   const symbol = page.locator('[data-layer="schematic.symbols"] [data-component="cmp_u1"]');
-
-  await expect(saved).toBeVisible();
-  await home.click();
-  await seedProject(page);
 
   for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('combobox', { name: 'Välimus', exact: true }).selectOption(theme);
@@ -247,5 +250,65 @@ test('info_bubble_screenshots', async ({ page }, testInfo) => {
       });
     }
     await home.click();
+  }
+});
+
+test('photo_peek_hides_drawings_and_restores_view', async ({ page }) => {
+  await seedPhotoBoard(page);
+  await page.getByRole('combobox', { name: 'Välimus', exact: true }).selectOption('dark');
+  await page.getByRole('button', { name: 'Ava ' + name, exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', { name: 'Sobita', exact: true }).click();
+
+  const body = page.locator('[data-layer="components.bodies"] [data-component="cmp_u1"]');
+  const pads = page.locator('[data-layer="components.pins"] [data-component="cmp_u1"]');
+  const reading = page.locator('[data-layer] text').filter({ hasText: '4,98' });
+  const bubble = page.locator('[data-component-info-bubble]');
+  const selected = page.getByRole('button', { name: 'Vali U1', exact: true, pressed: true });
+  const zoom = page.locator('.pcbk-view-controls').getByText(/^\d+ %$/);
+  const peek = page.getByRole('button', { name: 'Piilu fotot', exact: true });
+  const { x, y } = await center(body);
+  await page.mouse.click(x, y);
+  await expect(selected).toBeVisible();
+  const hover = await center(body);
+  await page.mouse.move(hover.x, hover.y);
+  await expect(bubble).toBeVisible();
+  await expect(bubble).toHaveAccessibleName('U1');
+  await expect(pads).toBeVisible();
+  await expect(reading).toBeVisible();
+  const initialZoom = await zoom.innerText();
+  await expect(page.getByRole('status').filter({ hasText: 'Salvestatud' })).toBeVisible();
+
+  for (const input of ['key', 'button']) {
+    if (input === 'key') {
+      await page.keyboard.down('s');
+    } else {
+      await peek.hover();
+      await page.mouse.down();
+    }
+    await expect(photo(page)).toBeVisible();
+    await expect(body).toBeHidden();
+    await expect(pads).toBeHidden();
+    await expect(reading).toBeHidden();
+    await expect(bubble).toBeHidden();
+    await expect(peek).toHaveAttribute('aria-pressed', 'true');
+    if (input === 'key') {
+      await page.screenshot({
+        path: 'output/playwright/m3-5/photo-peek-dark.png',
+        animations: 'disabled',
+      });
+      await page.keyboard.up('s');
+    } else {
+      await page.mouse.up();
+    }
+    await expect(peek).toHaveAttribute('aria-pressed', 'false');
+    await expect(body).toBeVisible();
+    await expect(pads).toBeVisible();
+    await expect(reading).toBeVisible();
+    await expect(selected).toBeVisible();
+    await expect(zoom).toHaveText(initialZoom);
+    await page.mouse.move(hover.x, hover.y);
+    await expect(bubble).toBeVisible();
+    await expect(bubble).toHaveAccessibleName('U1');
   }
 });

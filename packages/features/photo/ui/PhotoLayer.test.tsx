@@ -101,6 +101,22 @@ test('photo_layer_renders_nothing_with_null_url', async () => {
   expect(view.container.querySelector('image')).toBeNull();
 });
 
+test('photo_layer_peek_shows_hidden_photo_at_full_opacity', async () => {
+  const { view } = await fixture();
+  const settings = { visible: false, opacity: 0.3, contrast: 1.4, gray: true };
+  act(() => useViewStore.getState().setModuleView('photo', settings));
+  expect(view.container.querySelector('image')).toBeNull();
+
+  act(() => useViewStore.getState().setPhotoPeek(true));
+  const image = view.container.querySelector('image');
+  expect(image?.style.opacity).toBe('1');
+  expect(image?.style.filter).toBe('contrast(1.4) grayscale(1)');
+
+  act(() => useViewStore.getState().setPhotoPeek(false));
+  expect(view.container.querySelector('image')).toBeNull();
+  expect(useViewStore.getState().modules.photo).toEqual(settings);
+});
+
 test('photo_layer_refreshes_url_when_copy_changes_storage_session', async () => {
   const { engine, projects, view } = await fixture();
   const before = view.container.querySelector('image')!.getAttribute('href');

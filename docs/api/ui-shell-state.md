@@ -292,6 +292,9 @@ export const SHELL_KEYS: {
         readonly key: " ";
         readonly shift: "any";
     };
+    readonly photoPeek: {
+        readonly key: "S";
+    };
     readonly contextMenu: {
         readonly key: "F10";
         readonly shift: true;

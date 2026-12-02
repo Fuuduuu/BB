@@ -15,6 +15,8 @@ interface ViewStore extends Required<Omit<ViewState, 'schematicView'>> {
   schematicView: BoardView | null;
   theme: Theme;
   contextShown: boolean;
+  photoPeek: boolean;
+  setPhotoPeek(on: boolean): void;
   fitRequest: number;
   revealRequest: RevealRequest | null;
   zoomRequest: { sequence: number; factor: number };
@@ -49,6 +51,10 @@ export const useViewStore = create<ViewStore>((set, get) => ({
   activeView: 'board',
   modules: {},
   contextShown: false,
+  photoPeek: false,
+  setPhotoPeek: (photoPeek) => {
+    if (get().photoPeek !== photoPeek) set({ photoPeek });
+  },
   fitRequest: 0,
   revealRequest: null,
   zoomRequest: { sequence: 0, factor: 1 },
@@ -84,6 +90,7 @@ export const useViewStore = create<ViewStore>((set, get) => ({
       revealRequest: null,
       zoomRequest: { sequence: 0, factor: 1 },
       contextShown: false,
+      photoPeek: false,
       navigatorWidth: clamp(
         view?.navigatorWidth ?? DEFAULT_VIEW_STATE.navigatorWidth,
         240,
@@ -124,6 +131,7 @@ export const useViewStore = create<ViewStore>((set, get) => ({
       activeView: 'board',
       modules: {},
       contextShown: false,
+      photoPeek: false,
       fitRequest: 0,
       revealRequest: null,
       zoomRequest: { sequence: 0, factor: 1 },

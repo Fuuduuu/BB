@@ -23,6 +23,7 @@ export const SHELL_KEYS = {
   select: { key: 'V' },
   pan: { key: 'H' },
   temporaryPan: { key: ' ', shift: 'any' },
+  photoPeek: { key: 'S' },
   contextMenu: { key: 'F10', shift: true },
   contextMenuKey: { key: 'ContextMenu' },
   nudgeLeft: { key: 'ArrowLeft', shift: 'any' },

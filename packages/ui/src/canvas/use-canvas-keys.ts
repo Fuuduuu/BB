@@ -2,10 +2,12 @@ import { useLayoutEffect } from 'react';
 import type { MutableRefObject } from 'react';
 import { isEditing, matchesShellKey, SHELL_KEYS } from '../shell/keymap';
 import { useSessionStore } from '../shell/session-store';
+import { useViewStore } from '../shell/view-store';
 import type { KeySpec } from '../shell/UiRegistry';
 import type { CanvasTool, ToolApi, ToolSpec } from './tools';
 
 interface CanvasKeys {
+  board: boolean;
   active: CanvasTool;
   api: ToolApi;
   cancel(tool: CanvasTool): void;
@@ -19,6 +21,7 @@ interface CanvasKeys {
 const getSession = useSessionStore.getState;
 
 export function useCanvasKeys({
+  board,
   active,
   api,
   cancel,
@@ -29,8 +32,17 @@ export function useCanvasKeys({
   specs,
 }: CanvasKeys) {
   useLayoutEffect(() => {
+    if (board) return () => useViewStore.getState().setPhotoPeek(false);
+  }, [board]);
+  useLayoutEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing || isEditing(event)) return;
+      if (board && matchesShellKey(event, SHELL_KEYS.photoPeek)) {
+        event.preventDefault();
+        if (!event.repeat) useViewStore.getState().setPhotoPeek(true);
+        return;
+      }
+      if (board && useViewStore.getState().photoPeek) return;
       if (event.ctrlKey || event.metaKey) {
         const binding = keys?.find((spec) => spec.primary && matchesShellKey(event, spec));
         if (binding) {
@@ -89,9 +101,12 @@ export function useCanvasKeys({
       }
     }
     function onKeyUp(event: KeyboardEvent) {
+      if (board && event.key.toUpperCase() === SHELL_KEYS.photoPeek.key)
+        useViewStore.getState().setPhotoPeek(false);
       if (event.key === SHELL_KEYS.temporaryPan.key) space.current = false;
     }
     function onBlur() {
+      if (board) useViewStore.getState().setPhotoPeek(false);
       space.current = false;
       cancelGesture();
     }
@@ -103,5 +118,5 @@ export function useCanvasKeys({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [active, api, cancel, cancelGesture, keys, openContextMenu, space, specs]);
+  }, [active, api, board, cancel, cancelGesture, keys, openContextMenu, space, specs]);
 }

@@ -18,12 +18,13 @@ import { useCanvasKeys } from './use-canvas-keys';
 import { GESTURE_OVERSCAN, useCanvasView } from './use-canvas-view';
 import { useCanvasWheel } from './use-canvas-wheel';
 import { createPanToolSpec } from './PanTool';
+import { usePhotoPeek, useCanvasGestureCancel, type CanvasGesture } from './photo-peek';
 import { createSelectToolSpec } from './SelectTool';
 import { SelectionFrameLayer } from './SelectionFrameLayer';
 import { SceneTransformContext } from './scene-text';
 import { pointerWorld, sceneMatrix, screenToScenePoint } from './stage';
 import type { SceneTransform } from './stage';
-import type { CanvasPointer, CanvasTool, LayerSpec, ToolApi, ToolSpec } from './tools';
+import type { CanvasPointer, LayerSpec, ToolApi, ToolSpec } from './tools';
 type CanvasView = { zoom: number; pan: Vec2 };
 export interface CanvasProps {
   layers: readonly LayerSpec[];
@@ -96,7 +97,7 @@ export function Canvas({
   const svg = useRef<SVGSVGElement>(null);
   const viewGroup = useRef<SVGGElement>(null);
   const scene = useRef<SVGGElement>(null);
-  const gesture = useRef<{ pointerId: number; tool: CanvasTool } | null>(null);
+  const gesture = useRef<CanvasGesture | null>(null);
   const isGesturing = useCallback(() => gesture.current !== null, []);
   const { viewRef, lodZoom, applyView, configureBuffer, pauseLod } = useCanvasView(
     view,
@@ -190,24 +191,14 @@ export function Canvas({
     [emptyHits, sceneTransform],
   );
 
-  const cancel = useCallback(
-    (tool: CanvasTool, gestureOnly = false) => {
-      const down = gesture.current;
-      gesture.current = null;
-      // A temporary pan can own the pointer without owning the active tool's draft.
-      const resetTool = !gestureOnly || down?.tool === tool;
-      try {
-        if (down && down.tool !== tool) down.tool.onCancel?.(api);
-        if (resetTool) tool.onCancel?.(api);
-      } finally {
-        if (resetTool && getSession().preview !== null) api.setPreview(null);
-        if (down && svg.current?.hasPointerCapture(down.pointerId)) {
-          svg.current.releasePointerCapture(down.pointerId);
-        }
-      }
-    },
-    [api],
+  const { peeking, visibleLayers } = usePhotoPeek(
+    coordinateSpace,
+    layers,
+    gesture,
+    toolset.pan,
+    api,
   );
+  const cancel = useCanvasGestureCancel(gesture, svg, api);
   const cancelGesture = useCallback(() => {
     if (isGesturing()) cancel(active, true);
   }, [active, cancel, isGesturing]);
@@ -246,6 +237,7 @@ export function Canvas({
     viewport,
   });
   useCanvasKeys({
+    board: coordinateSpace === 'board',
     active,
     api,
     cancel,
@@ -291,16 +283,16 @@ export function Canvas({
         touchAction: 'none',
         cursor: active.cursor,
       }}
-      onContextMenu={menu.onContextMenu}
+      onContextMenu={peeking ? (event) => event.preventDefault() : menu.onContextMenu}
       onPointerDown={(event) => {
         clearCanvasHover(coordinateSpace);
         if (gesture.current || (event.button !== 0 && event.button !== 1)) return;
-        const tool = event.button === 1 || space.current ? toolset.pan : active;
+        const tool = event.button === 1 || space.current || peeking ? toolset.pan : active;
         const at = pointer(event, tool === toolset.pan);
         event.preventDefault();
         svg.current?.focus({ preventScroll: true });
         svg.current?.setPointerCapture(event.pointerId);
-        gesture.current = { pointerId: event.pointerId, tool };
+        gesture.current = { pointerId: event.pointerId, tool, at, peekPan: peeking };
         pauseLod();
         tool.onPointerDown(at, api);
       }}
@@ -308,8 +300,10 @@ export function Canvas({
         menu.trackPointer(event);
         const down = gesture.current;
         if (down && down.pointerId !== event.pointerId) return;
+        if (peeking && down?.tool !== toolset.pan) return;
         const tool = down?.tool ?? active;
         const at = pointer(event, tool === toolset.pan);
+        if (down) down.at = at;
         if (!down) trackCanvasHover(coordinateSpace, at.hit);
         tool.onPointerMove(at, api);
       }}
@@ -327,10 +321,10 @@ export function Canvas({
         }
       }}
       onPointerCancel={(event) => {
-        if (gesture.current?.pointerId === event.pointerId) cancel(active);
+        if (gesture.current?.pointerId === event.pointerId) cancel(active, gesture.current.peekPan);
       }}
       onLostPointerCapture={(event) => {
-        if (gesture.current?.pointerId === event.pointerId) cancel(active);
+        if (gesture.current?.pointerId === event.pointerId) cancel(active, gesture.current.peekPan);
       }}
     >
       <svg
@@ -362,21 +356,28 @@ export function Canvas({
             )}
             <SceneTransformContext.Provider value={sceneTransform}>
               <LabelObstaclesContext.Provider value={layerData.obstacles}>
-                <Layers layers={layers} snapshot={snapshot} preview={preview} lodZoom={lodZoom} />
-                <SelectionFrameLayer preview={preview} />
-                {active.overlay?.(api)}
+                <Layers
+                  layers={visibleLayers}
+                  snapshot={snapshot}
+                  preview={preview}
+                  lodZoom={lodZoom}
+                />
+                {!peeking && <SelectionFrameLayer preview={preview} />}
+                {!peeking && active.overlay?.(api)}
               </LabelObstaclesContext.Provider>
             </SceneTransformContext.Provider>
           </g>
         </g>
       </svg>
-      <CanvasHud value={{ viewport, scene, fitInsets }}>
-        {huds?.map((hud) => (
-          <Fragment key={hud.id}>{hud.render({ snapshot })}</Fragment>
-        ))}
-        {active.hud?.(api, snapshot)}
-      </CanvasHud>
-      {menu.open && (
+      {!peeking && (
+        <CanvasHud value={{ viewport, scene, fitInsets }}>
+          {huds?.map((hud) => (
+            <Fragment key={hud.id}>{hud.render({ snapshot })}</Fragment>
+          ))}
+          {active.hud?.(api, snapshot)}
+        </CanvasHud>
+      )}
+      {!peeking && menu.open && (
         <ContextMenu
           menuRef={menu.menuRef}
           viewport={viewport}

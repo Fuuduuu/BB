@@ -6,6 +6,8 @@ export const photoEt = {
   addFailed: (reason: string) => `Fotot ei saanud lisada: ${reason}`,
   hide: 'Peida foto',
   show: 'Näita fotot',
+  peek: 'Piilu fotot',
+  peekHint: 'Hoia all: ainult foto (S)',
   settings: 'Foto sätted',
   opacity: 'Läbipaistvus',
   contrast: 'Kontrast',

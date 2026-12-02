@@ -4,6 +4,10 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
+    paths:
+      - '**'
+      - '!docs/**'
+      - 'docs/api/**'
   pull_request:
 
 permissions:

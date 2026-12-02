@@ -16,6 +16,7 @@ test('ci_skips_docs_only_pushes', () => {
     .filter((line) => line.trim() && !line.trimStart().startsWith('#'));
   const events = block(lines, 'on');
   const push = block(events, 'push');
+  expect(push).toContain("branches: ['**']");
 
   expect(block(push, 'paths')).toEqual(["- '**'", "- '!docs/**'", "- 'docs/api/**'"]);
   expect(push).toContain("tags: ['v*']");

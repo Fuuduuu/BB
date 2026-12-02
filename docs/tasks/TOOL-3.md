@@ -1,6 +1,6 @@
 # TOOL-3 · CI ei käivitu ainult dokumente muutva push'i peale
 
-**Olek:** arhitekti ülevaatuseks · **Rada:** A · **Haru:** `astra/tool-3` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine)
+**Olek:** ülevaatusel · **Rada:** A · **Haru:** `astra/tool-3` · **Alus:** `origin/main` · **Plaan:** kasutaja otsus 2026-12-02 (tööprotsessi tõhustamine)
 
 ## Eesmärk
 
@@ -56,3 +56,4 @@ Kui push muudab ainult dokumente, ei käivitu täis-CI (Windows, testid ja insta
 - `pnpm check` läbis, 264 testifaili ja 1842/1842 testi. Failipikkuse kontroll teatas kuuest olemasolevast pikast testifailist ning API kontroll kahest pikast kokkuvõttest.
 - Põhikaustast `pnpm --dir <tööpuu> bb-review-card TOOL-3 --plan --worktree <tööpuu>` leidis 1/1 nõutud nime. Tööpuu versioon sisaldab kaarti.
 - Muudetud failid on CI töövoog, uus töövootest ja see üleandmine. Sõnumi mustand on `output/commit-msg/TOOL-3.txt`.
+- Parandus (2026-12-02). Päise olek järgib reeglit 8. Otsuse 2 katab ka testi kontroll `tooling/ci-workflow.test.ts:19`, mis hoiab push'i avatuna kõigile harudele, sealhulgas `main`-ile.

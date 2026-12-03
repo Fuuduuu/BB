@@ -3,7 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { useEngine, useSnapshot } from '@pcbk/client';
 import type { IdGen } from '@pcbk/contracts';
 import type { MeasuredPin } from '@pcbk/domain';
-import { formatReading, parseReading } from '@pcbk/domain/measure/reading';
+import { formatReading, parseReading, type ParsedReading } from '@pcbk/domain/measure/reading';
 import { Button, Field, useSessionStore } from '@pcbk/ui';
 import { contactFromSelection, resolveContact } from './contacts';
 import { commandError, measureEt as text } from './i18n/et';
@@ -14,9 +14,16 @@ import { ProbeRows } from './ProbeRows';
 import './measure-block.css';
 
 const nextPower: Record<Power, Power> = { unknown: 'on', on: 'off', off: 'unknown' };
+const modeKey: Readonly<Record<string, MeasureMode | undefined>> = {
+  '1': 'voltage',
+  '2': 'resistance',
+  '3': 'diode',
+  '4': 'continuity',
+};
 
 type ReadingFields =
   | { mode: 'voltage'; value: number; ref?: MeasuredPin }
+  | ({ mode: 'resistance' | 'diode'; ref: MeasuredPin } & ParsedReading)
   | { mode: 'continuity'; beep: boolean; ref: MeasuredPin };
 
 export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: MeasuredPin[] }) {
@@ -37,8 +44,8 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
     const requested = focusTick > 0 && focusTick !== prevFocus.current.focusTick;
     const pickedRef = refUid !== prevFocus.current.refUid && refUid !== undefined;
     prevFocus.current = { focusTick, refUid };
-    if (mode === 'voltage') {
-      if (requested) input.current?.focus();
+    if (mode !== 'continuity') {
+      if (requested || (mode !== 'voltage' && pickedRef)) input.current?.focus();
     } else if ((requested || pickedRef) && beepButton.current && !beepButton.current.disabled) {
       beepButton.current.focus();
     } else if (requested) {
@@ -52,6 +59,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
   const refContact = blackProbe && resolveContact(snapshot, blackProbe);
   const missingRef = blackProbe !== null && !refContact;
   const blocked = !atContact || missingRef;
+  const saveBlocked = blocked || (mode !== 'voltage' && !blackProbe);
   const pair = pairKey(at, blackProbe);
   const draft = drafts[pair] ?? { text: '', power: lastPower };
   const activeError = error?.pair === pair ? error : undefined;
@@ -61,7 +69,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
     reading && snapshot.doc.measurements.find(({ id }) => id === reading.measurementId);
   const saved = snapshot.doc.measurements.find(({ id }) => id === lastSavedId);
   const lastSaved =
-    saved?.mode === 'continuity' || (saved?.mode === 'voltage' && saved.value !== undefined)
+    saved && (saved.mode === 'continuity' || saved.value !== undefined || saved.overload)
       ? {
           mode: saved.mode,
           value: displayValue(saved),
@@ -89,21 +97,27 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
     }
     actions.setLastSaved(measurementId, draft.power);
     setError(undefined);
-    if (reading.mode === 'voltage') {
+    if (reading.mode !== 'continuity') {
       actions.clearDraft(pair);
       input.current?.focus();
     }
   }
 
-  function saveVoltage() {
-    if (blocked) return;
-    const reading = parseReading(draft.text, 'voltage');
+  function saveReading() {
+    if (saveBlocked || mode === 'continuity') return;
+    const reading = parseReading(draft.text, mode);
     if (!reading) {
-      const message = draft.text.trim() === '' ? text.emptyVoltage : text.invalidVoltage;
+      const message =
+        draft.text.trim() === '' ? text.emptyReading[mode] : text.invalidReading[mode];
       setError({ pair, message, invalid: true });
       return;
     }
-    save({ mode: 'voltage', value: reading.value, ...(blackProbe && { ref: blackProbe }) });
+    if (mode === 'voltage') {
+      if ('value' in reading)
+        save({ mode, value: reading.value, ...(blackProbe && { ref: blackProbe }) });
+    } else if (blackProbe) {
+      save({ mode, ...reading, ref: blackProbe });
+    }
   }
 
   function saveContinuity(beep: boolean) {
@@ -137,7 +151,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
       else if (event.key.toLowerCase() === 'p') editDraft({ power: nextPower[draft.power] });
       else return;
     } else if (event.key === 'Enter') {
-      saveVoltage();
+      saveReading();
     } else if (event.key === 'Escape') {
       actions.clearDraft(pair);
       setError(undefined);
@@ -153,8 +167,9 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
       return;
     }
     const key = event.key.toLowerCase();
-    if (event.altKey && (key === '1' || key === '4')) {
-      changeMode(key === '1' ? 'voltage' : 'continuity');
+    const next = modeKey[key];
+    if (event.altKey && next) {
+      changeMode(next);
       actions.requestFocus();
     } else if (mode === 'continuity' && event.altKey && key === 'n') {
       if (!event.repeat) saveContinuity(false);
@@ -192,7 +207,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
           className="bb-input"
           id={`${id}-mode`}
           aria-describedby={`${id}-mode-keys`}
-          aria-keyshortcuts="Alt+1 Alt+4"
+          aria-keyshortcuts="Alt+1 Alt+2 Alt+3 Alt+4"
           value={mode}
           onChange={(event) => changeMode(event.currentTarget.value as MeasureMode)}
         >
@@ -225,8 +240,8 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (mode === 'voltage') saveVoltage();
-          else saveContinuity(true);
+          if (mode === 'continuity') saveContinuity(true);
+          else saveReading();
         }}
       >
         <div className="bb-field">
@@ -246,12 +261,12 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
             ))}
           </select>
         </div>
-        {mode === 'voltage' && (
+        {mode !== 'continuity' && (
           <Field
             ref={input}
-            label={text.voltage}
+            label={text.modes[mode]}
             className="pcbk-measure-value"
-            hint={lastSaved?.mode === 'voltage' ? undefined : text.hint}
+            hint={lastSaved?.mode === mode ? undefined : text.readingHints[mode]}
             error={activeError?.invalid ? activeError.message : undefined}
             aria-describedby={blocked ? `${id}-deleted` : undefined}
             value={draft.text}
@@ -306,9 +321,12 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
           </>
         ) : (
           <>
-            <Button type="submit" variant="primary" disabled={blocked}>
+            <Button type="submit" variant="primary" disabled={saveBlocked}>
               {text.save}
             </Button>
+            {mode !== 'voltage' && !refContact && (
+              <p className="pcbk-measure-keys">{text.needRef}</p>
+            )}
             {atContact && atContact.component.pins.length > 1 && (
               <p className="pcbk-measure-keys">{text.pinKeys}</p>
             )}

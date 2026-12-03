@@ -27,7 +27,9 @@ test('measure_block_saves_continuity_with_beep_buttons', () => {
   expect(noBeep().disabled).toBe(true);
   const mode = measureBlock().getByRole<HTMLSelectElement>('combobox', { name: 'Režiim' });
   expect(mode.value).toBe('continuity');
-  expect(measureBlock().getByText('Alt+1 pinge · Alt+4 läbivus')).toBeTruthy();
+  expect(
+    measureBlock().getByText('Alt+1 pinge · Alt+2 takistus · Alt+3 diood · Alt+4 läbivus'),
+  ).toBeTruthy();
   expect(measureBlock().getByText('Vali vastaspunkt')).toBeTruthy();
   expect(measureBlock().getByText('Enter piiksub · Alt+N ei piiksu')).toBeTruthy();
   expect(measureBlock().queryByRole('textbox', { name: 'Pinge' })).toBeNull();

@@ -2,6 +2,7 @@
 import { render } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import type { BoardDoc } from '@pcbk/domain';
+import type { Evaluation } from '@pcbk/domain/measure';
 import { EngineProvider } from '@pcbk/client';
 import { Canvas, MONO_ADVANCE_EM, sceneToScreenVector, UiRegistry } from '@pcbk/ui';
 import type { SceneTransform } from '@pcbk/ui';
@@ -42,9 +43,17 @@ function measuredBoard(padSizes: readonly [number, number]): BoardDoc {
   return doc;
 }
 
-function mount(doc: BoardDoc, zoom: number, sceneTransform: SceneTransform = 'none') {
+function mount(
+  doc: BoardDoc,
+  zoom: number,
+  sceneTransform: SceneTransform = 'none',
+  verdicts?: Record<string, Evaluation>,
+) {
   const { engine } = setupWithAllFeatures(doc);
-  const snapshot = engine.snapshot();
+  const actual = engine.snapshot();
+  const snapshot = verdicts
+    ? { ...actual, derived: { ...actual.derived, measurementVerdicts: verdicts } }
+    : actual;
   const layers = new UiRegistry(uiFeatures(idGenerator(), () => {})).canvasLayers();
   const view = render(
     <EngineProvider engine={engine} projects={new FakeProjects()}>
@@ -66,6 +75,25 @@ function mount(doc: BoardDoc, zoom: number, sceneTransform: SceneTransform = 'no
 }
 
 const layerSelector = '[data-layer="measurements.readings"]';
+
+test('reading_pill_stroke_follows_verdict', () => {
+  const doc = measuredBoard([0.7, 0.7]);
+  for (const [verdict, stroke] of [
+    ['ok', 'var(--ok)'],
+    ['low', 'var(--danger)'],
+    ['high', 'var(--danger)'],
+    ['short', 'var(--warn)'],
+    ['none', 'var(--ink-2)'],
+  ] as const) {
+    const { container, unmount } = mount(doc, 1, 'none', { msr_1: { verdict } });
+    const [pill, unrated] = container.querySelectorAll(layerSelector + ' [data-reading-pill]');
+    expect(pill?.getAttribute('data-verdict')).toBe(verdict);
+    expect(pill?.getAttribute('stroke')).toBe(stroke);
+    expect(unrated?.getAttribute('data-verdict')).toBe('none');
+    expect(unrated?.getAttribute('stroke')).toBe('var(--ink-2)');
+    unmount();
+  }
+});
 
 function numberAttribute(element: Element, attribute: string) {
   return Number(element.getAttribute(attribute));

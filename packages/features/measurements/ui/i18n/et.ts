@@ -10,6 +10,11 @@ export const measurementListText = {
   unavailable: '—',
   modes: { resistance: 'Takistus', diode: 'Diood', continuity: 'Läbivus' },
   beepResult: { yes: 'piiksub', no: 'ei piiksu' },
+  verdicts: { ok: 'OK', low: 'Madal', high: 'Kõrge', short: 'Lühise kahtlus' },
+  hints: {
+    probes_swapped: 'Sondid võivad olla vahetuses.',
+    ground_drop: 'Maa-radade vahel on pingelang. Kontrolli maarada.',
+  },
 } as const;
 
 export const measureEt = {
@@ -34,18 +39,25 @@ export const measureEt = {
   power: 'Toide',
   powerLabels: { unknown: 'Teadmata', on: 'Sees', off: 'Väljas' },
   mode: 'Režiim',
-  modes: { voltage: 'Pinge', continuity: 'Läbivus' },
-  modeKeys: 'Alt+1 pinge · Alt+4 läbivus',
+  modes: { voltage: 'Pinge', ...measurementListText.modes },
+  modeKeys: 'Alt+1 pinge · Alt+2 takistus · Alt+3 diood · Alt+4 läbivus',
   beeps: 'Piiksub',
   noBeep: 'Ei piiksu',
   beepKeys: 'Enter piiksub · Alt+N ei piiksu',
   needRef: 'Vali vastaspunkt',
-  voltage: 'Pinge',
-  hint: 'nt 4,98',
+  readingHints: { voltage: 'nt 4,98', resistance: 'nt 4k7', diode: 'nt 0,62' },
   save: 'Salvesta',
   pinKeys: 'Alt+↓ järgmine jalg · Alt+↑ eelmine',
-  emptyVoltage: 'Sisesta pinge, nt 4,98.',
-  invalidVoltage: 'Ei saa aru. Sisesta pinge voltides, nt 4,98 või 3m3.',
+  emptyReading: {
+    voltage: 'Sisesta pinge, nt 4,98.',
+    resistance: 'Sisesta takistus, nt 4k7.',
+    diode: 'Sisesta dioodi pinge, nt 0,62.',
+  },
+  invalidReading: {
+    voltage: 'Ei saa aru. Sisesta pinge voltides, nt 4,98 või 3m3.',
+    resistance: 'Ei saa aru. Sisesta takistus oomides, nt 4k7 või OL.',
+    diode: 'Ei saa aru. Sisesta dioodi pinge voltides, nt 0,62 või OL.',
+  },
   missingAt: 'Mõõtmiskoha jalg on kustutatud. Vali uus jalg.',
   missingRef: 'Vastaspunkti jalg on kustutatud. Vali uus või tühjenda.',
   errors: {

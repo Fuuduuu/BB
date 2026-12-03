@@ -36,6 +36,7 @@ export function MeasurementList() {
           const { id, at, atLabel, ref, refLabel, mode, power, takenAt } = measurement;
           const removed = !resolveContact(snapshot, at) || (ref && !resolveContact(snapshot, ref));
           const value = displayValue(measurement);
+          const evaluation = snapshot.derived.measurementVerdicts?.[id];
           const pair = `${atLabel}${refLabel ? ` → ${refLabel}` : ''}`;
           return (
             <li className="pcbk-measurement-row" key={id}>
@@ -52,6 +53,10 @@ export function MeasurementList() {
                   </time>
                 </div>
                 {mode !== 'voltage' && <span>{measurementListText.modes[mode]}</span>}
+                {evaluation && evaluation.verdict !== 'none' && (
+                  <span>{measurementListText.verdicts[evaluation.verdict]}</span>
+                )}
+                {evaluation?.hint && <span>{measurementListText.hints[evaluation.hint]}</span>}
                 {removed && <span>{measurementListText.removedContact}</span>}
               </div>
               <Button

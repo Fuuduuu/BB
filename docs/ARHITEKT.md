@@ -1,6 +1,6 @@
 # Arhitekti töövõte (Claude)
 
-Claude loeb selle faili **iga vastuse alguses esimesena**. Fail on lühike ja ainult Claude'ile; ühised reeglid on [AGENTS](../AGENTS.md)-is, [WORKFLOW](WORKFLOW.md)-s ja [kaartide README](tasks/README.md)-s. Siin on, **kuidas** arhitekt neid odavalt täidab.
+[CLAUDE.md](../CLAUDE.md) laadib selle faili seansi algul `@`-impordiga (kasutaja 2026-12-03); Claude järgib seda **iga vastuse puhul** ja loeb uuesti ainult siis, kui fail seansi ajal muutub. Fail on lühike ja ainult Claude'ile; ühised reeglid on [AGENTS](../AGENTS.md)-is, [WORKFLOW](WORKFLOW.md)-s ja [kaartide README](tasks/README.md)-s. Siin on, **kuidas** arhitekt neid odavalt täidab.
 
 ## 1. Kolm esimest sammu (alati)
 

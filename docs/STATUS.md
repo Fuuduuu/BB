@@ -63,7 +63,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 ## Kasutaja otsustada
 
 - Otsust vajab: koodiallkirjastamine enne laiemat jagamist (v1.0 tingimuslik, A2).
-- Otsust vajab: CLAUDE.md laadib ARHITEKT-i `@`-impordiga ja ARHITEKT §7 saab tööpuu-seansi lõksu (md-auditi ettepanek 2026-11-17).
+- Otsust vajab: ARHITEKT §7 saab tööpuu-seansi lõksu (md-auditi ettepanek 2026-11-17). `@`-import on tehtud: CLAUDE.md laadib ARHITEKT-i seansi algul (kasutaja 2026-12-03).
 - Koristamiseks (kasutaja võib kustutada): `%TEMP%\bb-m2-1-katse\`, `%TEMP%\bb-m1-4-katse\` (pärast varukoopia kontrolli), `%TEMP%\bb030-m1411\`, `%TEMP%\bb-m1-3-katse\v0.2.0-worktree\` ja `%TEMP%\bb-m1-2-katse\v0.1.1-worktree\`.
 
 ## Tööriistad

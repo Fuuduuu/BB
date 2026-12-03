@@ -241,7 +241,7 @@ Need kaitsed on abilised, mitte garantii.
 
 ## Mõõtmiste hindamine
 
-`evaluate(m: Measurement, nets, settings: BoardDoc['measureSettings']): Verdict`, kus `Verdict = 'ok' | 'low' | 'high' | 'short' | 'none'`.
+`evaluate(m: Measurement, ctx: EvaluateContext, settings: BoardDoc['measureSettings']): Evaluation`, kus `Evaluation = { verdict: Verdict; hint?: 'probes_swapped' | 'ground_drop' }` ja `Verdict = 'ok' | 'low' | 'high' | 'short' | 'none'`. Kontekst (`evaluationContext(doc)`) annab kontakti aktiivsuse ja võrgu rolli ([M3-7](tasks/M3-7.md)).
 
 | Juhtum | Tingimus | Tulemus |
 |---|---|---|

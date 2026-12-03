@@ -98,7 +98,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
 2. **Hindamine ja jala hinnang** (rada B, otsus 2, O2).
    - `evaluate(m, nets, settings)` ja `latestVerdicts(doc)` domeenis. Kõik 04 kontrollväärtused on testides, sh must sond mujal kui GND-l, maa ja maa vahel infovihjega, ning „Sondid võivad olla vahetuses“.
    - Kustutatud kontaktiga ja aegunud mõõtmine annavad `none`.
-   - Progressi loendur `suspectMeasurements` loeb hinnanguid `short` ja `low`/`high`.
+   - Kaart [M3-7](../tasks/M3-7.md). Progressi hetkeseisu (`ProgressSnapshot`, sh `suspectMeasurements`) koodis veel ei arvutata; kahtlaste arv tuleb ülesande 4 vaatesse hinnangutest.
 3. **Kiirsisestus kõigis režiimides** (rada A, otsus 3).
    - Mõõda-plokk pakub takistust ja dioodi, ning `OL`-i kahes viimases.
    - Režiimi saab valida klaviatuuriga. 20 pinget järjest ainult klaviatuuriga (`Alt+↓`, number, `Enter`) läbib Playwrighti.

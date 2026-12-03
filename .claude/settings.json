@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__bb__bb_check_docs",
+      "mcp__bb__bb_read_section",
+      "mcp__bb__bb_task",
+      "mcp__bb__bb_outline",
+      "mcp__bb__bb_search",
+      "mcp__bb__bb_status",
+      "mcp__Claude_Browser__find",
+      "mcp__Claude_Browser__get_page_text",
+      "mcp__Claude_Browser__read_page",
+      "mcp__Claude_Browser__tabs_context",
+      "mcp__Claude_Browser__read_console_messages",
+      "mcp__terminal__read_terminal"
+    ]
+  }
+}

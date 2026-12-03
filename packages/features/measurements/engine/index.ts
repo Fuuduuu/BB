@@ -5,7 +5,7 @@ import { measurementVerdictsDerive, pinReadingsDerive } from './derive';
 export const measurementsEngine: EngineModule = {
   id: 'measurements',
   dependsOn: ['components', 'connections'],
-  owns: ['measurements'],
+  owns: ['measurements', 'measureSettings'],
   commands,
   derive: [pinReadingsDerive, measurementVerdictsDerive],
 };

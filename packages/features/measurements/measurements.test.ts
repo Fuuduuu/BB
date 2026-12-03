@@ -61,8 +61,10 @@ function withContacts() {
 test('measurement_registry_starts_with_unreserved_owner', () => {
   const registry = buildRegistry(engineFeatures, RESERVED_FIELDS);
   expect(registry.reserved.has('measurements')).toBe(false);
-  expect(registry.reserved.has('measureSettings')).toBe(true);
-  expect(registry.commands.get('measurements.add')?.fields).toEqual(new Set(['measurements']));
+  expect(registry.reserved.has('measureSettings')).toBe(false);
+  expect(registry.commands.get('measurements.add')?.fields).toEqual(
+    new Set(['measurements', 'measureSettings']),
+  );
 });
 
 test('empty_snapshot_has_empty_pin_readings', () => {

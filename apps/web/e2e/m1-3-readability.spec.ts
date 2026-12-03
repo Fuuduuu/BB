@@ -104,6 +104,15 @@ test('measure_panel_fits_280px_and_history_fits_240px', async ({ page }) => {
     }
   }
   await historyTab.focus();
+  for (const control of [
+    history.getByRole('button', { name: 'Muuda', exact: true }),
+    history.getByRole('combobox', { name: 'Režiim', exact: true }),
+    history.getByRole('combobox', { name: 'Hinnang', exact: true }),
+    history.getByRole('combobox', { name: 'Komponent', exact: true }),
+  ]) {
+    await page.keyboard.press('Tab');
+    await expect(control).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   const firstDelete = rows.first().getByRole('button', { name: /^Kustuta mõõtmine / });
   await expect(firstDelete).toBeFocused();

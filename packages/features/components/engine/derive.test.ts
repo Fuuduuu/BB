@@ -47,6 +47,7 @@ test('unplaced_keys_come_from_components_module', () => {
       ...RESERVED_FIELDS,
       'components',
       'measurements',
+      'measureSettings',
       'connections',
       'junctions',
       'netLabels',

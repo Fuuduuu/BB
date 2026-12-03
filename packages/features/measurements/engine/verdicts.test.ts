@@ -1,29 +1,13 @@
 import { newBoardDoc } from '@pcbk/domain';
 import { createEngine } from '@pcbk/engine';
-import type { CommandSpec } from '@pcbk/engine';
 import { expect, test } from 'vitest';
-import { z } from 'zod';
 import { engineFeatures, RESERVED_FIELDS } from '../../engine';
 
-declare module '@pcbk/contracts' {
-  interface CommandMap {
-    'test.setTolerancePct': number;
-  }
-}
-
 test('measurement_verdicts_derive_follows_roles', () => {
-  const tolerance: CommandSpec<number> = {
-    id: 'test.setTolerancePct',
-    title: 'Test tolerance',
-    params: z.number(),
-    run(doc, pct) {
-      doc.measureSettings.voltageTolerancePct = pct;
-    },
-  };
   const takenAt = '2026-12-03T08:00:00Z';
   const { engine, host } = createEngine({
-    modules: [...engineFeatures, { id: 'test', owns: ['measureSettings'], commands: [tolerance] }],
-    reserved: RESERVED_FIELDS.filter((key) => key !== 'measureSettings'),
+    modules: engineFeatures,
+    reserved: RESERVED_FIELDS,
     clock: { now: () => takenAt },
   });
   host.load('verdict-test', newBoardDoc('Katseplaat'), false);
@@ -65,7 +49,12 @@ test('measurement_verdicts_derive_follows_roles', () => {
     ).toBe(true);
   }
   expect(verdicts()).toEqual({ msr_1: { verdict: 'low' } });
-  expect(engine.execute('test.setTolerancePct', 15).ok).toBe(true);
+  expect(
+    engine.execute('measurements.setTolerance', {
+      ...engine.snapshot().doc.measureSettings,
+      voltageTolerancePct: 15,
+    }).ok,
+  ).toBe(true);
   expect(verdicts()).toEqual({ msr_1: { verdict: 'ok' } });
   expect(engine.undo().ok).toBe(true);
   expect(verdicts()).toEqual({ msr_1: { verdict: 'low' } });

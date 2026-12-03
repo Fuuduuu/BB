@@ -3,8 +3,18 @@ import { connectBeepPins } from '@pcbk/domain/rules';
 import { CommandTargetNotFound, reject } from '@pcbk/engine';
 import type { CommandSpec } from '@pcbk/engine';
 import { selectComponent } from '../../components/contract';
-import { AddMeasurementSchema, BeepRecordSchema, RemoveMeasurementSchema } from '../contract';
-import type { AddMeasurementParams, BeepRecordParams, RemoveMeasurementParams } from '../contract';
+import {
+  AddMeasurementSchema,
+  BeepRecordSchema,
+  RemoveMeasurementSchema,
+  SetToleranceSchema,
+} from '../contract';
+import type {
+  AddMeasurementParams,
+  BeepRecordParams,
+  RemoveMeasurementParams,
+  SetToleranceParams,
+} from '../contract';
 
 function pinLabel(doc: BoardDoc, { c, p, uid }: MeasuredPin): string {
   const component = selectComponent({ doc }, c);
@@ -82,4 +92,13 @@ const recordBeep: CommandSpec<BeepRecordParams> = {
   },
 };
 
-export const commands = [add, remove, recordBeep];
+const setTolerance: CommandSpec<SetToleranceParams> = {
+  id: 'measurements.setTolerance',
+  title: 'measurements.setTolerance',
+  params: SetToleranceSchema,
+  run(doc, settings) {
+    doc.measureSettings = settings;
+  },
+};
+
+export const commands = [add, remove, recordBeep, setTolerance];

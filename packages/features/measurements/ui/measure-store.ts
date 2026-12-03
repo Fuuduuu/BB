@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { MeasuredPin, Measurement } from '@pcbk/domain';
+import { defaultFilters, type MeasurementFilters } from './measurement-filters';
 
 export type Power = Measurement['power'];
 export type MeasureMode = Measurement['mode'];
@@ -10,6 +11,7 @@ interface MeasureState {
   measureAt: MeasuredPin | null;
   blackProbe: MeasuredPin | null;
   mode: MeasureMode;
+  filters: MeasurementFilters;
   drafts: Record<PairKey, Draft>;
   lastPower: Power;
   focusTick: number;
@@ -20,6 +22,7 @@ interface MeasureStore extends MeasureState {
   setMeasureAt(pin: MeasuredPin): void;
   setBlackProbe(pin: MeasuredPin | null): void;
   setMode(mode: MeasureMode): void;
+  setFilters(change: Partial<MeasurementFilters>): void;
   setDraft(pair: PairKey, draft: Draft): void;
   clearDraft(pair: PairKey): void;
   requestFocus(): void;
@@ -31,6 +34,7 @@ const initial: MeasureState = {
   measureAt: null,
   blackProbe: null,
   mode: 'voltage',
+  filters: defaultFilters,
   drafts: {},
   lastPower: 'unknown',
   focusTick: 0,
@@ -47,6 +51,7 @@ export const useMeasureStore = create<MeasureStore>((set) => ({
     set((state) => (state.measureAt?.uid === pin.uid ? state : { measureAt: pin })),
   setBlackProbe: (blackProbe) => set({ blackProbe }),
   setMode: (mode) => set({ mode }),
+  setFilters: (change) => set(({ filters }) => ({ filters: { ...filters, ...change } })),
   setDraft: (pair, draft) => set(({ drafts }) => ({ drafts: { ...drafts, [pair]: draft } })),
   clearDraft: (pair) =>
     set(({ drafts }) => {

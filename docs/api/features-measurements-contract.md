@@ -48,3 +48,16 @@ export type RemoveMeasurementParams = {
 ```ts
 export const RemoveMeasurementSchema: ZodType<RemoveMeasurementParams>;
 ```
+
+### `SetToleranceParams`
+```ts
+export type SetToleranceParams = {
+    voltageTolerancePct: number;
+    voltageToleranceMinV: number;
+};
+```
+
+### `SetToleranceSchema`
+```ts
+export const SetToleranceSchema: ZodType<SetToleranceParams>;
+```

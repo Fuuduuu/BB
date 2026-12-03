@@ -6,16 +6,24 @@ Sisenemispunkt: `packages/domain/src/measure/index.ts`
 
 ### `formatReading`
 ```ts
-export function formatReading(reading: {
+export function formatReading(reading: ParsedReading, mode: ReadingMode): string;
+```
+
+### `ParsedReading`
+```ts
+export type ParsedReading = {
     value: number;
-}, mode: ReadingMode): string;
+} | {
+    overload: true;
+};
 ```
 
 ### `parseReading`
 ```ts
-export function parseReading(text: string, mode: ReadingMode): {
+export function parseReading(text: string, mode: 'voltage'): {
     value: number;
 } | null;
+export function parseReading(text: string, mode: ReadingMode): ParsedReading | null;
 ```
 
 ### `PinReading`
@@ -51,5 +59,5 @@ export const PinReadingsSchema: ZodType<{ [x: string]: { measurementId: string; 
 
 ### `ReadingMode`
 ```ts
-export type ReadingMode = 'voltage';
+export type ReadingMode = 'voltage' | 'resistance' | 'diode';
 ```

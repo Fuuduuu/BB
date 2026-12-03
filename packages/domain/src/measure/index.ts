@@ -4,4 +4,4 @@ export {
   type PinReading,
   type PinReadingSource,
 } from './pin-readings';
-export { formatReading, parseReading, type ReadingMode } from './reading';
+export { formatReading, parseReading, type ParsedReading, type ReadingMode } from './reading';

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useEngine, useSnapshot } from '@pcbk/client';
-import { Button, TrashIcon } from '@pcbk/ui';
+import type { Measurement } from '@pcbk/domain';
+import { Button, TrashIcon, useSessionStore, useViewStore } from '@pcbk/ui';
 import { resolveContact } from './contacts';
 import { commandError, measureEt, measurementListText } from './i18n/et';
 import { useMeasureStore } from './measure-store';
@@ -51,6 +52,18 @@ export function MeasurementList() {
       )
     : sorted;
   const text = measurementListText.filters;
+
+  function measureAgain({ at, ref, mode }: Measurement) {
+    const store = useMeasureStore.getState();
+    useSessionStore.getState().setSelection({
+      items: resolveContact(snapshot, at) ? [{ kind: 'pin', componentId: at.c, id: at.p }] : [],
+    });
+    store.setMeasureAt(at);
+    store.setBlackProbe(ref ?? null);
+    store.setMode(mode);
+    useViewStore.getState().setContextOpen(true);
+    store.requestFocus();
+  }
 
   return (
     <>
@@ -145,6 +158,14 @@ export function MeasurementList() {
                   )}
                   {evaluation?.hint && <span>{measurementListText.hints[evaluation.hint]}</span>}
                   {removed && <span>{measurementListText.removedContact}</span>}
+                  {measurement.staleByRepairId && (
+                    <div className="pcbk-measurement-row__stale">
+                      <span data-stale>{measurementListText.beforeRepair}</span>
+                      <Button variant="ghost" onClick={() => measureAgain(measurement)}>
+                        {measurementListText.measureAgain}
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <Button
                   variant="ghost"

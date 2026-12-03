@@ -4,6 +4,8 @@ export const measurementListText = {
   tab: 'Mõõtmised',
   empty: 'Vali jalg ja sisesta väärtus. Esimene mõõtmine on tavaliselt toitesisend GND suhtes.',
   removedContact: 'kontakt kustutatud',
+  beforeRepair: 'Enne remonti',
+  measureAgain: 'Mõõda uuesti',
   remove: 'Kustuta mõõtmine',
   removeLabel: (value: string, pair: string) => `Kustuta mõõtmine ${value} ${pair}`,
   overload: 'OL',

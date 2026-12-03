@@ -1,0 +1,14 @@
+.pcbk-repair-form {
+  display: grid;
+  gap: 12px;
+}
+
+.pcbk-repair-form output {
+  color: var(--ink-2);
+}
+
+.pcbk-repair-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

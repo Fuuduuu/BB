@@ -1,6 +1,6 @@
 # M3 · Mõõtmise täisvoog ja remont: teostusplaan
 
-**Olek:** mustand 2026-12-03 ja ootab kasutaja kinnitust otsustele O1–O7. Kaardid kirjutatakse vahetult enne iga ülesannet ([snaipriülesanded](../tasks/README.md)). Hetkeseis on [STATUS-es](../STATUS.md).
+**Olek:** kinnitatud 2026-12-03. Kasutaja kinnitas soovitused O1–O7 („Jah, kinnitan“). Kaardid kirjutatakse vahetult enne iga ülesannet ([snaipriülesanded](../tasks/README.md)). Hetkeseis on [STATUS-es](../STATUS.md).
 
 **Eesmärk:** tehnik mõõdab pinget, takistust, dioodi ja läbivust ainult klaviatuuriga. Äpp hindab iga pinget mõlema sondi järgi ja värvib jala. Kahtlased mõõtmised on ühes vaates. Remonditoiming märgib mõjutatud mõõtmised „enne remonti“, et tehnik teaks, mida uuesti mõõta. Iga käsu leiab `Ctrl+K`-ga eesti keeles, ja `?` näitab kõiki kiirklahve.
 
@@ -38,7 +38,7 @@ Kontrollitud `main`-is `0a4e6a9`.
 
 ## Kavandatud otsused
 
-1. **Üks parser, neli režiimi.** `parseReading(text, mode)` toetab kõiki nelja režiimi 04 reeglite järgi. Takistus aktsepteerib ühikut `Ω`/`ohm`, diood ja pinge `V`. `OL` annab takistusel ja dioodil `{ overload: true }`. Läbivusel väärtust pole (piiks jah/ei). Mõõda-plokk ja import kasutavad sama parserit.
+1. **Üks parser kolmele väärtusega režiimile.** `parseReading(text, mode)` loeb pinget, takistust ja dioodi 04 reeglite järgi. Takistus aktsepteerib ühikut `Ω`/`ohm`, diood ja pinge `V`. `OL` annab takistusel ja dioodil `{ overload: true }`. Läbivusel väärtust pole (piiks jah/ei), seega see parserit ei kasuta. Mõõda-plokk ja import kasutavad sama parserit.
 2. **Hinnang on tuletis, mitte andmed.** `evaluate` ja `latestVerdicts` on puhtad funktsioonid domeenis (`packages/domain/src/measure`), mida ei salvestata. Hinnang järgib täpselt 04 tabelit ja kontrollväärtusi. Jala värv tuleb jala viimasest kehtivast hinnangust; `none` jätab jala neutraalseks.
 3. **Kiirsisestus kõigis režiimides.** Mõõda-ploki režiimivalik on klaviatuuriga. `Enter` salvestab, `Alt+↓` liigub järgmisele jalale ja sisestusväli saab fookuse. Mustand, must sond ja koht püsivad tööriista, filtri, vahekaardi ning Plaat/Skeem vahetusel (07 „Valmis kui“ ja BenchBeepi BB-01, BB-04, BB-11).
 4. **Remont on üks käsk ja üks ajaloosamm.** `repair.add` lisab `RepairAction`-i ja seab mõjupiirkonna kehtivatele mõõtmistele `staleByRepairId`. Mõju on komponent, valitud võrgud, kogu plaat või mitte midagi. Remondi kustutamine (`Ctrl+Z` või „Kustuta remont“) eemaldab `staleByRepairId` samadelt mõõtmistelt. Aegunud mõõtmine jääb alles, sellel on silt „enne remonti“ ja hinnang `none`.
@@ -92,7 +92,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
 **Osa A · Mõõtmise tuum**
 
 1. **`parseReading` kõigile režiimidele** (rada A, otsus 1).
-   - `ReadingMode` saab neli väärtust. Takistus `10k`, `4k7`, `10 kΩ`, `2,2 M`; diood `0,62`, `620 mV`; `OL` suur- või väiketähtedega.
+   - `ReadingMode` on `voltage`, `resistance` või `diode` ([M3-6](../tasks/M3-6.md)). Takistus `10k`, `4k7`, `10 kΩ`, `2,2 M`; diood `0,62`, `620 mV`; `OL` suur- või väiketähtedega.
    - Vigane sisend annab `null` 04 reeglite järgi (`3 5 V`, `1 000`).
    - `formatReading` kuvab oomid ja `OL`.
 2. **Hindamine ja jala hinnang** (rada B, otsus 2, O2).

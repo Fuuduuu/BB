@@ -18,7 +18,7 @@
 - `Measurement` kannab ka `overload`, `beep`, `power` ja `staleByRepairId`;
 - `measureSettings` sisaldab `voltageTolerancePct` ja `voltageToleranceMinV`;
 - `repairs[]` (`RepairAction`) koos mõjuga (`affects`);
-- `damageAreas` (`DamageArea`);
+- `areas` (`DamageArea`);
 - progressi loendur `suspectMeasurements`.
 
 ## Juba tehtud
@@ -33,7 +33,7 @@ Kontrollitud `main`-is `0a4e6a9`.
 - **`parseReading` loeb ainult pinget** (`packages/domain/src/measure/reading.ts`, `ReadingMode = 'voltage'`). Koma, kordajad `m`/`k`/`M` ja kuju `4k7` töötavad. `OL` ja oomi ühik puuduvad.
 - **Hindamist pole.** `evaluate` ja `latestVerdicts` puuduvad. `pinReadings` annab jala viimase pinge, kuid mitte hinnangut. Näidupillil (`ReadingLabels.tsx`) hinnanguvärvi pole.
 - **Mõõtmiste nimekiri** (`MeasurementList.tsx`, 75 rida) on ajajärjestuses ja kustutamisega, aga ilma filtrite ja kahtlaste vaateta.
-- **Remonti pole.** Moodulit `repair` pole, ning `repairs[]` ja `damageAreas` jäävad tühjaks. Logi vahekaarti pole.
+- **Remonti pole.** Moodulit `repair` pole, ning `repairs[]` ja `areas` jäävad tühjaks. Logi vahekaarti pole.
 - **Käsuregistrit pole.** `ToolSpec` ja `ContextMenuItemSpec` kannavad eestikeelset nime, mooduli `KeySpec` ja kesta `SHELL_KEYS` mitte. `Ctrl+K` ja `?` on vabad.
 
 ## Kavandatud otsused
@@ -103,7 +103,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
    - Mõõda-plokk pakub takistust ja dioodi, ning `OL`-i kahes viimases.
    - Režiimi saab valida klaviatuuriga. 20 pinget järjest ainult klaviatuuriga (`Alt+↓`, number, `Enter`) läbib Playwrighti.
    - Koht, must sond ja mustand püsivad vahetustel; eelmise jala väärtus ei salvestu uuele jalale (BB-01, BB-04, BB-11 regressioon).
-4. **Hinnang ekraanil, nimekiri ja tolerants** (rada A, O2, O3).
+4. **Hinnang ekraanil, nimekiri ja tolerants** (rada A, O2, O3). Kasutaja 2026-12-03: ülesannete 3 ja 4 nähtav tuum (takistus, diood, `OL`, hinnang pillil ja nimekirjas) on koos kaardil [M3-8](../tasks/M3-8.md) (rada B, sest käsu leping muutub). Filtrid, kahtlaste vaade, tolerantsi seade, 20 pinge klaviatuurikatse ja vahetuste regressioon tulevad järgmisele kaardile.
    - Jala pill ja skeemi olekumärk värvuvad hinnangu järgi. Mõõtmise real on hinnang ja vihje.
    - Nimekirjas on filtrid režiimi, hinnangu ja komponendi järgi ning vaade „Kahtlased“. Kustutatud kontaktiga mõõtmine kannab silti „kontakt kustutatud“.
    - Tolerantsi seade on projekti seadetes ja arvutab hinnangud kohe ümber.
@@ -122,7 +122,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
    - Mõjupiirkonna mõõtmised saavad `staleByRepairId` samas ajaloosammus. Üks `Ctrl+Z` taastab mõlemad.
    - Komponendi kontekstimenüüs ja võrgu omadustes on „Märgi remont“. Aegunud mõõtmise juures pakutakse „Mõõda uuesti“.
 8. **Kahjustatud alad ja logi** (rada A, O6).
-   - Tööriist joonistab fotole ristküliku või ellipsi koos tekstiga (`damageAreas`).
+   - Tööriist joonistab fotole ristküliku või ellipsi koos tekstiga (`areas`).
    - Projektimooduli logi vahekaart näitab remonte ja kahjustatud alasid ajajärjestuses. Klõps valib asja lõuendil.
 
 **Osa D · Töölauakatse järel** (algab tehniku katse tulemuse põhjal)

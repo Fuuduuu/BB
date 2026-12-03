@@ -219,7 +219,7 @@ Tekstimärkused (`textNotes`) ei kuulu M2-sse: neid omab moodul `dimensions` ja 
 
 ## M3 · Mõõtmise täisvoog ja remont
 
-M3 tööjärje sisend on [M2.4 töölauakatse](plans/M2-4-toolauakatse.md). Kasutajaga 2026-11-29 kokku lepitud töö:
+M3 tööjärje sisend on [M2.4 töölauakatse](plans/M2-4-toolauakatse.md). Teostusplaan: [M3 plaan](plans/M3-mootmise-taisvoog-ja-remont.md). Kasutajaga 2026-11-29 kokku lepitud töö:
 
 - **GND-soovitus.** Mõõda-plokk pakub ühe klõpsuga konkreetset jalga konfliktita maandusrolliga võrgus. Tehnik kinnitab vastaspunkti. Eraldi maandusvõrgud jäävad valikus eristatavaks.
 - **Ühe käega mõõtmine.** Proovi eraldi tegevust „Salvesta ja järgmine“. Tavaline `Enter` jätab sama jala kordusmõõtmiseks. Edasi liigutakse sama komponendi piires ainult õnnestunud salvestusel. Viimasel jalal jääb valik paigale. Salvestusvea korral säilivad jalg ja mustand. Võrdle aega ja valele jalale salvestatud kirjete arvu töölauakatse tulemustega.

@@ -82,7 +82,6 @@ test('invalid_voltage_returns_null', () => {
   for (const reading of invalidReadings) {
     expect(parseReading(reading, 'voltage'), reading).toBeNull();
   }
-  expect(parseReading('5', 'resistance' as 'voltage')).toBeNull();
 });
 
 test('format_reading_uses_decimal_comma_and_millivolts', () => {
@@ -109,4 +108,75 @@ test('format_reading_switches_unit_after_rounding', () => {
   expect(formatReading({ value: 0.999999 }, 'voltage')).toBe('1 V');
   expect(formatReading({ value: -0.999999 }, 'voltage')).toBe('-1 V');
   expect(formatReading({ value: 0.999994 }, 'voltage')).toBe('999,99 mV');
+});
+
+test('parse_reading_resistance_units_and_multipliers', () => {
+  for (const [text, value] of [
+    ['10k', 10_000],
+    ['4k7', 4700],
+    ['10 kΩ', 10_000],
+    ['2,2 M', 2_200_000],
+    ['470 ohm', 470],
+    ['470 OHM', 470],
+    ['0,6', 0.6],
+    ['5', 5],
+    [' 3m3 Ω ', 0.0033],
+  ] as const) {
+    expect(parseReading(text, 'resistance'), text).toEqual({ value });
+  }
+  expect(parseReading('-5', 'resistance')).toBeNull();
+});
+
+test('parse_reading_diode_volts_and_millivolts', () => {
+  for (const [text, value] of [
+    ['0,62', 0.62],
+    ['620 mV', 0.62],
+    ['0.623V', 0.623],
+    [' 620 mv ', 0.62],
+  ] as const) {
+    expect(parseReading(text, 'diode'), text).toEqual({ value });
+  }
+  expect(parseReading('-0,6', 'diode')).toBeNull();
+});
+
+test('parse_reading_overload_only_for_resistance_and_diode', () => {
+  for (const text of ['OL', 'ol', ' OL ', 'oL']) {
+    for (const mode of ['resistance', 'diode'] as const) {
+      expect(parseReading(text, mode)).toEqual({ overload: true });
+    }
+    expect(parseReading(text, 'voltage')).toBeNull();
+  }
+});
+
+test('invalid_resistance_and_diode_return_null', () => {
+  for (const mode of ['resistance', 'diode'] as const) {
+    for (const text of ['3 5', '3 ,5', '3. 5', '1 000', '', 'k', '5K', '-0', 'O L', 'OL1']) {
+      expect(parseReading(text, mode), text).toBeNull();
+    }
+  }
+  expect(parseReading('10 kV', 'resistance')).toBeNull();
+  expect(parseReading('OL Ω', 'resistance')).toBeNull();
+  expect(parseReading('5Ω', 'diode')).toBeNull();
+  expect(parseReading('OL V', 'diode')).toBeNull();
+});
+
+test('format_reading_resistance_diode_and_overload', () => {
+  for (const [value, formatted] of [
+    [0.6, '0,6 Ω'],
+    [470, '470 Ω'],
+    [999.994, '999,99 Ω'],
+    [999.996, '1 kΩ'],
+    [4700, '4,7 kΩ'],
+    [999_994, '999,99 kΩ'],
+    [999_999.9, '1 MΩ'],
+    [2_200_000, '2,2 MΩ'],
+  ] as const) {
+    expect(formatReading({ value }, 'resistance')).toBe(formatted);
+  }
+  expect(formatReading({ value: 0.623 }, 'diode')).toBe('0,623 V');
+  expect(formatReading({ value: 0.6234 }, 'diode')).toBe('0,623 V');
+  expect(formatReading({ value: 0.62 }, 'diode')).toBe('0,62 V');
+  for (const mode of ['resistance', 'diode', 'voltage'] as const) {
+    expect(formatReading({ overload: true }, mode)).toBe('OL');
+  }
 });

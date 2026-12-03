@@ -8,6 +8,15 @@ export const measurementListText = {
   removeLabel: (value: string, pair: string) => `Kustuta mõõtmine ${value} ${pair}`,
   overload: 'OL',
   unavailable: '—',
+  filters: {
+    all: 'Kõik',
+    verdict: 'Hinnang',
+    component: 'Komponent',
+    suspects: 'Kahtlased',
+    none: 'Hinnanguta',
+    empty: 'Filtrile vastavaid mõõtmisi pole.',
+    count: (shown: number, total: number) => `${shown} / ${total} mõõtmist`,
+  },
   modes: { resistance: 'Takistus', diode: 'Diood', continuity: 'Läbivus' },
   beepResult: { yes: 'piiksub', no: 'ei piiksu' },
   verdicts: { ok: 'OK', low: 'Madal', high: 'Kõrge', short: 'Lühise kahtlus' },
@@ -20,8 +29,11 @@ export const measurementListText = {
 export const measureEt = {
   title: 'Mõõda',
   list: { title: measurementListText.tab },
-  summary: (count: number) =>
-    count === 0 ? null : `${count} ${count === 1 ? 'mõõtmine' : 'mõõtmist'}`,
+  summary(count: number, suspects = 0) {
+    if (count === 0) return null;
+    const total = `${count} ${count === 1 ? 'mõõtmine' : 'mõõtmist'}`;
+    return suspects ? `${total} · ${suspects} ${suspects === 1 ? 'kahtlane' : 'kahtlast'}` : total;
+  },
   redProbe: 'Punane sond',
   blackProbe: 'Must sond',
   pickBlack: 'Vali musta sondi jalg',
@@ -67,6 +79,16 @@ export const measureEt = {
     sameProbe: 'Vali vastaspunktiks teine jalg.',
     failed: 'Mõõtmist ei saanud muuta. Proovi uuesti.',
   },
+} as const;
+
+export const toleranceText = {
+  summary: (pct: string, minV: string) => `Tolerants: ${pct} % · vähemalt ${minV} V`,
+  edit: 'Muuda',
+  cancel: 'Loobu',
+  percent: 'Protsent',
+  minimum: 'Vähemalt',
+  invalidPercent: 'Sisesta protsent 0–100, nt 10.',
+  invalidMinimum: 'Sisesta pinge 0–10 V, nt 0,1.',
 } as const;
 
 export const beepEt = {

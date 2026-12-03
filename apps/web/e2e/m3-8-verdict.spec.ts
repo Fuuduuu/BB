@@ -63,7 +63,7 @@ test('measure_verdict_colours_pill_on_board', async ({ page }) => {
   await expect(ok).toBeVisible();
   await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
   const list = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
-  await expect(list.getByText('OK', { exact: true })).toBeVisible();
+  await expect(list.getByRole('listitem').getByText('OK', { exact: true })).toBeVisible();
   await expect(list.getByText('Madal', { exact: true })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Salvestatud' })).toBeVisible();
   await page.mouse.move(8, 8);

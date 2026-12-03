@@ -31,6 +31,10 @@ export const AddMeasurementSchema = z.union([
   twoProbeReading.extend({ overload: z.literal(true) }),
 ]);
 export const RemoveMeasurementSchema = z.strictObject({ id: IdSchema });
+export const SetToleranceSchema = z.strictObject({
+  voltageTolerancePct: z.number().min(0).max(100),
+  voltageToleranceMinV: z.number().min(0).max(10),
+});
 export const BeepRecordSchema = z.strictObject({
   measurementId: IdSchema,
   connectionId: IdSchema,
@@ -43,6 +47,7 @@ export const BeepRecordSchema = z.strictObject({
 
 export type AddMeasurementParams = z.infer<typeof AddMeasurementSchema>;
 export type RemoveMeasurementParams = z.infer<typeof RemoveMeasurementSchema>;
+export type SetToleranceParams = z.infer<typeof SetToleranceSchema>;
 export type BeepRecordParams = z.infer<typeof BeepRecordSchema>;
 
 export function pinReadingText(snapshot: Snapshot, pinUid: string): string | undefined {
@@ -54,6 +59,7 @@ declare module '@pcbk/contracts' {
   interface CommandMap {
     'measurements.add': AddMeasurementParams;
     'measurements.remove': RemoveMeasurementParams;
+    'measurements.setTolerance': SetToleranceParams;
     'beep.record': BeepRecordParams;
   }
 

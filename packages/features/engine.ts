@@ -19,7 +19,6 @@ export const engineFeatures = [
 
 // Veel ehitamata moodulite väljad.
 export const RESERVED_FIELDS: DocKey[] = [
-  'measureSettings',
   'repairs',
   'areas',
   'dimensions',

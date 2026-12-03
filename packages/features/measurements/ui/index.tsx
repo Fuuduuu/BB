@@ -11,6 +11,7 @@ import { READING_LABELS_LAYER } from './layers/ReadingLabels';
 import { MeasureAgain } from './MeasureAgain';
 import { MeasureBlock } from './MeasureBlock';
 import { MeasurementList } from './MeasurementList';
+import { isSuspect } from './measurement-filters';
 import { useMeasureStore } from './measure-store';
 import { pickRefToolSpec } from './PickRefTool';
 import { PinMeasurements } from './PinMeasurements';
@@ -66,7 +67,13 @@ export function createMeasurementsUi(ids: IdGen): UiModule {
         id: 'measurements',
         title: measureEt.list.title,
         order: 3,
-        summary: (snapshot) => measureEt.summary(snapshot.doc.measurements.length),
+        summary: ({ doc, derived }) =>
+          measureEt.summary(
+            doc.measurements.length,
+            Object.values(derived.measurementVerdicts ?? {}).filter(({ verdict }) =>
+              isSuspect(verdict),
+            ).length,
+          ),
         render: () => <MeasurementList />,
       },
     ],

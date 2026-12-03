@@ -6,7 +6,7 @@ Sisenemispunkt: `packages/features/measurements/contract.ts`
 
 ### `AddMeasurementParams`
 ```ts
-export type AddMeasurementParams = { id: string; power: "unknown" | "on" | "off"; at: { c: string; p: string; uid: string; }; takenAt: string; mode: "voltage"; value: number; note?: string | undefined; ref?: { c: string; p: string; uid: string; } | undefined; } | { id: string; power: "unknown" | "on" | "off"; at: { c: string; p: string; uid: string; }; takenAt: string; mode: "continuity"; ref: { c: string; p: string; uid: string; }; beep: boolean; note?: string | undefined; };
+export type AddMeasurementParams = { id: string; power: "unknown" | "on" | "off"; at: { c: string; p: string; uid: string; }; takenAt: string; mode: "voltage"; value: number; note?: string | undefined; ref?: { c: string; p: string; uid: string; } | undefined; } | { id: string; power: "unknown" | "on" | "off"; at: { c: string; p: string; uid: string; }; takenAt: string; mode: "continuity"; ref: { c: string; p: string; uid: string; }; beep: boolean; note?: string | undefined; } | { id: string; power: "unknown" | "on" | "off"; at: { c: string; p: string; uid: string; }; takenAt: string; mode: "diode" | "resistance"; ref: { c: string; p: string; uid: string; }; value: number; note?: string | undefined; } | { id: string; power: "unknown" | "on" | "off"; at: { c: string; p: string; uid: string; }; takenAt: string; mode: "diode" | "resistance"; ref: { c: string; p: string; uid: string; }; overload: true; note?: string | undefined; };
 ```
 
 ### `AddMeasurementSchema`

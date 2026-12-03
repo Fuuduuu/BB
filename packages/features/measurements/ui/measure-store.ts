@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { MeasuredPin, Measurement } from '@pcbk/domain';
 
 export type Power = Measurement['power'];
-export type MeasureMode = 'voltage' | 'continuity';
+export type MeasureMode = Measurement['mode'];
 type PairKey = string;
 type Draft = { text: string; power: Power };
 

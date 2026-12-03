@@ -2,6 +2,7 @@ import { IdSchema, MeasuredPinSchema, MeasurementSchema, TimestampSchema } from 
 import type { PinReading } from '@pcbk/domain';
 import type { Snapshot } from '@pcbk/contracts';
 import { formatReading } from '@pcbk/domain/measure';
+import type { Evaluation } from '@pcbk/domain/measure';
 import { z } from 'zod';
 
 const MeasurementInputSchema = MeasurementSchema.pick({
@@ -12,7 +13,11 @@ const MeasurementInputSchema = MeasurementSchema.pick({
   takenAt: true,
   note: true,
 });
-export const AddMeasurementSchema = z.discriminatedUnion('mode', [
+const twoProbeReading = MeasurementInputSchema.extend({
+  mode: z.enum(['resistance', 'diode']),
+  ref: MeasuredPinSchema,
+});
+export const AddMeasurementSchema = z.union([
   MeasurementInputSchema.extend({
     mode: z.literal('voltage'),
     value: z.number(),
@@ -22,6 +27,8 @@ export const AddMeasurementSchema = z.discriminatedUnion('mode', [
     ref: MeasurementInputSchema.shape.ref.unwrap(),
     beep: z.boolean(),
   }),
+  twoProbeReading.extend({ value: z.number().nonnegative() }),
+  twoProbeReading.extend({ overload: z.literal(true) }),
 ]);
 export const RemoveMeasurementSchema = z.strictObject({ id: IdSchema });
 export const BeepRecordSchema = z.strictObject({
@@ -52,5 +59,6 @@ declare module '@pcbk/contracts' {
 
   interface Derived {
     pinReadings: Record<string, PinReading>;
+    measurementVerdicts: Record<string, Evaluation>;
   }
 }

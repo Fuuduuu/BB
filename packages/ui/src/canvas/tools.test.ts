@@ -52,7 +52,7 @@ function setup(
     sessionId: 'board',
     rev: 0,
     doc: newBoardDoc('Plaat'),
-    derived: { unplacedBoard, unplacedSchematic: [], pinReadings: {} },
+    derived: { unplacedBoard, unplacedSchematic: [], pinReadings: {}, measurementVerdicts: {} },
     history: { canUndo: false, canRedo: false },
   };
   const api: ToolApi = {

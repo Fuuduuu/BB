@@ -51,6 +51,53 @@ function openList() {
   return within(screen.getByRole('tabpanel', { name }));
 }
 
+test('measurement_list_shows_verdict_and_hint', () => {
+  mountMeasurements({
+    seed(doc) {
+      for (const [pinId, roleId] of [
+        ['1', 'rol_5v'],
+        ['2', 'rol_gnd'],
+        ['4', 'rol_gnd'],
+      ] as const) {
+        const { c, p } = pinRef(pinId);
+        doc.netLabels.push({ id: 'lbl_' + p, anchor: { pin: { c, p } }, source: 'user', roleId });
+      }
+      const blackProbe = { ref: pinRef('4'), refLabel: 'U1.4' };
+      doc.measurements.push(
+        measurement({ ...blackProbe, id: 'msr_ok', value: 4.98 }),
+        measurement({ ...blackProbe, id: 'msr_low', value: 4.2 }),
+        measurement({ ...blackProbe, id: 'msr_swapped', value: -5 }),
+        measurement({
+          ...blackProbe,
+          id: 'msr_drop',
+          at: pinRef('2'),
+          atLabel: 'U1.2',
+          value: 0.07,
+        }),
+        measurement({ ...blackProbe, id: 'msr_short', mode: 'resistance', value: 0.6 }),
+        measurement({ ...blackProbe, id: 'msr_diode', mode: 'diode', value: 0.62 }),
+        measurement({
+          ...blackProbe,
+          id: 'msr_ol',
+          mode: 'diode',
+          value: undefined,
+          overload: true,
+        }),
+      );
+    },
+  });
+  const list = openList();
+  const row = (value: string) => within(list.getByText(value).closest('li')!);
+  expect(row('4,98 V').getByText('OK')).toBeTruthy();
+  expect(row('4,2 V').getByText('Madal')).toBeTruthy();
+  expect(row('-5 V').getByText('Kõrge')).toBeTruthy();
+  expect(row('-5 V').getByText('Sondid võivad olla vahetuses.')).toBeTruthy();
+  expect(row('70 mV').getByText('Maa-radade vahel on pingelang. Kontrolli maarada.')).toBeTruthy();
+  expect(row('0,6 Ω').getByText('Lühise kahtlus')).toBeTruthy();
+  expect(row('0,62 V').getByText('Diood')).toBeTruthy();
+  expect(row('OL').queryByText(/^(OK|Madal|Kõrge|Lühise kahtlus)$/)).toBeNull();
+});
+
 test('continuity_rows_show_beep_result', () => {
   const { clickPin } = mountMeasurements({
     seed: (doc) =>
@@ -257,7 +304,7 @@ test('list_displays_and_removes_legacy_modes', () => {
   const resistance = within(rows.find((row) => within(row).queryByText('Takistus'))!);
   const diode = within(rows.find((row) => within(row).queryByText('Diood'))!);
   const continuity = within(rows.find((row) => within(row).queryByText('Läbivus'))!);
-  expect(resistance.getByText('—')).toBeTruthy();
+  expect(resistance.getByText('2 kΩ')).toBeTruthy();
   expect(diode.getByText('OL')).toBeTruthy();
   expect(continuity.getByText('piiksub')).toBeTruthy();
   expect(list.getByText('0 V')).toBeTruthy();

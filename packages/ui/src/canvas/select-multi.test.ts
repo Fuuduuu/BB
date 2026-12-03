@@ -23,7 +23,7 @@ test('shift_click_toggles_component_and_pin', () => {
     sessionId: 'board',
     rev: 0,
     doc: newBoardDoc('Plaat'),
-    derived: { unplacedBoard: [], unplacedSchematic: [], pinReadings: {} },
+    derived: { unplacedBoard: [], unplacedSchematic: [], pinReadings: {}, measurementVerdicts: {} },
     history: { canUndo: false, canRedo: false },
   };
   const api: ToolApi = {

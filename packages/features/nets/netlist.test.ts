@@ -70,7 +70,12 @@ test('netlist_csv_lists_every_member', () => {
   expect(
     netlistCsv({
       doc: snapshot.doc,
-      derived: { unplacedBoard: [], unplacedSchematic: [], pinReadings: {} },
+      derived: {
+        unplacedBoard: [],
+        unplacedSchematic: [],
+        pinReadings: {},
+        measurementVerdicts: {},
+      },
     }),
   ).toBe(header);
 });

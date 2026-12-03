@@ -106,9 +106,9 @@ test('add_rejects_same_probe_twice', () => {
 });
 
 test.each([
-  { mode: 'resistance' },
+  { mode: 'resistance', ref: undefined },
   { mode: 'continuity' },
-  { mode: 'diode' },
+  { mode: 'diode', overload: true },
   { value: Infinity },
   { value: -Infinity },
   { value: NaN },

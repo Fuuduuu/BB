@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import type { Vec2 } from '@pcbk/domain';
 import { boardPads } from '@pcbk/domain/geometry';
+import type { Verdict } from '@pcbk/domain/measure';
 import { formatReading } from '@pcbk/domain/measure/reading';
 import {
   MONO_ADVANCE_EM,
@@ -27,6 +28,7 @@ interface ReadingLayout {
   angleDeg: number;
   shape: PadShape;
   text: string;
+  verdict: Verdict;
   placement: ReadingPlacement;
   showText: boolean;
   zoom: number;
@@ -35,6 +37,13 @@ interface ReadingLayout {
 const PILL_FONT_PX = 11;
 const PILL_HEIGHT_PX = 18;
 const PILL_PADDING_PX = 8;
+const verdictStroke: Record<Verdict, string> = {
+  ok: 'var(--ok)',
+  low: 'var(--danger)',
+  high: 'var(--danger)',
+  short: 'var(--warn)',
+  none: 'var(--ink-2)',
+};
 
 // Find the pad edge along the direction of the leader in board coordinates.
 function padRadius(
@@ -124,13 +133,14 @@ const ReadingLabel = memo(function ReadingLabel({
           <g transform={sceneTextMatrix(transform, { x, y })}>
             <rect
               data-reading-pill=""
+              data-verdict={layout.verdict}
               x={left}
               y={y + offset.y - halfHeight}
               width={width}
               height={2 * halfHeight}
               rx={halfHeight}
               fill="var(--panel)"
-              stroke="var(--ink-2)"
+              stroke={verdictStroke[layout.verdict]}
               strokeWidth={1.5}
               vectorEffect="non-scaling-stroke"
             />
@@ -220,6 +230,8 @@ function ReadingLabels({ snapshot, zoom, preview }: Parameters<LayerSpec['render
               angleDeg,
               shape,
               text,
+              verdict:
+                snapshot.derived.measurementVerdicts?.[reading.measurementId]?.verdict ?? 'none',
               placement,
               showText,
               zoom,

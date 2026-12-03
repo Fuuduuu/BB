@@ -1,4 +1,13 @@
 export {
+  evaluate,
+  evaluationContext,
+  latestVerdicts,
+  type EvaluateContext,
+  type Evaluation,
+  type Verdict,
+  type VerdictHint,
+} from './evaluate';
+export {
   pinReadings,
   PinReadingsSchema,
   type PinReading,

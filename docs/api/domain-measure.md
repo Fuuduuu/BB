@@ -4,9 +4,40 @@
 
 Sisenemispunkt: `packages/domain/src/measure/index.ts`
 
+### `evaluate`
+```ts
+export function evaluate(m: Readonly<Measurement>, ctx: EvaluateContext, settings: BoardDoc['measureSettings']): Evaluation;
+```
+
+### `EvaluateContext`
+```ts
+export interface EvaluateContext {
+    isActive(ref: MeasuredPin): boolean;
+    roleOf(ref: MeasuredPin): NetRole | undefined;
+}
+```
+
+### `Evaluation`
+```ts
+export interface Evaluation {
+    verdict: Verdict;
+    hint?: VerdictHint;
+}
+```
+
+### `evaluationContext`
+```ts
+export function evaluationContext(doc: BoardDoc): EvaluateContext;
+```
+
 ### `formatReading`
 ```ts
 export function formatReading(reading: ParsedReading, mode: ReadingMode): string;
+```
+
+### `latestVerdicts`
+```ts
+export function latestVerdicts(doc: BoardDoc): Record<string, Verdict>;
 ```
 
 ### `ParsedReading`
@@ -60,4 +91,14 @@ export const PinReadingsSchema: ZodType<{ [x: string]: { measurementId: string; 
 ### `ReadingMode`
 ```ts
 export type ReadingMode = 'voltage' | 'resistance' | 'diode';
+```
+
+### `Verdict`
+```ts
+export type Verdict = 'ok' | 'low' | 'high' | 'short' | 'none';
+```
+
+### `VerdictHint`
+```ts
+export type VerdictHint = 'probes_swapped' | 'ground_drop';
 ```

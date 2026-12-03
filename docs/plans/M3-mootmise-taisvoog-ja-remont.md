@@ -46,7 +46,7 @@ Kontrollitud `main`-is `0a4e6a9`.
    - tööriistad (`ToolSpec.label`) aktiivses vaates;
    - kontekstimenüü käsud (`ContextMenuItemSpec`), mille `available` on praeguse valiku jaoks tõene;
    - kesta käsud (võta tagasi, tee uuesti, vaate vahetus, teema, piilumine);
-   - mooduli klahvid, millel on uus valikuline väli `title`.
+   - mooduli klahvid, millel on uus valikuline väli `title`. *Täpsustus 2026-12-03 ([M3-9](../tasks/M3-9.md)): esimene palett võtab tööriistad, valiku toimingud ja vaate vahetuse; `KeySpec` ei muutu, sest klahvil pole kontekstikontrolli ja samad käsud on toimingutena olemas.*
 
    Ilma nimeta klahv paletti ei ilmu. Kontekstita käsk (näiteks piiksu nupud väljaspool piiksurežiimi) paletti ei ilmu.
 

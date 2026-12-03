@@ -36,6 +36,7 @@ test('context_menu_items_run_same_commands_as_keys', () => {
     ['Teisele pooleleF', 'F'],
     ['DubleeriCtrl+D', 'Control+D'],
     ['Eemalda paigutus plaadilt', null],
+    ['Märgi remont…', null],
   ]);
 
   const keyboard = registry.keys();
@@ -113,7 +114,7 @@ test('escape_closes_menu_without_change', () => {
   fireEvent.keyDown(document.activeElement!, { key: 'r' });
   fireEvent.keyDown(document.activeElement!, { key: 'n' });
   fireEvent.keyDown(document.activeElement!, { key: 'Enter', ctrlKey: true });
-  expect(entries()).toHaveLength(5);
+  expect(entries()).toHaveLength(6);
   expect(engine.snapshot()).toBe(before);
   expect(useViewStore.getState().navigatorOpen).toBe(navigatorOpen);
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
@@ -156,20 +157,26 @@ test('shift_f10_opens_menu_for_selection', () => {
   const opened = menu();
   fireEvent.contextMenu(svg, { button: 0, clientX: 0, clientY: 0 });
   expect(screen.getAllByRole('menu')).toEqual([opened]);
-  expect(entries()).toHaveLength(5);
+  expect(entries()).toHaveLength(6);
   fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
   expect(screen.queryByRole('menu')).toBeNull();
 
   act(() => useSessionStore.getState().setSelection({ items: [] }));
   fireEvent.keyDown(svg, { key: 'F10', shiftKey: true });
-  expect(entries().map((entry) => entry.textContent)).toEqual(['Lisa komponent siia']);
+  expect(entries().map((entry) => entry.textContent)).toEqual([
+    'Lisa komponent siia',
+    'Märgi remont…',
+  ]);
 });
 
 test('empty_area_menu_places_component_here', () => {
   const { svg, engine } = mountMeasurements();
   act(() => useViewStore.getState().setNavigatorOpen(false));
   open(svg, 420, 250);
-  expect(entries().map((entry) => entry.textContent)).toEqual(['Lisa komponent siia']);
+  expect(entries().map((entry) => entry.textContent)).toEqual([
+    'Lisa komponent siia',
+    'Märgi remont…',
+  ]);
   fireEvent.click(entries()[0]!);
   const library = within(screen.getByRole('tabpanel', { name: 'Teek' }));
   const search = library.getByRole('searchbox', { name: 'Otsi korpust' });

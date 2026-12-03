@@ -7,6 +7,8 @@ import { netInfo, netPadStyle, netRoleColor } from './nets/contract';
 import { createNetsUi, hideSchematicAirLine } from './nets/ui';
 import { createProjectUi } from './project/ui';
 import { createPhotoUi } from './photo/ui';
+import { affectedMeasurementIds } from './repair/engine/stale';
+import { createRepairUi } from './repair/ui';
 import { createSchematicUi } from './schematic/ui';
 
 export const uiFeatures = (
@@ -21,4 +23,5 @@ export const uiFeatures = (
   createNetsUi(ids, connectionPoints, saveTextFile),
   createMeasurementsUi(ids),
   createSchematicUi(),
+  createRepairUi(ids, affectedMeasurementIds),
 ];

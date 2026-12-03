@@ -102,3 +102,10 @@
   min-height: 28px;
   padding: 5px;
 }
+
+.pcbk-measurement-row__stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}

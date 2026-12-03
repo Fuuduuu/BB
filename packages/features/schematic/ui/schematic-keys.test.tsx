@@ -76,6 +76,7 @@ test('schematic_keys_and_menu_rotate_mirror_remove', () => {
     ['PeegeldaF', 'F'],
     ['Eemalda skeemilt', null],
     ['Näita plaadil', null],
+    ['Märgi remont…', null],
   ]);
   fireEvent.click(entries[3]!);
   expect(commands()).toEqual(['schematic.remove']);

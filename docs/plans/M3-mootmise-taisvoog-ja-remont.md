@@ -103,7 +103,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
    - Mõõda-plokk pakub takistust ja dioodi, ning `OL`-i kahes viimases.
    - Režiimi saab valida klaviatuuriga. 20 pinget järjest ainult klaviatuuriga (`Alt+↓`, number, `Enter`) läbib Playwrighti.
    - Koht, must sond ja mustand püsivad vahetustel; eelmise jala väärtus ei salvestu uuele jalale (BB-01, BB-04, BB-11 regressioon).
-4. **Hinnang ekraanil, nimekiri ja tolerants** (rada A, O2, O3). Kasutaja 2026-12-03: ülesannete 3 ja 4 nähtav tuum (takistus, diood, `OL`, hinnang pillil ja nimekirjas) on koos kaardil [M3-8](../tasks/M3-8.md) (rada B, sest käsu leping muutub). Filtrid, kahtlaste vaade, tolerantsi seade, 20 pinge klaviatuurikatse ja vahetuste regressioon tulevad järgmisele kaardile.
+4. **Hinnang ekraanil, nimekiri ja tolerants** (rada A, O2, O3). Kasutaja 2026-12-03: ülesannete 3 ja 4 nähtav tuum (takistus, diood, `OL`, hinnang pillil ja nimekirjas) on koos kaardil [M3-8](../tasks/M3-8.md) (rada B, sest käsu leping muutub). Filtrid, kahtlaste vaade, tolerantsi seade, 20 pinge klaviatuurikatse ja vahetuste regressioon on kaardil [M3-10](../tasks/M3-10.md). Eraldi projekti seadete vaadet pole, seega tolerants (failis projekti seade) on Mõõtmiste vahekaardis.
    - Jala pill ja skeemi olekumärk värvuvad hinnangu järgi. Mõõtmise real on hinnang ja vihje.
    - Nimekirjas on filtrid režiimi, hinnangu ja komponendi järgi ning vaade „Kahtlased“. Kustutatud kontaktiga mõõtmine kannab silti „kontakt kustutatud“.
    - Tolerantsi seade on projekti seadetes ja arvutab hinnangud kohe ümber.

@@ -4,7 +4,7 @@ import type { Measurement } from '@pcbk/domain';
 import { Button, TrashIcon, useSessionStore, useViewStore } from '@pcbk/ui';
 import { resolveContact } from './contacts';
 import { commandError, measureEt, measurementListText } from './i18n/et';
-import { useMeasureStore } from './measure-store';
+import { pairKey, useMeasureStore } from './measure-store';
 import { displayValue } from './measurement-display';
 import {
   matchesMeasurementFilters,
@@ -53,8 +53,10 @@ export function MeasurementList() {
     : sorted;
   const text = measurementListText.filters;
 
-  function measureAgain({ at, ref, mode }: Measurement) {
+  function measureAgain({ at, ref, mode, power }: Measurement) {
     const store = useMeasureStore.getState();
+    const pair = pairKey(at, ref ?? null);
+    store.setDraft(pair, { text: store.drafts[pair]?.text ?? '', power });
     useSessionStore.getState().setSelection({
       items: resolveContact(snapshot, at) ? [{ kind: 'pin', componentId: at.c, id: at.p }] : [],
     });

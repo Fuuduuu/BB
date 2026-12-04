@@ -1,0 +1,70 @@
+.pcbk-area-editor,
+.pcbk-repair-log {
+  display: grid;
+  gap: 12px;
+}
+
+.pcbk-area-editor > button {
+  justify-self: start;
+}
+
+.pcbk-repair-log h3 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.pcbk-repair-log :is(ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pcbk-repair-log li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pcbk-repair-log__entry {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.pcbk-repair-log__entry:hover {
+  background: var(--well);
+}
+
+.pcbk-repair-log__detail,
+.pcbk-repair-log time {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.pcbk-area-hud {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Keep all five tab names visible at the navigator's minimum width. */
+@container navigator-tabs (max-width: 240px) {
+  .pcbk-tabs:has(> #pcbk-tab-repair\.log) > button {
+    padding-inline: 0;
+    letter-spacing: -0.15px;
+  }
+}

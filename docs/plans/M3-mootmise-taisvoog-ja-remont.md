@@ -134,6 +134,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
     - Eraldi tegevus liigub sama komponendi järgmisele jalale ainult õnnestunud salvestusel. Viimasel jalal jääb valik paigale. Vea korral säilivad jalg ja mustand. Tavaline `Enter` jääb samale jalale.
     - Kaardile läheb võrdlus töölauakatse ajaga ja valele jalale salvestatud kirjetega.
     - Käänupunkti menüü (leid 11) lisatakse siia ainult siis, kui töölauakatse seda nõuab.
+    - [Läbimängu](M3-toolauakatse.md) leiud 2026-12-04, otsustatakse koos töölauakatse tulemusega: „Mõõda uuesti“ ei taasta toite olekut (pinge järel tuleb „Sees“ uuesti valida); piiksujadas jääb järgmine sihtjalg omaduste paneeli taha, kuni vajutad „Sobita“.
 
 **Osa E · Vastuvõtt**
 

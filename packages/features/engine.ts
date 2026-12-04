@@ -20,4 +20,4 @@ export const engineFeatures = [
 ];
 
 // Veel ehitamata moodulite väljad.
-export const RESERVED_FIELDS: DocKey[] = ['areas', 'dimensions', 'outline', 'textNotes', 'guide'];
+export const RESERVED_FIELDS: DocKey[] = ['dimensions', 'outline', 'textNotes', 'guide'];

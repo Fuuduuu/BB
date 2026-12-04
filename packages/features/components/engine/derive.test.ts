@@ -49,6 +49,7 @@ test('unplaced_keys_come_from_components_module', () => {
       'measurements',
       'measureSettings',
       'repairs',
+      'areas',
       'connections',
       'junctions',
       'netLabels',

@@ -1,8 +1,12 @@
 import type { IdGen } from '@pcbk/contracts';
 import type { ContextMenuItemSpec, UiModule } from '@pcbk/ui';
 import { create } from 'zustand';
+import { areaLayer } from './AreaLayer';
+import { AreaSection } from './AreaSection';
+import { areaToolSpec } from './AreaTool';
 import { repairEt } from './i18n/et';
 import { RepairDialog, type AffectedMeasurementIds, type RepairSubject } from './RepairDialog';
+import { RepairLog } from './RepairLog';
 
 export function createRepairUi(
   ids: IdGen,
@@ -54,7 +58,47 @@ export function createRepairUi(
   return {
     id: 'repair',
     title: repairEt.module,
-    contextMenu,
+    tools: [areaToolSpec(ids)],
+    canvasLayers: [areaLayer],
+    selectionKinds: [
+      {
+        kind: 'area',
+        exists: ({ doc }, item) => doc.areas.some(({ id }) => id === item.id),
+        label({ doc }, item) {
+          const area = doc.areas.find(({ id }) => id === item.id);
+          return area ? area.text || repairEt.areaFallback : null;
+        },
+      },
+    ],
+    contextSections: [
+      {
+        id: 'repair.area',
+        order: 0,
+        appliesTo: ['area'],
+        render: ({ selection }) => <AreaSection selection={selection} />,
+      },
+    ],
+    contextMenu: [
+      ...contextMenu,
+      {
+        id: 'repair.removeArea',
+        appliesTo: ['area'],
+        order: 0,
+        label: () => repairEt.removeArea,
+        run(api, _selection, _at, target) {
+          return target?.kind === 'area' && api.execute('areas.remove', { id: target.id }).ok;
+        },
+      },
+    ],
+    navigatorTabs: [
+      {
+        id: 'repair.log',
+        title: repairEt.log,
+        order: 4,
+        summary: ({ doc }) => repairEt.logSummary(doc.repairs.length, doc.areas.length),
+        render: () => <RepairLog />,
+      },
+    ],
     schematicContextMenu: contextMenu,
     bottomBar: [{ id: 'repair.dialog', render: () => <DialogSlot /> }],
     onSessionReset: close,

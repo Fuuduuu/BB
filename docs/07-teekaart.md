@@ -239,7 +239,7 @@ M3 tööjärje sisend on [M2.4 töölauakatse](plans/M2-4-toolauakatse.md). Teos
 
 **Valmis kui:**
 - [ ] Stsenaariumi sammud 10–11 lähevad läbi.
-- [ ] Mõõda-ploki põhivoos saab tehnik valida päris maandusrolliga võrgu jala ühe klõpsuga. Katse katab ka kaks eraldi maandusvõrku ning juhu, kus nimega „GND“ võrgul puudub maandusroll. Uues seansis on must sond kuni kasutaja valikuni määramata.
+- [ ] *(Liigub M4 õpetaja v1 vastuvõttu, kasutaja 2026-12-04, [suund](plans/M4-opetaja-suund.md).)* Mõõda-ploki põhivoos saab tehnik valida päris maandusrolliga võrgu jala ühe klõpsuga. Katse katab ka kaks eraldi maandusvõrku ning juhu, kus nimega „GND“ võrgul puudub maandusroll. Uues seansis on must sond kuni kasutaja valikuni määramata.
 - [ ] Kõik hindamise kontrollväärtused ([04](04-andmemudel.md#mõõtmiste-hindamine)) on testidega kaetud, sh must sond mujal kui GND-l (punane 5V, must 12V → −7 V on OK), dioodi ja „OL“ juhud ning kustutatud kontaktiga mõõtmine.
 - [ ] 20 pinget järjest saab mõõta ainult klaviatuuriga (`Alt+↓`, number, `Enter`) ilma hiireta; fookus ja dialoogid on klaviatuuriga kasutatavad (Playwright).
 - [ ] Mõõtmise koht, must sond ja sisestatud väärtus ei muutu tööriista, filtri, vahekaardi ega Plaat/Skeem vahetusel. Teisele jalale minnes ei salvestu eelmise jala väärtus uuele jalale (regressioonitest BenchBeepi BB-01, BB-04 ja BB-11 kohta).
@@ -250,9 +250,13 @@ M3 tööjärje sisend on [M2.4 töölauakatse](plans/M2-4-toolauakatse.md). Teos
 
 M4 jaguneb kolmeks osaks; iga osa võetakse eraldi vastu. **v1.0 on M4.3 lõpus.**
 
+### M4.0 · Õpetaja
+
+Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta kaardistus ja GND, ohutustõend, siis (v2) toide sees, komponendid ja diagnoos. Asendab M4.1 juhendi. Järjekord, piirid ja ohutusreeglid: [M4 õpetaja suund](plans/M4-opetaja-suund.md) (kasutaja 2026-12-04). Väljalasked `v0.11.0` (v1) ja `v0.12.0` (v2).
+
 ### M4.1 · Mõõtjooned, juhend ja automaatpaigutus
 **Sisu:**
-- moodulid `dimensions` ja `guide`;
+- moodul `dimensions` (`guide` tuleb M4.0 õpetajaga);
 - mõõtjooned ja kontuur, valmiduse näitajad ja „Märgi kaardistus valmis“;
 - tekstimärkused mõlemas vaates (`textNotes`, `notes.*`) koos mooduliga `dimensions`;
 - skeemi **automaatpaigutus abilisena** (ELK-i proov 20–50 komponendiga, ainult paigutamata või valitud sümbolid);

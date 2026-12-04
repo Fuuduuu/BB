@@ -63,13 +63,13 @@ flowchart LR
 
 ## Kasutaja otsused enne ehitust
 
-- **O1 · Järjekord.** Esmalt mõõtmise tuum (osa A), siis käsupalett (osa B), siis remont (osa C). Osa D (GND-soovitus ja „Salvesta ja järgmine“) algab alles töölauakatse tulemuse järel. *Soovitus: jah. Hinnang on M3 tuum, ja palett ning remont ei sõltu katsest.*
+- **O1 · Järjekord.** Esmalt mõõtmise tuum (osa A), siis käsupalett (osa B), siis remont (osa C). Osa D (GND-soovitus ja „Salvesta ja järgmine“) algab alles töölauakatse tulemuse järel. *Soovitus: jah. Hinnang on M3 tuum, ja palett ning remont ei sõltu katsest.* **Muudetud 2026-12-04 (kasutaja):** osa D ei kuulu M3-sse. GND-valija läheb [õpetaja](M4-opetaja-suund.md) v1 GND-kaardile, „Salvesta ja järgmine“ jääb ootenimekirja.
 - **O2 · Hindamine täpselt 04 järgi.** V1 hindab ainult alalispinget toitega ja vastaspunktiga. Takistus, diood ja läbivus annavad ainult lühisekahtluse. Värvid: `ok` roheline, `low` ja `high` punane, `short` oranž kahtlus, `none` neutraalne. Kõik olemasolevad tokenid mõlemas teemas. *Soovitus: jah. Äpp ei oleta, kus must sond oli, ja lühis on alati kahtlus.*
 - **O3 · Tolerants projekti seadetes.** Vaikimisi 10 % ja vähemalt 0,1 V (väljad on failis olemas). Muutus arvutab kõik hinnangud kohe ümber ja on üks ajaloosamm. *Soovitus: jah.*
 - **O4 · Käsupaleti sisu ja otsing.** Register otsuse 5 järgi. Otsing on tõstutundetu ja diakriitikast sõltumatu: „o“ leiab ka „õ“ ja „ö“, „u“ leiab „ü“, „a“ leiab „ä“. Iga rea juures on kiirklahv, kui see on. `Enter` käivitab, `Esc` sulgeb ilma jäljeta. *Soovitus: jah. Eesti klaviatuurita sülearvutil peab „Ühenda“ leiduma ka „uhenda“ järgi.*
 - **O5 · Kiirklahvide abi `?`.** Modaalaken, kus on kõik registri kiirklahvid rühmade kaupa: kest, plaat, skeem ja mõõtmine. Avaneb ainult siis, kui fookus pole sisestusväljal. *Soovitus: jah.*
 - **O6 · Remondi aegumine.** Otsuse 4 järgi. Komponendi vahetus muudab aegunuks selle komponendi jalgade ja nende võrkude mõõtmised. Rajaparandus muudab aegunuks valitud võrkude mõõtmised. Komponendita remont nõuab mõju valikut. Kahjustatud ala on ristkülik või ellips fotol koos tekstiga, ja see ei muuda midagi aegunuks. Logi vahekaart projektimoodulis näitab remonte ja kahjustatud alasid ajajärjestuses. *Soovitus: jah. Nii ütlevad 02 § 11 ja stsenaariumi samm 11.*
-- **O7 · Väljalase.** M3 lõpus tuleb `v0.10.0` koos suitsukatsega oma plaadiga. Väljalase ootab osa D, ehk tehniku töölauakatse peab olema tehtud enne osa C lõppu. Kui katse jääb tegemata, läheb osa D M3.x-i ja `v0.10.0` tuleb ilma selleta. *Soovitus: oota osa D ära. Teekaardi „Valmis kui“ nõuab GND-soovitust.*
+- **O7 · Väljalase.** M3 lõpus tuleb `v0.10.0` koos suitsukatsega oma plaadiga. Väljalase ootab osa D, ehk tehniku töölauakatse peab olema tehtud enne osa C lõppu. Kui katse jääb tegemata, läheb osa D M3.x-i ja `v0.10.0` tuleb ilma selleta. *Soovitus: oota osa D ära. Teekaardi „Valmis kui“ nõuab GND-soovitust.* **Muudetud 2026-12-04 (kasutaja):** `v0.10.0` tuleb ilma osa D-ta; GND-valija tingimus liigub õpetaja v1 vastuvõttu.
 
 ## Globaalsed piirangud
 
@@ -126,7 +126,7 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
    - Logi vahekaart näitab remonte ja kahjustatud alasid ajajärjestuses. Klõps valib asja lõuendil.
    - Kaart [M3-12](../tasks/M3-12.md). Logi on remondimoodulis, sest see näitab ainult remondimooduli andmeid. Alal pole ajatemplit, seega alad on eraldi rühmas massiivi järjekorras.
 
-**Osa D · Töölauakatse järel** (algab tehniku katse tulemuse põhjal)
+**Osa D · Töölauakatse järel** — *edasi lükatud 2026-12-04: ülesanne 9 → [õpetaja v1](M4-opetaja-suund.md), ülesanne 10 → ootenimekiri. M3 lõpetavad M3-13 (`?` abi), M3-14 („Mõõda uuesti“ taastab toiteoleku) ja M3-15 (`v0.10.0`).*
 
 9. **GND-soovitus** (rada A, parandusringi leid 08).
    - Mõõda-plokk pakub ühe klõpsuga jalga konfliktita maandusrolliga võrgus. Eraldi maandusvõrgud on eristatavad. Nimega „GND“ ilma maandusrollita võrku ei pakuta. Uues seansis on must sond kuni valikuni määramata.

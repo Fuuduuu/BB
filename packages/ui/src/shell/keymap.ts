@@ -17,6 +17,7 @@ export const SHELL_KEYS = {
   navigator: { key: 'N' },
   context: { key: 'O' },
   view: { key: 'Tab', primary: true, shift: 'any' },
+  commandPalette: { key: 'K', primary: true },
   undo: { key: 'Z', primary: true },
   redo: { key: 'Y', primary: true },
   redoShift: { key: 'Z', primary: true, shift: true },

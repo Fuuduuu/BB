@@ -35,7 +35,7 @@ interface CanvasContextMenu {
   viewport: RefObject<HTMLDivElement>;
 }
 
-interface OpenMenu {
+export interface OpenMenu {
   at: Vec2;
   screen: Vec2;
   items: ContextMenuItemSpec[];
@@ -59,6 +59,20 @@ function availableItems(
   selection: Selection,
 ): ContextMenuItemSpec[] {
   return items.filter((item) => item.available?.(snapshot, selection) !== false);
+}
+
+export function keyboardMenuContext(
+  session: { toolId: string; selection: Selection },
+  contextMenu: NonNullable<CanvasContextMenu['contextMenu']>,
+  snapshot: ReturnType<ToolApi['snapshot']>,
+  position: () => Pick<OpenMenu, 'screen' | 'at'>,
+): OpenMenu | null | undefined {
+  if (session.toolId !== 'select') return undefined;
+  const target = session.selection.items[0];
+  const kind = target?.kind ?? 'empty';
+  const selection = menuSelection(kind, session.selection);
+  const items = availableItems(contextMenu(kind), snapshot, selection);
+  return items.length ? { ...position(), items, selection, target } : null;
 }
 
 export function useCanvasContextMenu({
@@ -111,29 +125,27 @@ export function useCanvasContextMenu({
     return () => window.removeEventListener('pointerdown', onPointerDown, true);
   }, [close, viewport]);
 
-  const openFromKeyboard = useCallback(() => {
-    if (!contextMenu || isGesturing() || !scene.current || !viewport.current) return;
-    const { selection: currentSelection, toolId: currentTool } = useSessionStore.getState();
-    if (currentTool !== 'select') return;
-    const target = currentSelection.items[0];
-    const kind = target?.kind ?? 'empty';
-    const selection = menuSelection(kind, currentSelection);
-    const items = availableItems(contextMenu(kind), api.snapshot(), selection);
-    keyboardOpening.current = true;
-    if (items.length === 0) return;
-    const bounds = visibleCanvasBounds(viewport.current.getBoundingClientRect(), fitInsets);
-    const screen = lastScreen.current ?? {
-      x: bounds.left + bounds.width / 2,
-      y: bounds.top + bounds.height / 2,
-    };
-    setOpen({
-      at: pointerWorld(scene.current, screen),
-      screen,
-      items,
-      selection,
-      target,
+  const keyboardContext = useCallback(() => {
+    const surface = scene.current;
+    const container = viewport.current;
+    if (!contextMenu || isGesturing() || !surface || !container) return;
+    return keyboardMenuContext(useSessionStore.getState(), contextMenu, api.snapshot(), () => {
+      const bounds = visibleCanvasBounds(container.getBoundingClientRect(), fitInsets);
+      const screen = lastScreen.current ?? {
+        x: bounds.left + bounds.width / 2,
+        y: bounds.top + bounds.height / 2,
+      };
+      return { screen, at: pointerWorld(surface, screen) };
     });
   }, [api, contextMenu, fitInsets, isGesturing, scene, viewport]);
+
+  const openFromKeyboard = useCallback(() => {
+    const context = keyboardContext();
+    if (context === undefined) return;
+    // Even an empty keyboard menu consumes the browser's following contextmenu event.
+    keyboardOpening.current = true;
+    if (context) setOpen(context);
+  }, [keyboardContext]);
 
   function onContextMenu(event: MouseEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -182,5 +194,14 @@ export function useCanvasContextMenu({
     lastScreen.current = screenPoint(event);
   }
 
-  return { open, close, menuRef, activate, onContextMenu, openFromKeyboard, trackPointer };
+  return {
+    open,
+    close,
+    menuRef,
+    activate,
+    onContextMenu,
+    openFromKeyboard,
+    trackPointer,
+    keyboardContext,
+  };
 }

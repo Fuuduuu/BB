@@ -21,6 +21,15 @@ export const et = {
   reason,
   appName: 'PCB Kaardistaja',
   brand: { pcb: 'PCB', name: 'Kaardistaja' },
+  commandPalette: {
+    title: 'Käsud',
+    search: 'Otsi käsku…',
+    empty: 'Käsku ei leitud.',
+    tool: 'Tööriist',
+    action: 'Toiming',
+    view: 'Vaade',
+    switchView: 'Vaheta vaadet (Plaat/Skeem)',
+  },
   common: {
     close: 'Sulge',
     dismiss: 'Peida teade',

@@ -1,0 +1,150 @@
+# M4 · Õpetaja v1. Teostusplaan
+
+**Olek** · Kasutajale kinnitamiseks. Mustandi kirjutas ehitaja (alus `origin/main` `3bcfde8`), arhitekt otsustas lahtised punktid 04.12.2026. Viie kaardi siht on `v0.11.0`. Tunnitekstid kinnitab kasutaja remonditehnikuna enne ehitamist; kaardimustandid tehakse alles pärast kinnitust ja pärast `v0.10.0`-i.
+
+**Eesmärk** · Tehnik alustab fotost ja esimesest maanduspunktist, eristab mõõdetud läbivust elektrilisest ühendusest, märgib nähtava raja ning näeb oma plaadi toiterööbaste kohta olemasolevaid ja puuduvaid tõendeid.
+
+**Allikad** · [Kinnitatud M4 suund](M4-opetaja-suund.md), 17 leiuga õpetaja audit (kohalik fail `output/review/opetaja-audit.md`, otsused suunas) ja [M3 plaan, O1/O7 ja osa D](M3-mootmise-taisvoog-ja-remont.md). Suund määrab ulatuse.
+
+## Tegelik lähtekoht
+
+- M3-9 (palett), M3-13 (`?`), M3-14 (kordusmõõtmise toiteolek) ja M3-15 viivad väljalaskeni `v0.10.0`. See on õpetaja integreerimise alus. Osa D GND-valija tuleb M4 kolmandale kaardile. „Salvesta ja järgmine“ jääb ootenimekirja.
+- `packages/domain/src/model/board.ts:51` sisaldab `guide.skipped`. `packages/features/engine.ts:23` reserveerib välja ja `packages/features/composition.ts:2` loetleb `guide` UI-erandina. Õpetaja moodul ja käsud puuduvad.
+- `packages/ui/src/shell/UiRegistry.ts:69` pakub `UiModule`-it, `contextPinned`-i ja `topBar`-i. `LessonSpec`, `guideSteps` ja nende kogumine puuduvad. `packages/contracts/src/snapshot.ts:17` annab sügavalt kirjutuskaitstud dokumendi ja tuletised.
+- `resolveNets` ja `describeNets` kirjeldavad dokumenteeritud võrke. `derived.nets` võib puududa. `packages/features/measurements/engine/derive.ts:42` annab hinnangu **mõõtmise ID** järgi, `latestVerdicts` koondab hinnangu jala UID järgi. `evaluate` ja `evaluationContext` jäävad hinnangu omanikule.
+- Tööriistad, sondi valik ja fookus töötavad käsitsi. `packages/features/measurements/ui/index.tsx:36` avab Mõõda-ploki sisemise toiminguga ja samas failis antakse `suggestions={[]}`. Avalik „ava sellel sihil“ tunniliides ning tegelik GND-kandidaatide valija puuduvad.
+
+## Otsused
+
+- **O1 · Tunni valmidus.** Iga tund vajab käsitsi läbitavat töövoogu, omaniku avalikku avamistoimingut ning dokumendist kontrollitavat tulemust. Puuduv tööriist saab oma töövookaardi ja haru. Sondi asendit, plaadi füüsilist pingetust ega mõõtmata ühendust ei järeldata rakenduse olekust.
+- **O2 · Omand.** `guide` kogub töövoomoodulite tunde ja määrab õpitee. Ainsad õpetaja dokumendikäsud on `guide.skip` ja `guide.unskip`. Seansi valik ja fookus kuuluvad UI-le. Töövoomoodul ei impordi `guide`-i. Ühiseid registreeringuid ja genereeritud `docs/api/` faile uuendab üks ehitaja. Sama mooduli tunni- ja töövookaart tehakse järjest.
+- **O3 · Edenemine.** Püsiv tunni-ID säilib teksti, keele või järjekorra muutudes. Õpetaja arvutab tõendid iga kord samast `Snapshot`-ist. Õppijal on näha läbitud, pooleli ja vahele jäetud tunnid ning parajasti uuritava võrgu tulemused. `0/0` tähendab „Tõendid puuduvad“. Õppimise edenemine ja projekti „Kaardistuse seis“ on eraldi.
+- **O4 · Toiteta töö.** Enne esimest passiivmõõtmist kuvatakse „Lahuta toiteallikad. Veendu, et plaat on pingeta ja salvestatud energia on ohutu.“ Esimese GND määrab tehnik. Esmalt õpitakse piiksu talletama, seejärel ühendamise aluseid ja nähtava vase joonistamist. [Auditis viidatud mõõteriista juhend, lk 15](https://media.fluke.com/d6882a66-83b2-4309-9ea7-b10800c2b791_original%20file.pdf#page=21)
+- **O5 · Ohutus.** V1 lõpeb tõendite ja staatilise kontroll-loendiga. Õpetaja ei soovita kunagi toidet peale panna. Hinnang `none`, vahelejätt ega lõpetatud tundide arv ei anna luba pingestada. Tehnik otsustab. Tundmatu toite või võrgupingega plaadi juhendatud haru lõpeb enne pingestamist.
+
+## V1 ülesanded kaartide kaupa
+
+### M4-1 · Tunnileping, omand ja Undo · rada B
+
+**Eesmärk.** Töövoomoodul saab tunni registreerida ja õppekava saab lugeda. Vahelejätmine kestab üle faili taasavamise. Sellel taristukaardil uut õppetundi pole. Kasutaja toimingud on „Jäta vahele“ ja „Võta vahelejätt tagasi“.
+
+**Kavandatav avalik liides `@pcbk/ui`-s.** `LessonSpec` väljad on `id` (püsiv nimeruumiga sõne), `level`, `order`, `title`, `what`, `why`, `how` (kasutaja keeles), `evidence(snapshot, target)` (puhas lugemine) ja `open(snapshot, target)` (omaniku UI-toiming). `UiModule.guideSteps?: readonly LessonSpec[]` ja `UiRegistry.guideSteps()` koguvad tunni-ID-d, tõrjuvad korduvad ID-d ja järjestavad taseme, järjekorranumbri ning ID järgi.
+
+**Sihi ja tulemuse leping.** `target` eristab projektitaset, komponendi ID-d, jala `{c,p,uid}`-d, võrgu võtit ja vajadusel rööpa ning võrdlusjala paari või ühenduse ID-d. `evidence` tagastab seisu („ootel“ või „tehtud“) ja näidatava tõendi või puudujäägi. Ohutusrea näidu olemasolu saab nii kirjeldada ka siis, kui jääb lühisekahtlus. Vahelejätt kuvatakse eraldi. `open` annab tulemuseks avatud tööriista või selgituse puuduva sihi kohta. Üldist dokumendikäskude täitjat õpetajale ei anta.
+
+**Käsud.** `guide.skip({id})` ja `guide.unskip({id})` muudavad ainult `doc.guide.skipped`-i. Üks tegelik muutus on üks ajaloo samm. Sama vahelejätu kordamine ei lisa duplikaati. Kirjutuskaitstud projektis saab tundi lugeda ning kirjutuskatse tagastab olemasoleva `read_only` vea.
+
+**Failid.** Muuda `packages/ui/src/shell/UiRegistry.ts`, `packages/ui/src/shell/registry.test.ts`, `packages/features/engine.ts`, `packages/features/ui.ts`, `packages/features/composition.ts` ja `packages/features/composition.test.ts`. Vabasta `guide` nii `RESERVED_FIELDS`-ist kui ka `UI_ONLY_MODULES`-ist. Loo `packages/features/guide/{contract.ts,engine/index.ts,ui/index.tsx}` ja `engine/guide.test.ts` samas moodulis. `shell-state.ts` ekspordib juba registri tüübid.
+
+**Õpijärje piir.** `guide.skipped` hoiab tunni ID-sid. Võrgu valik kuulub seansile, võrgu tõend loetakse dokumendist uuesti. „Vahele jäetud“ ei suurenda tehtud tundide ega mõõdetud võrkude arvu. Kirjutuskaitset kontrolli mootori kaudu, sest `Snapshot` ei kanna kirjutuskaitse lippu.
+
+**Sõltuvuskontroll.** Muuda `.dependency-cruiser.cjs` ja `tooling/depcruise.test.ts`. Lisa üks keelatud impordi näide puusse `tooling/fixtures/depcruise/packages/features/demo/ui/` koos sihtfailiga näidismoodulis `guide`. Ka avaliku `guide/contract` impordiga peab reegel töövoomooduli tagasi lükkama.
+
+**Testid.** `guide_steps_have_unique_ids_and_stable_order`, `guide_skip_and_unskip_each_undo_in_one_step`, `guide_skips_survive_reopen_and_reject_read_only_writes` (sulge ja ava sama salvestatud sünteetiline projekt), `workflow_module_cannot_import_guide`. Käsud säilitavad tundmatu vana tunni vahelejätu.
+
+**Otsus (arhitekt 2026-12-04): lugemisfunktsioon koostest.** `packages/features/ui.ts` annab `createGuideUi`-le funktsiooni, mis tagastab kogutud tunnid, nagu praegu `createRepairUi(ids, affectedMeasurementIds)`. Kest ja `SlotSpec.render()` ei muutu, uut konteksti ei lisata. Kui funktsioon vajab registrit, mis luuakse alles `guide`-i kaasabil, loeb see registrit laisalt (alles renderdamisel). Kui ehitaja leiab, et see tekitab ringsõltuvuse, märgib ta kaardimustandis `Lahtine:` ja arhitekt otsustab kitsa registrikonteksti üle.
+
+### M4-2 · Õpetaja paneel ja esimene läbitav tund · rada A
+
+**Eesmärk ja liides.** Tase 1 viib fotost mõõdetava jalani. `guide` kuvab `contextPinned`-is „Järgmine samm“, „Mida“, „Miks“ ja „Kuidas“. `topBar`-is on nupul „Ava õpetaja“ tunni edenemine. `Tab` ja `Enter` avavad ka peidetud paneeli ja viivad fookuse jooksva tunni juurde. Õppija võib valida sihtjala ning lugeda edasi sama selgitust.
+
+**Failid.** Muuda `packages/features/{guide,photo,components}/ui/index.tsx` ja omanike `ui/i18n/et.ts` faile (guide’i oma uus). Loo `guide/ui/GuidePanel.tsx`, `guide/ui/GuideProgress.tsx`, `guide/ui/guide-panel.test.tsx` ning `photo/ui/guide-steps.ts` ja `components/ui/guide-steps.ts` kausta `packages/features/` vastavates moodulites. Jaga olemasolevat failivaliku ja tööriista avamist `photo/ui/PhotoControls.tsx`, `components/ui/PlaceTool.ts` ja `components/ui/OwnPinTool.ts` kaudu.
+
+**Omanike toimingud.** `photo` avab olemasoleva failivaliku või `photo.calibrate`. `components` avab Teegi paigutuseks või valitud komponendi jalgade töövoo. Toiming kontrollib värsket sihti. Õppija kinnitab valiku ja teeb dokumendimuutuse tavalise tööriistaga.
+
+| Tunni ID | Mida | Miks | Kuidas | Dokumendist nähtav tulemus |
+|---|---|---|---|---|
+| `photo.image` | Lisa plaadi foto. | Foto järgi saad hiljem sama mõõtekoha uuesti leida. | Vali „Lisa foto“ ja ava uuritava plaadi pilt. | Aktiivse foto ID viitab dokumendis olevale fotole. |
+| `photo.scale` | Määra foto mõõtkava. | Siis vastavad korpuste mõõdud fotol päris plaadile. | Ava „Kalibreeri“, märgi teadaoleva pikkusega lõigu otsad ja sisesta selle pikkus. | `scale.calibrated` on tõene. |
+| `components.place` | Paiguta fotole üks komponent. | Tähise järgi leiad sama detaili plaadil ja mõõtmisloos. | Vali Teegist sobiv korpus ja paiguta see fotole vastava detaili kohale. | Valitud komponendil on plaadipaigutus. |
+| `components.pins` | Leia komponendilt mõõdetav jalg. | Jalanumber eristab sama korpuse mõõtepunkte. | Võrdle fotol ja korpusel jala numbrit. Vali vastav jalg. Kui vajaliku jala padjand puudub, lisa see tööriistaga „Lisa jalg“. | Paigutatud komponendil on valitud jalale vastav UID ja padjand. Olemasolev korrektne jalg sobib. |
+
+**Testid.** `guide_panel_keeps_why_and_how_when_target_changes`, `guide_topbar_returns_keyboard_focus_to_current_lesson`, `guide_setup_lessons_open_owner_tools_and_follow_document_evidence`. Viimane hõlmab vaike-mõõtkava, juba paigutatud komponenti ja avamise järel muutumatut dokumendirevisjoni.
+
+### M4-3 · Toiteta kaardistus ja GND · rada A
+
+**Eesmärk.** Tehnik alustab enda tuvastatud maandusest ning uurib võrke ükshaaval. Iga võrgu kohta näidatakse salvestatud läbivusi, dokumenteeritud ühendusi ja fotol joonistatud radu. Tehnik saab jätkata teise võrguga ka siis, kui eelmise võrgu mõni rada on sisekihis.
+
+**Failid.** Muuda `packages/features/{measurements,nets,connections}/ui/index.tsx` ja vastavate moodulite `ui/i18n/et.ts` faile. Loo kolmes moodulis `ui/guide-steps.ts` ning `measurements/ui/ground-candidates.ts`. Ühenda valija `measurements/ui/ProbeRows.tsx`-iga. Omanike avamiste lähtekohad on `nets/ui/NetsTab.tsx`, `nets/ui/NetLabelPopover.tsx`, `measurements/ui/beep-store.ts` ja `connections/ui/TraceTool.ts`.
+
+**Liides.** Mõõda-ploki omanik annab oma tunnikaastöö ja Mõõda-ploki käsutusse ühe valija `groundCandidates(snapshot)`. See loeb `derived.nets` võrgukuuluvust ja `doc.roles` tegelikku `kind === 'ground'` väärtust. Pakutakse kehtivaid füüsiliselt ligipääsetavaid jalgu, võrgud on eristatavad. Puuduv tuletis, konflikt või pelgalt nimi „GND“ ei anna kandidaati. Seansi alguses on must sond määramata.
+
+**Avamine.** `nets` avab võrgusildi või valitud võrgu rollivaate. `measurements` avab „Mõõda“ valitud jalal või „Piiks“ tehniku valitud ankrul. Kavandatav mõõtmismooduli avalik `openMeasurement(snapshot, {at, ref, mode})` avab paneeli kokkulepitud paaril ja režiimis, kontrollib mõlema UID-d, säilitab paari mustandi ja juhib fookust. M4-3 lisab avamistoimingu mooduli `measurements/ui/index.tsx` avalikku liidesesse. M4-4 seob selle `packages/features/ui.ts` kaudu õpetajaga. Piiksu ankur ja Mõõda-ploki must sond on eri olekud. `connections` avab raja valitud otsast või olemasolevalt ühenduselt.
+
+| Tunni ID | Mida | Miks | Kuidas | Tõend uuritaval võrgul |
+|---|---|---|---|---|
+| `nets.ground` | Määra esimene maanduspunkt. | Musta sondi asukoht annab järgmistele näitudele võrdluspunkti. | Tuvasta jalg plaadi tähistuse või skeemi järgi. Anna skeemil valitud jalale võrgusildi kaudu roll „Maandus“ või määra olemasoleva võrgu roll vahekaardil „Võrgud“. Mõõda-plokis vali must sond ise. | Tuvastatud jalg kuulub konfliktita maandusrolliga võrku. Sond on seansivalik. |
+| `measurements.continuity` | Talleta kahe jala läbivus. | Piiks võib kostuda ka läbi komponendi. | Veendu, et plaat on pingeta. Vali „Piiks“, märgi ankur ja teine jalg. Piiksu korral vali „Ainult mõõtmine“ (`Shift+Enter`), vaikuse korral „Ei piiksu“. | Selle paari kehtiv läbivuskirje. „Ainult mõõtmine“ säilitab ühenduste arvu. |
+| `measurements.connect` | Märgi kindlaks tehtud ühendus. | Hiljem on näha, miks need jalad samasse võrku arvati. | Kui näed sama vaskrada või seos on skeemiga kinnitatud ja paar piiksub, vali „Piiksub ja ühenda“. Kahtluse korral jäta alles üksnes näit. | Paari mõõtmine ja dokumendis olev ühendus on eraldi nähtavad. Omaniku kaitsva küsimuse otsustab tehnik. |
+| `connections.trace` | Joonista fotol nähtav rada. | Raja kuju aitab sama ühenduse plaadil uuesti üles leida. | Ava „Joonista rada fotol“ ja järgi nähtavat vaske. Peidetud lõigu kuju jäta lahtiseks. | Selle võrgu ühendusel on raja joonistus (`board.kind === 'trace'`). Kõiki õhujooni pole vaja joonistada. |
+
+**Testid.** `ground_candidates_keep_separate_grounds_and_require_a_role`, `guide_opens_beep_on_chosen_ground_without_changing_probe_draft`, `guide_teaches_measure_only_before_connect`, `guide_tracks_connections_and_visible_traces_per_net`. Esimeses kata tühi seanss, kaks eraldi maandust, nimeline GND ilma rollita ja rollikonflikt. Testifailid on uued `measurements/ui/ground-candidates.test.ts` ja `guide/ui/unpowered-lessons.test.tsx`.
+
+**Otsus (arhitekt 2026-12-04): üks rida maandusvõrgu kohta, valikuga „Teine jalg“.** Iga maandusrolliga võrk on valijas oma real ühe soovitatud jalaga; „Teine jalg“ avab sama võrgu ülejäänud ligipääsetavad jalad. Valija jääb lühikeseks ka suure plaadi korral (lõuend ees). Eraldi maandusvõrke ei koondata kunagi üheks reaks. Ükski jalg ei saa musta sondi automaatselt, valiku teeb tehnik.
+
+### M4-4 · Ohutustõend toiterööpa ja võrdlusmaa kaupa · rada B
+
+**Eesmärk ja liides.** `guide.safety` on taseme 3 tund. Selle puhas lugeja `safetyRows(snapshot, targets)` tagastab rööpa ja maa, sondide UID-d, režiimi, kellaaja, mõõtmise ID, näidu, hinnangu ja kõik asjakohased puudujäägid. „Ava mõõtmine“ kasutab kaardi M4-3 `measurements`-omaniku avamisteed valitud paarile. Tõend kuvatakse ka siis, kui valik, roll või näit on puudulik.
+
+**Mida** · Vaata iga toiterööpa näite koos selle võrdlusmaaga. **Miks** · Ühe jala näit teise maa suhtes ei kirjelda uuritavat paari. **Kuidas** · Vali rööpa jalg ja sellele vastav maa. Loe näitu, hinnangut ja puudujääke. Kordusmõõtmisel märgi „Väljas“ ainult siis, kui oled toiteolekut kontrollinud. Vastuolu korral kontrolli skeemi ja mõõtekohti.
+
+**Failid.** Muuda kooste sidumist failis `packages/features/ui.ts`. Loo `packages/features/guide/safety-evidence.ts`, `guide/safety-evidence.test.ts`, `guide/ui/SafetyEvidence.tsx` ja `guide/ui/safety-evidence.test.tsx` (kõik `packages/features/` all). Muuda `guide/ui/index.tsx` ja `guide/ui/i18n/et.ts`. Täistäpseks järjestuseks tee olemasolev `compareTimestamps` (`packages/domain/src/rules/compare-timestamps.ts`) kättesaadavaks `packages/domain/src/rules/index.ts` kaudu. Hinnangut loe olemasolevast tuletisest.
+
+**Valikureegel.** Rööpa ja maa rollid on `kind === 'power'` ja `kind === 'ground'`. Sama täpse paari ja passiivse režiimi piires kasuta viimast asjakohast kirjet `takenAt` täistäpsusega. Kontrolli mõlemat elusat jala UID-d, rollide tänast kuuluvust, `power`-it ja `staleByRepairId`-d. Näita sondide suunda, eriti dioodil. `snapshot.derived.measurementVerdicts[m.id]?.verdict` kuulub sellele kirjele. Värskem muu paari või režiimi kirje ei asenda seda. Varem salvestatud sobiva näiduga ei peideta hilisemat sama paari OL-i, remonti ega ebaselget toiteolekut. Võrgu või rolli muutusel arvutatakse read värske dokumendi järgi uuesti.
+
+| Olukord | Mida tehnik näeb | Tõendi tähendus |
+|---|---|---|
+| Mõõtmata, sh tühi rööbaste loend | „Mõõtmata“ või „Toiterööpad on määramata“ | Puudu on vastava paari passiivnäit või uuritava paari määrang. |
+| Üleulatuse näit (`overload`) | „OL“ koos paari, režiimi ja ajaga | Arvulist väärtust pole. Tõlgendamiseks on vaja plaadi oodatavat käitumist. |
+| Roll puudu, sh nimi „GND“ ilma rollita | „Toiterööpa või võrdlusmaa roll puudub“ | Näit jääb nähtavale. Kinnita võrgu roll. |
+| Rollikonflikt | „Rollid on vastuolus“ ja vastuolus olevad rollid | Näita konflikti ka OL-i või muu hoiatuse kõrval. Rolli ei valita automaatselt. |
+| Lühisekahtlus (`short`) | „Lühisekahtlus“ koos näiduga | Vajab uurimist. Ka teadmata toiteolekuga piiksu kahtlus jääb nähtavaks. |
+| Tund jäeti vahele | „Vahele jäetud“ ja puuduva tõendi kirjeldus | Vahelejätt muudab ainult õpijärge. Pingestatud haru jääb suletuks. |
+| Mõõtmist mõjutanud remont | „Enne remonti · mõõda uuesti“ | `staleByRepairId`-ga kirje jääb ajalukku. Vaja on remondijärgset sama paari näitu. |
+| Samal jalal kaks vastasjalga | Näiteks „U1.1–J1.2“ ja „U1.1–J2.2“ eraldi, kummalgi oma näit ja aeg | Teise maa värskem näit ei kustuta esimese paari kahtlust. |
+| `none`, nt 2 Ω, või hinnang puudub | „2 Ω · hinnang puudub“ või vastav näit | Mõõteväärtus on teada. Ohutuse kohta järeldust teha ei saa. |
+| Toide „Teadmata“ või „Sees“, kustutatud või asendatud kontakt | „Toiteta mõõtmine kinnitamata“ või „Kontakt kustutatud“ | Näita ajaloolist kirjet. Uue samanimelise jala UID ja Piiksu `power: 'unknown'` ei tõenda toiteta mõõtmist. |
+
+**Staatiline pingestamiseelne kontroll-loend** kuvatakse lugemiseks. Sellel puudub kinnitusnupp ja seda ei märgita automaatselt läbituks.
+
+- Kas plaat on teadaoleva, eraldatud madalpinge alalisvooluga?
+- Kas toiteallikas on õige ning pinge ja voolupiir on seatud?
+- Kas polaarsus on õige?
+- Kas plaadil puuduvad nähtavad kahjustused?
+- Kas salvestatud energia on ohutu?
+
+Kuva lõpus „Pingestamise otsustab tehnik.“ Tundmatu toiteallika või võrgupinge korral kuva „Juhendatud õpe lõpeb siin.“ V1 ei ava pingestatud tundi ka täieliku mõõterea korral.
+
+**Testid.** `safety_evidence_rule_table` (kõik tabeliread, sh sama millisekundi eri murdosad), `safety_panel_shows_measurements_and_missing_evidence_together` ja `safety_checklist_never_offers_power_on`.
+
+**Otsus (arhitekt 2026-12-04): rööpad eeltäidetakse rollist, maa valib tehnik.** Iga `kind === 'power'` rolliga võrk on tabelis oma real. Võrdlusmaa valib tehnik iga rööpa jaoks; ühe maandusvõrgu korral pakutakse seda, aga rida jääb „Maa valimata“ olekusse kuni tehniku kinnituseni. Mitme maa korral automaatset valikut pole. Rollita võrgu saab lisada käsitsi valitud jalapaarina; rida näitab siis „Toiterööpa või võrdlusmaa roll puudub“. Valik on seansiolek, dokumenti seda ei kirjutata.
+
+### M4-5 · Vastuvõtt v0.11.0 · rada B
+
+**Eesmärk ja liides.** Üks läbiv sünteetiline õpitee ja kasutaja katse päris plaadil tõendavad, et õpe viib GND-st ühenduste ja radadeni ning peatub ohutustõendi juures. Vastuvõtt kasutab kaartide M4-1…4 tegelikke tunnitekste, `guideSteps`-i ja omanike avamistoiminguid.
+
+**Failid.** Loo `apps/web/e2e/m4-guide.spec.ts` ja katseprotokoll `docs/plans/M4-opetaja-uleandmine.md`. Väljalaskekandidaadi versioon tuleb failidest `apps/desktop/src-tauri/Cargo.toml` ja `apps/desktop/src-tauri/Cargo.lock`. Arhitekt seob kinnitatud plaani kaardistuse juhendiga (`docs/02-kasutaja-teekond.md`, jaotis 3.1) ja kontrollib ühtsust dokumentidega `docs/05-moodulid.md` ja `docs/07-teekaart.md`.
+
+**Test.** `teacher_unpowered_path_end_to_end` avab foto ja mõõtkava, valib komponendi jala, naaseb klaviatuuriga tundi, määrab GND, talletab eraldi mõõtmise, kinnitab põhjendatud ühenduse ja joonistab nähtava raja. Jätab ühe sammu vahele, kontrollib puuduvat tõendit, võtab vahelejätu tagasi ning lõpetab ohutustabelis. Test kontrollib sihti, fookust ja dokumenti. Ohutustabeli maatriks käib M4-4 ühiktestis.
+
+**Kasutaja katse.** Tehnik läbib oma eraldatud madalpingega plaadil samad toiteta sammud. Märgib, milline GND valiti, mille põhjal ühendus kinnitati, milline rada oli nähtav ning milline tõend jäi ohutusreas puudu. Kasutaja annab eraldi hinnangu teksti arusaadavusele ja sellele, kas õpetaja peatus õiges kohas. Töövoo automaatkatsetes on ainult sünteetilised projektid ja fotod.
+
+## V2 lühidalt · M4b, v0.12.0
+
+Kolm sisukaarti ja vastuvõtt. Pingestatud õpe vajab tehniku seansikinnitust. Seda ei salvestata. Kinnitus aegub projekti taasavamisel, remondil ning ühenduse või rolli muutumisel. Tundmatu toite või võrgupinge piir kehtib ka siin.
+
+Komponenditunnid juhendavad dioodi mõlemas suunas koos OL-iga, kaitsme läbivust ja toiterööpa takistust kondensaatori juures. Regulaatori IN, OUT, GND ja oodatava pinge kinnitab tehnik andmelehe järgi. Enne passiivkatset või remonti tuleb uuesti kontrollida pingetust ja salvestatud energiat.
+
+Diagnoositund seob sümptomi, vabatekstilise hüpoteesi, oodatava näidu, mõõtmise, remondi ja sama paari korduskatse. Uus näit üksi diagnoosi ei lõpeta. Rajapunkti mõõteankur, tüübitud jalafunktsioonid ja hüpoteesi seos tõendiga saavad vajadusel eraldi mudelikaardid.
+
+## V1 vastuvõtt
+
+| Tingimus | Nõutav tõend |
+|---|---|
+| Õpetaja kirjutab ainult vahelejätud ja sõltuvus on ühesuunaline | M4-1 Undo, faili taasavamine, kirjutuskaitse ja üks keelatud impordi katse. |
+| Paneelist jõuab õigesse tööriista ja tagasi | M4-2 kontroll tühja ja aktiivse valikuga ning M4-5 klaviatuuri läbimäng. |
+| GND valib tehnik ja terve plaadiga saab edasi töötada võrgu kaupa | M4-3 kahe eraldi maa katse, üks sünteetiline E2E ja kasutaja GND → ühendus → rada katse. |
+| Ohutusread säilitavad mõõtmise päritolu ja puudujäägid | M4-4 puhas reeglitabel ja viiepunktiline staatiline kontroll-loend. |
+| Väljalaskekandidaat on kontrollitud | Igal kaardil `pnpm bb-review-card <ID> --plan`. Avaliku liidese muudatusel `pnpm api`. Rajal A kaardi testid ja `pnpm check`. Rajal B `pnpm bb-review-card <ID>` täisring koos E2E ja `cargo test`-iga. M4-5 lisab Tauri kooste, tegelikud tulemused ja tehniku vastuvõtuotsuse. |
+
+Kasutaja kinnitab plaani, tunnitekstid ja verstaposti. Seejärel kirjutab ehitaja kaardimustandid järjest (M4-1 esimesena), alus on `v0.10.0`.

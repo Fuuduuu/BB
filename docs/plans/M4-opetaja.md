@@ -1,6 +1,6 @@
 # M4 · Õpetaja v1. Teostusplaan
 
-**Olek** · Kasutajale kinnitamiseks. Mustandi kirjutas ehitaja (alus `origin/main` `3bcfde8`), arhitekt otsustas lahtised punktid 04.12.2026. Viie kaardi siht on `v0.11.0`. Tunnitekstid kinnitab kasutaja remonditehnikuna enne ehitamist; kaardimustandid tehakse alles pärast kinnitust ja pärast `v0.10.0`-i.
+**Olek** · Kinnitatud koos tunnitekstidega (kasutaja 04.12.2026). Mustandi kirjutas ehitaja (alus `origin/main` `3bcfde8`), arhitekt otsustas lahtised punktid 04.12.2026. Viie kaardi siht on `v0.11.0`. Kaardimustandid tehakse pärast `v0.10.0`-i.
 
 **Eesmärk** · Tehnik alustab fotost ja esimesest maanduspunktist, eristab mõõdetud läbivust elektrilisest ühendusest, märgib nähtava raja ning näeb oma plaadi toiterööbaste kohta olemasolevaid ja puuduvaid tõendeid.
 

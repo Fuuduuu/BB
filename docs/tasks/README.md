@@ -70,7 +70,19 @@ Mõlema teema J29 põhimõõt on `autoRefPinOverlapPx2`. See liidab automaatselt
     - teeb commit'i sõnumiga `output/commit-msg/<ID>.txt`: `git -c user.name="Fuuduuu" -c user.email="elarvaltri@gmail.com" commit -F output/commit-msg/<ID>.txt`;
     - teeb push'i: `git push -u origin <haru>`, ja nimetab üleandmise lõpus haru tipu lühihashi.
 
-    Paranduse ringis teeb ehitaja harule uue commit'i ja lisab üleandmisse rea „Parandus (kuupäev)“. `main`-i ehitaja ei liida ega muuda STATUS-t; vastuvõtt on arhitekti liitmise commit ([ARHITEKT §6](../ARHITEKT.md#6-commit-liitmine-väljalase)).
+    Paranduse ringis teeb ehitaja harule uue commit'i ja lisab üleandmisse rea „Parandus (kuupäev)“. `main`-i liidab ehitaja ainult reegli 13 järgi.
+
+12. **Kaardi mustandi kirjutab ehitaja** (kasutaja otsus 2026-12-04). Arhitekt annab plaani ülesande ja kaardi ID. Ehitaja kirjutab [malli](#mall) järgi mustandi faili `output/card-draft/<ID>.md` (mitte `docs/tasks/`, commit'i ei tee):
+    - kontrollib koodist tegelikud nimed, failid, ekspordid ja tekstid (`rg`), „Loe“ viited kujul `fail:algus-lõpp`;
+    - paneb kirja ainult plaanist tulenevad otsused; avatud valikud märgib reale `Lahtine:` koos variantidega, ise ei vali;
+    - kontrollib mustandit käsuga `node tooling/review-card/run.mjs <ID> --plan` pärast faili ajutist kopeerimist kausta `docs/tasks/` ja kustutab koopia.
+
+    Arhitekt otsustab lahtised kohad, parandab otsused ja testinimed, salvestab kaardi `docs/tasks/<ID>.md` ning teeb commit'i `main`-i.
+13. **Vastuvõtu liitmise teeb ehitaja arhitekti otsuse järel** (kasutaja otsus 2026-12-04). Ainult siis, kui arhitekt on vestluses andnud **Otsus: sobib** koos ülevaatuse tekstiga ning rajal B on kasutaja luba kirjas. Ehitaja tööpuus, mis on `origin/main`-i peal:
+    - `pnpm.cmd bb-merge <ID> --accept-extra` (rajal B lisaks `--approved`); kaardiväline fail on lubatud ainult siis, kui see on üleandmises nimetatud;
+    - kaardi päisesse `vastu võetud <haru tipu hash>`, kaardi lõppu arhitekti antud jaotis „Arhitekti ülevaatus (kuupäev)“ muutmata ja STATUS-esse arhitekti antud rida;
+    - `pnpm.cmd bb-merge <ID> --finish --trailer "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"`, siis `gh run watch` põhiharu jooksule;
+    - teatab liitmise commit'i hashi ja põhiharu CI tulemuse. Kui `bb-merge` peatub, ei liida ehitaja käsitsi: ta teatab veateate arhitektile.
 
 ## Mall
 

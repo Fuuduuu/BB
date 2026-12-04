@@ -123,7 +123,8 @@ Nimega testid on kaardi loendi järgi ja lisateste ei tehta. Rajad:
    - Komponendi kontekstimenüüs ja võrgu omadustes on „Märgi remont“. Aegunud mõõtmise juures pakutakse „Mõõda uuesti“.
 8. **Kahjustatud alad ja logi** (rada A, O6).
    - Tööriist joonistab fotole ristküliku või ellipsi koos tekstiga (`areas`).
-   - Projektimooduli logi vahekaart näitab remonte ja kahjustatud alasid ajajärjestuses. Klõps valib asja lõuendil.
+   - Logi vahekaart näitab remonte ja kahjustatud alasid ajajärjestuses. Klõps valib asja lõuendil.
+   - Kaart [M3-12](../tasks/M3-12.md). Logi on remondimoodulis, sest see näitab ainult remondimooduli andmeid. Alal pole ajatemplit, seega alad on eraldi rühmas massiivi järjekorras.
 
 **Osa D · Töölauakatse järel** (algab tehniku katse tulemuse põhjal)
 

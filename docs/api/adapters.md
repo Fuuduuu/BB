@@ -110,6 +110,7 @@ export type RecentDto = {
     path: string;
     name: string;
     project_id: string;
+    file_id?: string;
     opened_at: string;
     exists: boolean;
 };

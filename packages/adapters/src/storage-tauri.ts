@@ -99,6 +99,7 @@ export function createTauriRepository({
       await call<void>('recent_add', {
         path: dto.path,
         project_id: dto.project_id,
+        file_id: dto.file_id,
         name: doc.name,
       }).catch(() => report('Viimaste projektide loendi uuendamine ebaõnnestus.'));
     }

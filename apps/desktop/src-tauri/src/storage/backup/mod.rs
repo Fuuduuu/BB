@@ -111,6 +111,27 @@ pub(super) fn install_new(pending: &mut PendingFile, destination: &Path) -> std:
     fs::hard_link(pending.path(), destination)
 }
 
+#[cfg(windows)]
+fn install_backup(
+    pending: &mut PendingFile,
+    destination: &Path,
+    mut wait: impl FnMut(std::time::Duration),
+) -> std::io::Result<()> {
+    let mut delays_ms = [20, 40, 80].into_iter();
+    loop {
+        match install_new(pending, destination) {
+            // ERROR_SHARING_VIOLATION or ERROR_LOCK_VIOLATION during publication.
+            Err(error) if matches!(error.raw_os_error(), Some(32 | 33)) => {
+                let Some(delay) = delays_ms.next() else {
+                    return Err(error);
+                };
+                wait(std::time::Duration::from_millis(delay));
+            }
+            result => return result,
+        }
+    }
+}
+
 fn publish(
     mut pending: PendingFile,
     destination: &Path,
@@ -120,7 +141,11 @@ fn publish(
     file.set_modified(SystemTime::from(now))?;
     file.sync_all()?;
     drop(file);
-    match install_new(&mut pending, destination) {
+    #[cfg(windows)]
+    let installed = install_backup(&mut pending, destination, std::thread::sleep);
+    #[cfg(not(windows))]
+    let installed = install_new(&mut pending, destination);
+    match installed {
         Ok(()) => Ok(true),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
         Err(error) => Err(error.into()),
@@ -146,17 +171,26 @@ pub(super) fn daily(
     now: DateTime<FixedOffset>,
 ) -> StorageResult<()> {
     let (dir, format) = context(app_data, db)?;
-    let today = (now.date_naive(), format);
-    if inventory(&dir)?
-        .iter()
-        .any(|file| full_name(&file.name) == Some(today))
-    {
+    let already_backed_up = inventory(&dir)?.iter().any(|file| {
+        let Some((named_date, version)) = full_name(&file.name) else {
+            return false;
+        };
+        // Date-only legacy names identify their day. New names may be advanced
+        // past midnight to avoid a collision, but publication keeps the actual time.
+        let day = if file.name.get(10..12) == Some("-v") {
+            named_date
+        } else {
+            DateTime::<Utc>::from(file.at)
+                .with_timezone(now.offset())
+                .date_naive()
+        };
+        version == format && day == now.date_naive()
+    });
+    if already_backed_up {
         return Ok(());
     }
-    if write_full(db, &full_destination(&dir, format, now), now)? {
-        prune(&dir)?;
-    }
-    Ok(())
+    write_next_full(db, &dir, format, now)?;
+    prune(&dir)
 }
 
 pub(super) fn migration(
@@ -165,10 +199,20 @@ pub(super) fn migration(
     now: DateTime<FixedOffset>,
 ) -> StorageResult<()> {
     let (dir, format) = context(app_data, db)?;
+    write_next_full(db, &dir, format, now)?;
+    prune(&dir)
+}
+
+fn write_next_full(
+    db: &ProjectDb,
+    dir: &Path,
+    format: u32,
+    now: DateTime<FixedOffset>,
+) -> StorageResult<()> {
     let mut filename_time = now;
     loop {
-        if write_full(db, &full_destination(&dir, format, filename_time), now)? {
-            return prune(&dir);
+        if write_full(db, &full_destination(dir, format, filename_time), now)? {
+            return Ok(());
         }
         // A daily or migration backup may already occupy this second. Keep
         // the actual creation time in metadata and find the next free name.
@@ -190,10 +234,7 @@ pub(super) fn after_save(
         .find(|file| full_name(&file.name).is_some_and(|(_, version)| version == format));
     let dirty = meta(db, "media_dirty")? == "1";
     let Some(base) = base.filter(|_| !dirty) else {
-        let destination = full_destination(&dir, format, now);
-        if !write_full(db, &destination, now)? {
-            return Ok(());
-        }
+        write_next_full(db, &dir, format, now)?;
         if dirty {
             db.conn
                 .execute("UPDATE meta SET value='0' WHERE key='media_dirty'", [])?;
@@ -275,12 +316,8 @@ fn list_group(dir: &Path, file_id: Option<String>) -> StorageResult<Vec<BackupIn
     restorable(&inventory(dir)?)?
         .into_iter()
         .map(|(file, base)| {
-            let path = file
-                .path
-                .to_str()
-                .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?;
             Ok(BackupInfoDto {
-                file: path.to_owned(),
+                file: super::display_path(&file.path)?,
                 file_id: file_id.clone(),
                 kind: file.kind,
                 at: DateTime::<Utc>::from(file.at).to_rfc3339_opts(SecondsFormat::Millis, true),

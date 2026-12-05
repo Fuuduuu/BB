@@ -1,5 +1,5 @@
-use super::{Reason, StorageErrorDto, StorageResult};
-use rusqlite::{Connection, OpenFlags};
+use super::{db::SqlitePath, Reason, StorageErrorDto, StorageResult};
+use rusqlite::OpenFlags;
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -59,15 +59,14 @@ pub(super) fn recover_for_replace(destination: &Path) -> StorageResult<bool> {
     if !has_recovery_data(destination).map_err(|_| StorageErrorDto::new(Reason::Locked))? {
         return Ok(false);
     }
-    let recovered = (|| {
+    let recovered = (|| -> StorageResult<()> {
         // Opening without CREATE leaves an absent main file untouched.
-        let connection =
-            Connection::open_with_flags(destination, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+        let connection = SqlitePath::new(destination)?.open(OpenFlags::SQLITE_OPEN_READ_WRITE)?;
         connection.busy_timeout(Duration::ZERO)?;
         connection.query_row("SELECT count(*) FROM sqlite_schema", [], |row| {
             row.get::<_, i64>(0)
         })?;
-        connection.close().map_err(|(_, error)| error)
+        connection.close().map_err(|(_, error)| error.into())
     })();
     recovered.map_err(|_| StorageErrorDto::new(Reason::Locked))?;
     require_no_recovery_data(destination)?;

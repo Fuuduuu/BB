@@ -65,23 +65,77 @@ fn project_meta(conn: &Connection) -> StorageResult<(String, u32)> {
     Ok((id, format))
 }
 
-fn probe_uri(path: &Path) -> StorageResult<String> {
-    let text = path
-        .to_str()
-        .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?
-        .replace('\\', "/");
-    let text = text.strip_prefix("//?/").unwrap_or(&text);
-    let mut uri = String::from("file:");
-    for byte in text.as_bytes() {
-        if byte.is_ascii_alphanumeric() || b"/:-._~".contains(byte) {
-            uri.push(*byte as char);
-        } else {
-            use std::fmt::Write;
-            write!(&mut uri, "%{byte:02X}").map_err(|_| StorageErrorDto::new(Reason::Unknown))?;
+pub(super) struct SqlitePath(PathBuf);
+
+impl SqlitePath {
+    pub(super) fn new(path: &Path) -> StorageResult<Self> {
+        #[cfg(windows)]
+        {
+            // canonicalize supplies the extended disk/UNC prefix. Keep the final directory
+            // entry untouched: it may be a pending file or a not-yet-created VACUUM target.
+            let absolute = std::path::absolute(path)?;
+            let (Some(parent), Some(name)) = (absolute.parent(), absolute.file_name()) else {
+                return Err(StorageErrorDto::new(Reason::Unknown));
+            };
+            Ok(Self(fs::canonicalize(parent)?.join(name)))
+        }
+        #[cfg(not(windows))]
+        Ok(Self(path.to_owned()))
+    }
+
+    fn native_vfs(&self) -> Option<&'static CStr> {
+        #[cfg(windows)]
+        // SQLite's win32 VFS allows 260 * 4 UTF-8 bytes; the pager reserves 8 for "-journal".
+        if self.0.as_os_str().as_encoded_bytes().len() + 8 > 260 * 4 {
+            return Some(c"win32-longpath");
+        }
+        None
+    }
+
+    fn filename(&self) -> StorageResult<&str> {
+        self.0
+            .to_str()
+            .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))
+    }
+
+    fn uri(&self, query: &str) -> StorageResult<String> {
+        let mut uri = String::from("file:");
+        for byte in self.filename()?.bytes() {
+            if byte.is_ascii_alphanumeric() || b"/:-._~".contains(&byte) {
+                uri.push(byte as char);
+            } else {
+                use std::fmt::Write;
+                write!(&mut uri, "%{byte:02X}").expect("writing to a String cannot fail");
+            }
+        }
+        uri.push('?');
+        uri.push_str(query);
+        Ok(uri)
+    }
+
+    pub(super) fn vacuum_destination(&self) -> StorageResult<String> {
+        // VACUUM normally inherits the source VFS, even if its output needs a longer path.
+        if self.native_vfs().is_some() {
+            return self.uri("vfs=win32-longpath");
+        }
+        Ok(self.filename()?.to_owned())
+    }
+
+    fn connect(
+        &self,
+        filename: &Path,
+        flags: OpenFlags,
+        vfs: Option<&CStr>,
+    ) -> rusqlite::Result<Connection> {
+        match vfs.or_else(|| self.native_vfs()) {
+            Some(vfs) => Connection::open_with_flags_and_vfs(filename, flags, vfs),
+            None => Connection::open_with_flags(filename, flags),
         }
     }
-    uri.push_str("?immutable=1");
-    Ok(uri)
+
+    pub(super) fn open(&self, flags: OpenFlags) -> rusqlite::Result<Connection> {
+        self.connect(&self.0, flags, None)
+    }
 }
 
 pub(super) struct ProjectDb {
@@ -113,19 +167,18 @@ impl ProjectDb {
         }
         // Immutable probing cannot recover a foreign hot journal or change its journal mode.
         // The real connection below still acquires normal SQLite locks and performs recovery.
-        let probe = Connection::open_with_flags(
-            probe_uri(path)?,
+        let sqlite = SqlitePath::new(path)?;
+        let probe = sqlite.connect(
+            Path::new(&sqlite.uri("immutable=1")?),
             OpenFlags::SQLITE_OPEN_READ_ONLY
                 | OpenFlags::SQLITE_OPEN_NO_MUTEX
                 | OpenFlags::SQLITE_OPEN_URI,
+            None,
         )?;
         probe.busy_timeout(std::time::Duration::ZERO)?;
         project_meta(&probe)?;
         drop(probe);
-        let connect = |flags| match vfs {
-            Some(vfs) => Connection::open_with_flags_and_vfs(path, flags, vfs),
-            None => Connection::open_with_flags(path, flags),
-        };
+        let connect = |flags| sqlite.connect(&sqlite.0, flags, vfs);
         if metadata.permissions().readonly() {
             let conn = connect(OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
             conn.busy_timeout(std::time::Duration::ZERO)?;
@@ -193,11 +246,7 @@ impl ProjectDb {
             session,
             project_id,
             file_id: self.file_id.clone(),
-            path: self
-                .path
-                .to_str()
-                .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?
-                .to_owned(),
+            path: super::display_path(&self.path)?,
             doc_json,
             view_json,
             format_version,

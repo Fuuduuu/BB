@@ -1,5 +1,5 @@
 use super::{
-    db::{document_header, supported_format, ProjectDb},
+    db::{document_header, supported_format, ProjectDb, SqlitePath},
     schema, JournalDto, OpenedProjectDto, PendingFile, Reason, StorageErrorDto, StorageResult,
 };
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Transaction};
@@ -33,9 +33,7 @@ pub(super) fn vacuum_into(source: &ProjectDb, dest: &Path) -> StorageResult<()> 
     if !fs::metadata(&source.path)?.is_file() {
         return Err(StorageErrorDto::new(Reason::NotProject));
     }
-    let dest = dest
-        .to_str()
-        .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?;
+    let dest = SqlitePath::new(dest)?.vacuum_destination()?;
     source.conn.execute("VACUUM INTO ?1", [dest])?;
     Ok(())
 }
@@ -103,10 +101,8 @@ fn prepare(
             .truncate(true)
             .open(pending.path())?;
     }
-    let mut conn = Connection::open_with_flags(
-        pending.path(),
-        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )?;
+    let mut conn = SqlitePath::new(pending.path())?
+        .open(OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
     if from_memory {
         schema::initialize(&mut conn, request.project_id, request.doc_json)?;
     } else {

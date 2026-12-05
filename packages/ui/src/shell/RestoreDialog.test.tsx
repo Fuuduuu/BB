@@ -76,6 +76,48 @@ test('restore dialog selects the newest backup by default and confirms the selec
   expect(onRestore).toHaveBeenCalledExactlyOnceWith(older.file);
 });
 
+test('restore_prefers_matching_file_id_and_labels_other_copies', async () => {
+  const source = { ...project, fileId: 'original' };
+  const same = { ...older, fileId: source.fileId };
+  const previous = { ...same, file: 'previous.full.pcbk', at: '2026-11-06T09:00:00Z' };
+  const other = { ...newer, fileId: 'second-working-copy' };
+  const legacy = { ...older, file: 'legacy.full.pcbk', at: '2026-11-05T09:00:00Z' };
+  const loadBackups = vi.fn<ProjectService['backups']>().mockResolvedValue({
+    ok: true,
+    value: [previous, legacy, other, same],
+  });
+  const onRestore = vi.fn().mockResolvedValue(true);
+  const props = { loadBackups, onRestore, onClose: vi.fn() };
+  const { rerender } = render(<RestoreDialog {...props} project={source} />);
+
+  const selected = await screen.findByRole('radio', { checked: true });
+  expect(selected.closest('label')?.querySelector('time')?.dateTime).toBe(same.at);
+  expect(screen.getAllByRole('radio', { name: /Sama fail/ })).toHaveLength(2);
+  expect(screen.getByRole('radio', { name: /Päritolu teadmata \(vanem koopia\)/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole('radio', { name: /Sama projekti teine fail/ }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Taasta' }));
+  });
+  expect(onRestore).toHaveBeenCalledExactlyOnceWith(other.file);
+
+  const unmatched = { ...project, fileId: 'third-working-copy' };
+  rerender(<RestoreDialog {...props} project={unmatched} />);
+  const newestOther = await screen.findByRole('radio', {
+    name: /Sama projekti teine fail/,
+    checked: true,
+  });
+  expect(newestOther.closest('label')?.querySelector('time')?.dateTime).toBe(other.at);
+  expect(screen.queryByRole('radio', { name: /Sama fail/ })).toBeNull();
+
+  rerender(<RestoreDialog {...props} project={project} />);
+  const newestUnknown = await screen.findByRole('radio', {
+    name: /Faili päritolu teadmata/,
+    checked: true,
+  });
+  expect(newestUnknown.closest('label')?.querySelector('time')?.dateTime).toBe(other.at);
+  expect(screen.queryByRole('radio', { name: /Sama fail/ })).toBeNull();
+});
+
 test('restore dialog retries a failed listing and leaves confirmation disabled for an empty list', async () => {
   const loadBackups = vi
     .fn<ProjectService['backups']>()

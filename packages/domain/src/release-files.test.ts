@@ -1,9 +1,38 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { validateDocument } from '../../engine/src/invariants';
 import { migrateDoc } from './migrations';
 import { BoardDocSchema } from './model/board';
 import { SCHEMATIC_GRID_MM, schematicSymbol } from './schematic';
+
+test('all_release_pcbk_documents_migrate_and_validate', () => {
+  const directory = fileURLToPath(
+    new URL('../../../apps/desktop/src-tauri/tests/fixtures/', import.meta.url),
+  );
+  const files = readdirSync(directory, { recursive: true, encoding: 'utf8' }).filter((file) =>
+    file.endsWith('.pcbk'),
+  );
+  expect(files.length, directory).toBeGreaterThan(0);
+
+  for (const file of files) {
+    expect(() => {
+      const db = new DatabaseSync(join(directory, file), { readOnly: true });
+      try {
+        const row = db.prepare('SELECT json, rev FROM document WHERE id = 1').get();
+        if (typeof row?.json !== 'string') throw new Error('Missing document row or JSON');
+        const raw = JSON.parse(row.json) as { format_version: number; rev: number };
+        expect(raw.rev).toBe(row.rev);
+        const migrated = migrateDoc(raw, raw.format_version);
+        validateDocument(BoardDocSchema.parse(migrated));
+      } finally {
+        db.close();
+      }
+    }, file).not.toThrow();
+  }
+});
 
 test('every_release_document_migrates_and_validates', () => {
   const directory = new URL('./__fixtures__/releases/', import.meta.url);

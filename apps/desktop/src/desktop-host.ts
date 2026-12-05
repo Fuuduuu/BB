@@ -47,6 +47,7 @@ export function createDesktopHost(warn: (message: string) => void): AppHost {
       return records.map((record) => ({
         path: record.path,
         projectId: record.project_id,
+        fileId: record.file_id,
         name: record.name,
         updatedAt: record.opened_at,
         missing: !record.exists,

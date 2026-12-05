@@ -63,6 +63,22 @@ pub struct ProjectStore {
     recent_lock: Mutex<()>,
 }
 
+pub(super) fn display_path(path: &Path) -> StorageResult<String> {
+    let text = path
+        .to_str()
+        .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?;
+    #[cfg(windows)]
+    if let Some(std::path::Component::Prefix(prefix)) = path.components().next() {
+        use std::path::Prefix;
+        match prefix.kind() {
+            Prefix::VerbatimDisk(_) => return Ok(text[4..].to_owned()),
+            Prefix::VerbatimUNC(..) => return Ok(format!(r"\\{}", &text[8..])),
+            _ => {}
+        }
+    }
+    Ok(text.to_owned())
+}
+
 fn absolute(path: &Path) -> StorageResult<PathBuf> {
     if path.exists() {
         Ok(dunce::canonicalize(path)?)
@@ -197,8 +213,7 @@ impl ProjectStore {
         let path = Self::destination(path, &sessions, exclusive)?;
         let pending = PendingFile::unique(&path)?;
         {
-            let mut conn = rusqlite::Connection::open_with_flags(
-                pending.path(),
+            let mut conn = db::SqlitePath::new(pending.path())?.open(
                 rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE
                     | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
             )?;
@@ -295,9 +310,22 @@ impl ProjectStore {
         recent::list(&self.app_data)
     }
 
-    pub fn recent_add(&self, path: &Path, name: &str, project_id: &str) -> StorageResult<()> {
+    pub fn recent_add(
+        &self,
+        path: &Path,
+        name: &str,
+        project_id: &str,
+        file_id: Option<&str>,
+    ) -> StorageResult<()> {
         let _guard = self.recent_guard()?;
-        recent::add(&self.app_data, path, name, project_id, self.clock.now())
+        recent::add(
+            &self.app_data,
+            path,
+            name,
+            project_id,
+            file_id,
+            self.clock.now(),
+        )
     }
 
     pub fn recent_remove(&self, path: &Path) -> StorageResult<()> {

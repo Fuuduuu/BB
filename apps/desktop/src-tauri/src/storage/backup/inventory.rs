@@ -41,12 +41,13 @@ fn child_dir(root: &Path, id: &str, create: bool) -> StorageResult<Option<PathBu
     if create {
         fs::create_dir_all(&dir)?;
     }
-    let dir = match dunce::canonicalize(&dir) {
+    // Keep the native canonical prefix on both sides, even if only the child exceeds MAX_PATH.
+    let dir = match fs::canonicalize(&dir) {
         Ok(dir) => dir,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
     };
-    let root = dunce::canonicalize(root)?;
+    let root = fs::canonicalize(root)?;
     if dir != root.join(id) {
         return Err(StorageErrorDto::new(Reason::Unknown));
     }

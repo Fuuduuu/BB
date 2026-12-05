@@ -266,6 +266,7 @@ export interface ProjectService {
 export interface RecentProject {
     path: string;
     projectId: string;
+    fileId?: string;
     name: string;
     device?: string;
     updatedAt: string;

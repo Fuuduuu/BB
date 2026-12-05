@@ -69,7 +69,10 @@ test('auto_named_create_retries_on_path_taken', async () => {
         exclusive: true,
       },
     ],
-    ['recent_add', { path: nextPath, project_id: dto.project_id, name: doc.name }],
+    [
+      'recent_add',
+      { path: nextPath, project_id: dto.project_id, file_id: dto.file_id, name: doc.name },
+    ],
   ]);
 });
 
@@ -169,6 +172,7 @@ test('adds recent entry after open and copy', async () => {
     ...dto,
     session: 'copied',
     project_id: 'project-copy',
+    file_id: 'file-copy',
     path: 'C:/Projects/Copy.pcbk',
     doc_json: JSON.stringify(copyDoc),
     view_json: null,
@@ -229,7 +233,10 @@ test('adds recent entry after open and copy', async () => {
   });
   expect(call.mock.calls).toEqual([
     ['project_open', { path: dto.path }],
-    ['recent_add', { path: dto.path, project_id: dto.project_id, name: doc.name }],
+    [
+      'recent_add',
+      { path: dto.path, project_id: dto.project_id, file_id: dto.file_id, name: doc.name },
+    ],
     [
       'project_copy',
       {
@@ -254,7 +261,15 @@ test('adds recent entry after open and copy', async () => {
         ],
       },
     ],
-    ['recent_add', { path: copyDto.path, project_id: copyDto.project_id, name: copyDoc.name }],
+    [
+      'recent_add',
+      {
+        path: copyDto.path,
+        project_id: copyDto.project_id,
+        file_id: copyDto.file_id,
+        name: copyDoc.name,
+      },
+    ],
   ]);
   expect(warn).toHaveBeenCalledOnce();
 });

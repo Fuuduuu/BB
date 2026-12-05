@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { useSnapshot } from '@pcbk/client';
+import { compareTimestamps } from '@pcbk/domain/rules';
 import type { Selection } from '@pcbk/ui';
 import { contactFromSelection } from './contacts';
 import { measureEt as text, measurementListText } from './i18n/et';
@@ -15,7 +16,7 @@ export function PinMeasurements({ selection }: { selection: Selection }) {
   const measurements = snapshot.doc.measurements
     .filter(({ at, ref }) => at.uid === selected.uid || ref?.uid === selected.uid)
     .reverse()
-    .sort((a, b) => Date.parse(b.takenAt) - Date.parse(a.takenAt));
+    .sort((a, b) => compareTimestamps(b.takenAt, a.takenAt));
 
   return (
     <section className="pcbk-pin-measurements" aria-labelledby={headingId}>

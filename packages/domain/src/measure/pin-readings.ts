@@ -4,6 +4,7 @@ import type { Measurement } from '../model/measurement';
 import { IdSchema, TimestampSchema } from '../model/primitives';
 import type { MeasuredPin } from '../model/primitives';
 import { stringRecord } from '../model/record';
+import { compareTimestamps } from '../rules/compare-timestamps';
 
 export interface PinReading {
   measurementId: string;
@@ -35,7 +36,7 @@ export function pinReadings(doc: PinReadingSource): Record<string, PinReading> {
     doc.components.map(({ id, pins }) => [id, new Map(pins.map(({ id, uid }) => [id, uid]))]),
   );
   const isActive = ({ c, p, uid }: MeasuredPin) => pinUids.get(c)?.get(p) === uid;
-  const latest = new Map<string, { time: number; reading: PinReading }>();
+  const latest = new Map<string, PinReading>();
 
   for (const { id, mode, at, ref, value, takenAt, staleByRepairId } of doc.measurements) {
     if (
@@ -50,14 +51,16 @@ export function pinReadings(doc: PinReadingSource): Record<string, PinReading> {
       continue;
     }
 
-    const time = Date.parse(takenAt);
     const current = latest.get(at.uid);
-    if (!Number.isFinite(time) || (current && time < current.time)) {
+    if (
+      !Number.isFinite(Date.parse(takenAt)) ||
+      (current && compareTimestamps(takenAt, current.takenAt) < 0)
+    ) {
       continue;
     }
 
-    latest.set(at.uid, { time, reading: { measurementId: id, mode, value, takenAt } });
+    latest.set(at.uid, { measurementId: id, mode, value, takenAt });
   }
 
-  return Object.fromEntries(Array.from(latest, ([uid, { reading }]) => [uid, reading] as const));
+  return Object.fromEntries(latest);
 }

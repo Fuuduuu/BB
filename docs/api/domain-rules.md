@@ -31,6 +31,11 @@ Prepare all edits together so the preview and the command validate the same bran
 export function branchConnection(doc: BranchDocument, input: BranchInput): BranchPlan;
 ```
 
+### `compareTimestamps`
+```ts
+export function compareTimestamps(a: string, b: string): number;
+```
+
 ### `componentTopology`
 ```ts
 export function componentTopology(components: readonly Component[]): readonly unknown[];

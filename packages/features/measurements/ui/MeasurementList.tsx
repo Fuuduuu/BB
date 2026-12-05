@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useEngine, useSnapshot } from '@pcbk/client';
 import type { Measurement } from '@pcbk/domain';
+import { compareTimestamps } from '@pcbk/domain/rules';
 import { Button, TrashIcon, useSessionStore, useViewStore } from '@pcbk/ui';
 import { resolveContact } from './contacts';
 import { commandError, measureEt, measurementListText } from './i18n/et';
@@ -36,7 +37,7 @@ export function MeasurementList() {
     }
   }, [componentOptions, filters.component, setFilters]);
   const sorted = useMemo(
-    () => [...measurements].reverse().sort((a, b) => Date.parse(b.takenAt) - Date.parse(a.takenAt)),
+    () => [...measurements].reverse().sort((a, b) => compareTimestamps(b.takenAt, a.takenAt)),
     [measurements],
   );
   const [error, setError] = useState<string>();

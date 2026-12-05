@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { bothViewsShareConnections, completeElectricalFlow } from './full-flow-connections';
+import {
+  clickBoardPin,
+  clickSchematicPin,
+  fixture,
+  placeSymbols,
+  positions,
+  press,
+  schematicCanvas,
+  traces,
+  view,
+} from './full-flow-drawing';
 import { bounds, canvas, center, dropPhoto, photo, reopen } from './photo-flow-helpers';
 
 type Point = { x: number; y: number };
@@ -287,4 +298,96 @@ test('both_views_share_connections', async ({ page }) => {
   test.setTimeout(90_000);
   page.setDefaultTimeout(10_000);
   await bothViewsShareConnections(page, await prepareBoard(page));
+});
+
+test('full_flow_steps_10_to_11', async ({ page }) => {
+  test.setTimeout(90_000);
+  const f = await fixture(page, await prepareBoard(page));
+  const clickPin = (ref: string, p: string) => clickBoardPin(page, f.id(ref), p);
+  await press(page, 't');
+  await clickPin('C1', '1');
+  await clickPin('U1', '8');
+  await clickPin('U2', '3');
+  await clickPin('J2', '2');
+  await expect(traces(page)).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await placeSymbols(page, [
+    ['C1', positions.c1],
+    ['U2', positions.u2],
+    ['J2', positions.j2],
+  ]);
+  for (const [component, number, name, role] of [
+    ['C1', '1', 'VCC', 'rol_5v'],
+    ['U2', '3', 'VBUS', 'rol_5v'],
+    ['J2', '4', 'GND', 'rol_gnd'],
+  ] as const) {
+    await press(page, 'l', schematicCanvas(page));
+    await clickSchematicPin(page, f.id(component), number);
+    const dialog = page.getByRole('dialog', { name: 'Võrgusilt', exact: true });
+    const input = dialog.getByRole('textbox', { name: 'Nimi', exact: true });
+    await input.fill(name);
+    await dialog.getByRole('combobox', { name: 'Roll' }).selectOption(role);
+    await input.press('Enter');
+    await expect(dialog).toHaveCount(0);
+  }
+  await view(page, 'Plaat');
+  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  const list = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
+  const rows = (at: string) =>
+    list.getByRole('listitem').filter({ has: page.getByText(at, { exact: true }) });
+  const vcc = rows('U1.8');
+  const vbus = rows('U2.3');
+  const block = page.getByRole('region', { name: 'Mõõda', exact: true });
+  const red = block.getByRole('group', { name: 'Punane sond' });
+  const voltage = block.getByRole('textbox', { name: 'Pinge', exact: true });
+  await test.step('10: must sond J2.4, U1.8 ja U2.3 pinged', async () => {
+    await clickPin('U1', '7');
+    await page.keyboard.press('m');
+    await block.getByRole('button', { name: 'Vali musta sondi jalg' }).click();
+    await clickPin('J2', '4');
+    await expect(block.getByRole('group', { name: 'Must sond' })).toContainText('J2.4');
+    await expect(red).toContainText('U1.7');
+    await voltage.press('Alt+ArrowDown');
+    await expect(red).toContainText('U1.8');
+    await block.getByRole('combobox', { name: 'Toide' }).selectOption('on');
+    await voltage.fill('4,98');
+    await voltage.press('Enter');
+    await expect(vcc).toContainText('→ J2.4');
+    await expect(vcc.locator('[data-verdict]')).toHaveText('OK');
+    await clickPin('U2', '3');
+    await expect(red).toContainText('U2.3');
+    await block.getByRole('combobox', { name: 'Toide' }).selectOption('on');
+    await voltage.fill('4,2');
+    await voltage.press('Enter');
+    await expect(vbus).toContainText('→ J2.4');
+    await expect(vbus.locator('[data-verdict]')).toHaveText('Madal');
+  });
+  await test.step('11: C1 vahetus, kordusmõõtmine ja VBUS-i rajaparandus', async () => {
+    await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+    await page.getByRole('radio', { name: /^Plaadil \(/ }).click();
+    await page.getByRole('button', { name: 'Vali C1', exact: true }).click();
+    await press(page, 'Shift+F10');
+    await page.getByRole('menuitem', { name: 'Märgi remont…', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Märgi remont' });
+    const action = dialog.getByRole('combobox', { name: 'Toiming' }).locator('option:checked');
+    await expect(action).toHaveText('Vahetatud');
+    await dialog.getByRole('button', { name: 'Salvesta' }).click();
+    await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+    await expect(vcc.locator('[data-stale]')).toHaveText('Enne remonti');
+    await expect(vbus.locator('[data-verdict]')).toHaveText('Madal');
+    await vcc.getByRole('button', { name: 'Mõõda uuesti' }).click();
+    await expect(red).toContainText('U1.8');
+    await voltage.fill('4,99');
+    await voltage.press('Enter');
+    await expect(vcc.locator('[data-verdict]')).toHaveText('OK');
+    const start = await center(pin(page, f.id('U2'), '3'));
+    const end = await center(pin(page, f.id('J2'), '2'));
+    await page.mouse.click((start.x + end.x) / 2, (start.y + end.y) / 2, { button: 'right' });
+    await page.getByRole('menuitem', { name: 'Märgi raja parandus…', exact: true }).click();
+    await expect(action).toHaveText('Rada parandatud');
+    await dialog.getByRole('button', { name: 'Salvesta' }).click();
+    await expect(vbus.locator('[data-stale]')).toHaveText('Enne remonti');
+    await expect(vcc.locator('[data-verdict]')).toHaveText('OK');
+    await expect(vcc.locator('[data-stale]')).toHaveCount(1);
+  });
 });

@@ -1,7 +1,7 @@
 import type { EngineError, Snapshot } from '@pcbk/contracts';
 import type { EndRef, MeasuredPin, Measurement, Vec2 } from '@pcbk/domain';
 import { formatReading } from '@pcbk/domain/measure/reading';
-import { endKey, pinKey } from '@pcbk/domain/rules';
+import { compareTimestamps, endKey, pinKey } from '@pcbk/domain/rules';
 import { netsEt } from './i18n/et';
 
 export type Net = NonNullable<Snapshot['derived']['nets']>['list'][number];
@@ -94,7 +94,7 @@ export function netDetails(
         currentMember(at, members, pinsByKey) || currentMember(ref, members, pinsByKey),
     )
     .reverse()
-    .sort((a, b) => Date.parse(b.takenAt) - Date.parse(a.takenAt))
+    .sort((a, b) => compareTimestamps(b.takenAt, a.takenAt))
     .map(measurementRow);
   return {
     pins,

@@ -52,5 +52,7 @@ export type LayerSpec = {
   previewOwners?: readonly string[];
   render(props: { snapshot: Snapshot; preview: Preview | null; zoom: number }): ReactNode;
   hits?(snapshot: Snapshot, zoom: number, sceneTransform: SceneTransform): HitItem[];
+  // Query this layer's hits on demand when their availability depends on live UI state.
+  hitsOnQuery?: boolean;
   obstacles?(snapshot: Snapshot, zoom: number, sceneTransform: SceneTransform): LabelObstacle[];
 };

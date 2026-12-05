@@ -78,7 +78,7 @@ export interface CanvasTool {
 
 ### `createHitIndex`
 ```ts
-export function createHitIndex(items: HitItem[], cellPx?: number): HitIndex;
+export function createHitIndex(items: HitItem[], cellPx?: number, queryHits?: () => readonly HitItem[]): HitIndex;
 ```
 
 ### `HitDrag`
@@ -192,6 +192,7 @@ export type LayerSpec = {
         zoom: number;
     }): ReactNode;
     hits?(snapshot: Snapshot, zoom: number, sceneTransform: SceneTransform): HitItem[];
+    hitsOnQuery?: boolean;
     obstacles?(snapshot: Snapshot, zoom: number, sceneTransform: SceneTransform): LabelObstacle[];
 };
 ```

@@ -1,5 +1,5 @@
 import type { BoardDoc, Component } from '@pcbk/domain';
-import { componentTopology, describeNets } from '@pcbk/domain/rules';
+import { componentTopology, describeSnapshotNets } from '@pcbk/domain/rules';
 import type { DeriveSpec } from '@pcbk/engine';
 import { NetsDerivedSchema } from '../contract';
 
@@ -19,7 +19,6 @@ export const netsDerivations: DeriveSpec[] = [
     ],
     schema: NetsDerivedSchema,
     initial: { list: [], netOf: {}, shortedComponents: [] },
-    // The domain rule only reads the snapshot and builds a fresh description.
-    run: (doc) => describeNets(doc as BoardDoc),
+    run: (doc) => describeSnapshotNets(doc as BoardDoc),
   },
 ];

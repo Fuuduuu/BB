@@ -19,11 +19,11 @@ export interface EvaluateContext {
   roleOf(ref: MeasuredPin): NetRole | undefined;
 }
 
-export function evaluationContext(doc: BoardDoc): EvaluateContext {
+export function evaluationContext(doc: BoardDoc, nets = describeNets(doc)): EvaluateContext {
   const pinUids = new Map(
     doc.components.map(({ id, pins }) => [id, new Map(pins.map(({ id, uid }) => [id, uid]))]),
   );
-  const { list, netOf } = describeNets(doc);
+  const { list, netOf } = nets;
   const roles = new Map(doc.roles.map((role) => [role.id, role]));
   const netRoles = new Map<string, NetRole>();
   for (const net of list) {

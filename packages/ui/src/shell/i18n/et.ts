@@ -150,6 +150,7 @@ export const et = {
     removeRecent: 'Eemalda nimekirjast',
     emptyOpen: 'Selles brauseris ei ole veel projekte. Loo uus plaat.',
     openFailed: 'Projekti avamine ebaõnnestus.',
+    invalidData: 'Projekti andmed on vigased.',
     createFailed: 'Projekti loomine ebaõnnestus.',
     changedElsewhere: 'Projekti muudeti teises aknas. Sinu muudatused on mälus alles.',
     recentFailed: 'Viimaste projektide loendit ei saanud salvestada. Projekt on alles.',

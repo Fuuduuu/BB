@@ -105,6 +105,7 @@ export function createProjectService(opts: {
         debounceMs: number;
         maxWaitMs: number;
     };
+    warn?: (message: string) => void;
 }): ProjectService;
 ```
 

@@ -36,9 +36,11 @@ export const SHELL_KEYS = {
   nudgeDown: { key: 'ArrowDown', shift: 'any', label: et.shortcutHelp.nudgeDown },
 } as const satisfies Record<string, ShellKey & { label: string; view?: 'board' | 'schematic' }>;
 
-type KeyEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
+type KeyEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'> &
+  Partial<Pick<KeyboardEvent, 'getModifierState'>>;
 
 export function matchesShellKey(event: KeyEvent, binding: ShellKey): boolean {
+  if ((event.ctrlKey && event.altKey) || event.getModifierState?.('AltGraph')) return false;
   return (
     event.key.toLowerCase() === binding.key.toLowerCase() &&
     Boolean(event.ctrlKey || event.metaKey) === (binding.primary ?? false) &&

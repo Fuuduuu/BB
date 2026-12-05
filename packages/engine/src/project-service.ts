@@ -35,6 +35,21 @@ const copySchema = z.strictObject({
 const restoreSchema = z.strictObject({ backup: z.string().min(1), dest: z.string().min(1) });
 type Context = { opened: OpenedProject; sessionId: string; saver: SaveCoordinator };
 
+function failureDetail(error: unknown): string {
+  if (error instanceof StorageError) return error.reason;
+  if (error instanceof z.ZodError) {
+    const issue = error.issues[0];
+    if (!issue) return 'validation';
+    // Record keys and Zod's generated messages can contain project data.
+    const field = issue.path[0];
+    const location =
+      typeof field === 'string' && Object.hasOwn(BoardDocSchema.shape, field) ? field : 'document';
+    // BoardDoc's custom issues carry fixed schema messages or domain invariant codes.
+    return `${location}: ${issue.code === 'custom' ? issue.message : issue.code}`;
+  }
+  return 'unexpected_error';
+}
+
 export function createProjectService(opts: {
   engine: DocumentEngine;
   host: EngineHost;
@@ -43,6 +58,7 @@ export function createProjectService(opts: {
   clock: Clock;
   ids: IdGen;
   timing?: { debounceMs: number; maxWaitMs: number };
+  warn?: (message: string) => void;
 }): ProjectService {
   const timing = saveTiming(opts.timing);
   let active: Context | null = null;
@@ -158,21 +174,17 @@ export function createProjectService(opts: {
     if (version > CURRENT_FORMAT_VERSION) throw new StorageError('too_new');
     const header = z
       .object({ format_version: z.literal(version), rev: z.number().int().nonnegative() })
-      .safeParse(opened.doc);
-    if (!header.success) throw new StorageError('not_project');
+      .parse(opened.doc);
     const migrated = version < CURRENT_FORMAT_VERSION;
     if (migrated && opened.readOnly) throw new StorageError('read_only');
     if (migrated) await opts.repo.backupFull(opened.session, 'migration');
     const raw = migrateDoc(opened.doc, version);
-    try {
-      const doc = validateDocument(BoardDocSchema.parse(raw));
-      opened.view = parseViewState(opened.view);
-      return { doc, baseRev: header.data.rev, migrated };
-    } catch {
-      throw new StorageError('not_project');
-    }
+    const doc = validateDocument(raw);
+    opened.view = parseViewState(opened.view);
+    return { doc, baseRev: header.rev, migrated };
   }
   async function acquire(
+    operation: 'project_open' | 'project_create' | 'project_restore',
     open: () => Promise<OpenedProject>,
   ): Promise<Result<ProjectInfo, EngineError>> {
     const before = active;
@@ -180,15 +192,20 @@ export function createProjectService(opts: {
       const saved = await before.saver.flush();
       if (!saved.ok) return saved;
     }
-    const opened = await open();
+    let opened: OpenedProject | undefined;
+    let stage = 'repository';
     try {
+      opened = await open();
+      stage = 'validate';
       const prepared = await prepare(opened);
       if (!opened.readOnly) {
+        stage = 'photo_prune';
         await opts.photos.prune(
           opened.session,
           prepared.doc.photos.map((photo) => photo.id),
         );
       }
+      stage = 'activate';
       // Input may continue during open/migration: flush the previous project's newest state.
       if (before) {
         do {
@@ -206,7 +223,12 @@ export function createProjectService(opts: {
       if (before) await retire(before.opened.session);
       return ok(info(context));
     } catch (error) {
-      if (active?.opened.session !== opened.session) await retire(opened.session);
+      if (opened && active?.opened.session !== opened.session) await retire(opened.session);
+      try {
+        opts.warn?.(`${operation} ${stage}: ${failureDetail(error)}`);
+      } catch {
+        // Diagnostics must not replace the original open error.
+      }
       throw error;
     }
   }
@@ -223,7 +245,7 @@ export function createProjectService(opts: {
     create(req) {
       return serial(async () => {
         const params = createSchema.parse(req);
-        return acquire(() => {
+        return acquire('project_create', () => {
           const doc = newBoardDoc(params.name);
           if (params.device !== undefined) doc.device = params.device;
           if (params.problem !== undefined) doc.problem = params.problem;
@@ -235,7 +257,7 @@ export function createProjectService(opts: {
       return serial(async () => {
         const { path } = openSchema.parse(req);
         if (active?.opened.path === path) return ok(info(active));
-        return acquire(() => opts.repo.open(path));
+        return acquire('project_open', () => opts.repo.open(path));
       });
     },
     flush() {
@@ -343,7 +365,7 @@ export function createProjectService(opts: {
     restore(req) {
       return serial(async () => {
         const params = restoreSchema.parse(req);
-        return acquire(() => opts.repo.restore(params));
+        return acquire('project_restore', () => opts.repo.restore(params));
       });
     },
   };

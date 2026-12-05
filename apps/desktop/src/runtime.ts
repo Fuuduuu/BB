@@ -16,10 +16,12 @@ export function createRuntime() {
     modules: engineFeatures,
     reserved: RESERVED_FIELDS,
     clock,
-    onInternalError: (error, commandId) => console.error('[engine] internal', commandId, error),
+    onInternalError: (error, commandId) => {
+      warn(`[engine] internal ${commandId}: ${error instanceof Error ? error.name : 'unknown'}`);
+    },
   });
   const repo = createTauriRepository({ invoke, warn });
   const photos = createTauriPhotoStore({ invoke });
-  const projects = createProjectService({ engine, host, repo, photos, clock, ids });
+  const projects = createProjectService({ engine, host, repo, photos, clock, ids, warn });
   return { engine, projects, photos, ids, appHost: createDesktopHost(warn) };
 }

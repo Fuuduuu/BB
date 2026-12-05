@@ -80,6 +80,8 @@
 }
 
 .pcbk-measurement-row__value {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--ink);

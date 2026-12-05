@@ -39,6 +39,8 @@
 }
 
 .pcbk-net-row__name {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -84,7 +86,7 @@
 }
 
 .pcbk-net-chip[aria-pressed='true'] {
-  border-color: var(--accent);
+  border-color: var(--ink-2);
   background: var(--well);
 }
 

@@ -38,20 +38,21 @@ Visuaalne keel tuleb prototüübist ([prototype/src/app.css](../prototype/src/ap
 ## Disainitokenid
 
 ```css
-/* heledas teemas; tumedad väärtused prototüübi prototype/src/app.css @media (prefers-color-scheme: dark) plokis */
---bg:#e8ede9; --panel:#f6f8f6; --well:#e0e6e2; --line:#d0d9d3; --line-2:#b9c6bd;
---ink:#16201c; --ink-2:#4a5852; --ink-3:#77847d;
---accent:#b35c22; --accent-hi:#c66a2c; --accent-soft:#f1dfcf;   /* vask */
+/* Hele teema. Kõigi teemade allikas on packages/ui/src/kit/tokens.css. */
+--bg:#e6e5de; --panel:#f4f3ed; --well:#e8e7df; --line:#d5d4cb; --line-2:#bfbfb3;
+--ink:#252c28; --ink-2:#4f5c52; --ink-3:#5c685f;
+--accent:#8b581e; --accent-hi:#70420f; --accent-soft:#e9dfc9;   /* messing */
+--focus:#397bc0; --schematic-paper:#f4f1e7;
 --mask:#1e5a40;                                                  /* solder-mask */
---canvas:#d3dbd5; --pad:#d0a630; --pad-edge:#6a510b; --drill:#1e221f;
+--canvas:#e4e6dc; --pad:#d0a630; --pad-edge:#6a510b; --drill:#1e221f;
 --top:#d9432b; --bottom:#2f6fd6; --wire:#c38410;                 /* rollita radade kihivärvid */
 --dim:#a8329f;                                                   /* mõõtjooned ja kontuur */
---sel:#0a97a3; --sel-fill:rgba(10,151,163,.12);                  /* valik */
---ok:#2c8150; --warn:#a86f00; --danger:#bf3a2b; --area:#e07b16;  /* hinnangud, hoiatused, kahjustatud ala */
+--sel:#007d78; --sel-fill:rgba(0,125,120,.15);                    /* valik */
+--ok:#286e43; --warn:#845500; --danger:#bf3a2b; --area:#e07b16;  /* hinnangud, hoiatused, kahjustatud ala */
 --f-ui:"Archivo", "Segoe UI", system-ui, sans-serif;
 --f-mono:"Martian Mono", "Cascadia Mono", Consolas, monospace;
 ```
-Teema järgib süsteemi (hele/tume), seadetes saab selle fikseerida. Tähised, väärtused ja numbrid on alati `--f-mono` ja `tabular-nums`.
+Teema järgib süsteemi (hele/tume), seadetes saab selle fikseerida. Tumedas teemas on taust `#191c19`, paneel `#222622` ja messing `#ecc17a`. Messing tähistab aktiivset tööriista, aktiivset vahekaarti või põhinuppu. Valitud kontakti ümbritseb türkiissinine `--sel` kontuur, padjandi kuldne või võrgurolli täide säilib. Hele skeem kasutab sooja paberitooni ja kahte õrna ruudustikujoont. Tähised, väärtused ja numbrid on alati `--f-mono` ja `tabular-nums`.
 
 ## Jalad
 
@@ -128,12 +129,12 @@ Silt ja rollimärk liiguvad jala või liitepunktiga kaasa juba lohistamise ajal.
 ## Mõõda-plokk
 
 - Sondid on nimetatud: „Punane sond · U1.4“ ja „Must sond · U1.3“, jala nimi on vihjena. Punane täpp kasutab `--danger` värvi; mustal tumedal täpil on ääris. Tekst eristab sonde ka ilma värvita. Valimata must sond on „määramata“, kustutatud jalg „—“.
-- Musta sondi real on „Vali musta sondi jalg“ ja „Tühjenda“. Valimise ajal on real aktsendivärvi ääris ning juhis „Klõpsa plaadil musta sondi jalal“; pärast valikut on real jälle jala tähis.
-- Sisestatav pinge on 20 px monokirjas ja tabulaarsete numbritega. Ilma viimase salvestuseta on väljal vihje „nt 4,98“.
+- Musta sondi real on „Vali musta sondi jalg“ ja „Tühjenda“. Valimise ajal on real türkiissinine valikuääris (`--sel`) ning juhis „Klõpsa plaadil musta sondi jalal“. Pärast valikut on real jälle jala tähis.
+- Sisestatav pinge on 20 px monokirjas ja tabulaarsete numbritega, heleda teksti ning tumeda mõõtevälja taustaga. Ilma viimase salvestuseta on väljal vihje „nt 4,98“.
 - Õnnestunud salvestuse järel jääb pinge sisestusväli tühjaks ja fookusesse. Selle all on ümardatud taustaga eraldi plokk: 12 px pealkiri „Viimati salvestatud“, alumisel real vasakul 18 px monokirjas väärtus (näiteks „4,73 V“) ja paremal 12 px monokirjas salvestatud sondipaar („U1.4 → U1.3“, musta sondita ainult „U1.4“). Väärtus ja paar tulevad salvestatud mõõtmisest, mitte praegustest sondidest; uus tulemus teatatakse ekraanilugejale viisakalt ning plokk asendab vihje „nt 4,98“.
 - Tagasivõetud või kustutatud viimase mõõtmise rida kaob ja vihje taastub; uuesti tegemine toob näidu tagasi. Viimase mõõtmise viide nullitakse seansivahetusel ega kuulu dokumenti.
 - Jala kaardilt saab muuta nime ja NC-d ning nupuga „← Komponent“ valida kogu komponendi. Mõõtmiste sektsioon näitab valitud jala `uid`-ga seotud kummagi sondi mõõtmiste koguarvu ja kuni viit uusimat salvestatud paariga. Tühi olek on „Selle jalaga mõõtmisi pole.“
-- Sisendite ja sekundaarsete nuppude raam kasutab `--control-border` tokenit: heledas teemas `#7d8a82`, tumedas `#63786d`. Kontrast paneeli taustaga on ümardatult 3,38 : 1 ja 3,67 : 1, mõlemas vähemalt 3 : 1; fookuse ning vea värvid säilivad.
+- Sisendite ja sekundaarsete nuppude raam kasutab `--control-border` tokenit. Heledas teemas on `#788076` kontrast paneelil 3,67 : 1 ja tumedas teemas `#7f887a` kontrast 4,17 : 1. Mõõtevälja teksti kontrast on vastavalt 11,19 : 1 ja 12,54 : 1.
 
 ## Mõõtmiste loend
 
@@ -210,7 +211,7 @@ Kesta rakendatud klahvid on ühises `SHELL_KEYS` loendis: `Esc`, `N`, `O`, `V`, 
 
 ## Ligipääsetavus
 
-- Kõik toimingud on tehtavad klaviatuuriga; fookus on alati nähtav (2 px `--accent`).
+- Kõik toimingud on tehtavad klaviatuuriga. Fookust näitab 2 px `--focus` joon. Selle kontrast paneelil on heledas teemas 3,96 : 1 ja tumedas 8,03 : 1. Tumeda juhtriba taustal on vastavad suhted 3,40 : 1 ja 8,92 : 1.
 - Hinnang ei ole ainult värv: OK ✓, madal ↓, kõrge ↑, lühis ⚡ on ka ikoon või tekstiga.
 - Teksti kontrast on vähemalt 4,5:1 mõlemas teemas. Väikseim tekst on 11 px (mono 10,5 px).
 - Animatsioonid austavad `prefers-reduced-motion`.

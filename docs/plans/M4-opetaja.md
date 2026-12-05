@@ -1,6 +1,6 @@
 # M4 · Õpetaja v1. Teostusplaan
 
-**Olek** · Kinnitatud koos tunnitekstidega (kasutaja 04.12.2026). Mustandi kirjutas ehitaja (alus `origin/main` `3bcfde8`), arhitekt otsustas lahtised punktid 04.12.2026. **Lihtsustatud 05.12.2026** (kasutaja kinnitus pärast Gemini ülevaadet): lihtne viiesammuline rada ja selle kõrval „Täpsemaks“ soovitused, vt O6–O8. Viie kaardi siht on `v0.11.0`. Kaardimustandid tehakse pärast `v0.10.0`-i.
+**Olek** · Kinnitatud koos tunnitekstidega (kasutaja 04.12.2026). Mustandi kirjutas ehitaja (alus `origin/main` `3bcfde8`), arhitekt otsustas lahtised punktid 04.12.2026. **Lihtsustatud 05.12.2026** (kasutaja kinnitus pärast Gemini ülevaadet): lihtne viiesammuline rada ja selle kõrval „Täpsemaks“ soovitused, vt O6–O8. Sama päeva Codexi ettepanek: tund algab küsimusest, harjutusplaat v1-s ja inimkatse pärast M4-2, vt O9. Viie kaardi siht on `v0.11.0`. Kaardimustandid tehakse pärast `v0.10.0`-i.
 
 **Eesmärk** · Tehnik alustab fotost ja esimesest maanduspunktist, eristab mõõdetud läbivust elektrilisest ühendusest, märgib nähtava raja ning näeb oma plaadi toiterööbaste kohta olemasolevaid ja puuduvaid tõendeid.
 
@@ -26,13 +26,17 @@
   | Samm | Mida tehnik teeb | Tehtud, kui | Täpsemaks |
   |---|---|---|---|
   | 0 · Ettevalmistus (`guide.prepare`) | Eemaldab toite ja patarei, tühjendab suured kondensaatorid. | Tehnik vajutab „Kinnitan“. Kinnitus on **seansiolek**: iga projekti avamisel küsitakse uuesti, dokumenti ei kirjutata. | Vaata üle põlenud kohad, paisunud kondensaatorid ja korrosioon. Mõõda suure kondensaatori pinge. |
-  | 1 · Plaat rakendusse | Foto ja 3–5 võtmekomponenti kahtlases ahelas. | Foto, komponendid ja nende jalad on dokumendis. | Mõõtkava (radade ja korpuste täpsuseks). Tervet plaati ei pea kaardistama. |
+  | 1 · Plaat rakendusse | Foto ja üks äratuntav objekt: „Leia fotolt pistik, mille kaudu plaat toidet saab.“ Järgmine detail lisatakse siis, kui mõni küsimus seda vajab. | Foto ja toitepistik koos jalgadega on dokumendis. | „Näita näidet“ (pistiku kuju). Mõõtkava (radade ja korpuste täpsuseks). Tervet plaati ei pea kaardistama. |
   | 2 · Leia GND | Määrab maa ja mõõdab selle suhtes. | Maandusrolliga võrk ja selle suhtes salvestatud mõõtmine. | — |
-  | 3 · Ühendused | Piiksutab võrgud võrgu kaupa. | Toitevõrkudel on roll. | Piiksu korral vaata oome: kuni ~2 Ω on tavaliselt otseühendus, 10–40 Ω võib olla pool või takisti. Kondensaatoriga rööpal näit tõuseb (laadumine). |
-  | 4 · Enne toidet | Mõõdab iga toiterööpa takistuse GND suhtes. | Igal toiterööpal on värske näit. **Leitud lühis on tulemus:** tund on tehtud leiuga ja pingestatud haru jääb suletuks. | Rööbastevaheline takistus (nt 12 V ↔ 3,3 V). Kaitse ja kaitsediood. Teadmiseks: pingega läbilöövaid komponente (TVS, zener) toiteta ei leia; ostsilloskoobi või USB ühine maa võib tekitada lühise. |
+  | 3 · Ühendused | Uurib ühte sihilikult valitud jalapaari (O9). | Paari tulemus on salvestatud; ka „Ei piiksu“ on lõpetatud katse. Võrgu nimetamine ja ühenduse kinnitamine on eraldi otsused. | Piiksu korral vaata oome: kuni ~2 Ω on tavaliselt otseühendus, 10–40 Ω võib olla pool või takisti. Kondensaatoriga rööpal näit tõuseb (laadumine). |
+  | 4 · Enne toidet | Märgib toiterööpa ja mõõdab iga toiterööpa takistuse GND suhtes. | Igal toiterööpal on värske näit. Madal takistus on tulemus, mitte diagnoos: „Salvestasid nende punktide vahel madala takistuse. Kas see on sellel plaadil ootuspärane?“ Võrdlusaluse puudumisel öeldakse seda. Pingestatud haru jääb suletuks. | Rööbastevaheline takistus (nt 12 V ↔ 3,3 V). Kaitse ja kaitsediood. Teadmiseks: pingega läbilöövaid komponente (TVS, zener) toiteta ei leia; ostsilloskoobi või USB ühine maa võib tekitada lühise. |
 
 - **O7 · Sõnastus.** Rakendus näitab fakti ja võrdlust, mitte otsust. Teksti „Kõik korras“ ega „Valmis pingestamiseks“ ei kuvata; ohutusrida ütleb ulatuse, nt „Kontrollitud 2 toiterööbast. Kaardistamata rööpaid rakendus ei näe.“ Hinnangu kõrval on võrdlusalus. „Kuidas“ tekstis on klahv; „Ava“ viib fookuse tööriista, mitte paneeli nupule.
 - **O8 · Tunniolekud ja vihjed.** Olekud on „Tegemata“, „Tehtud“, „Vahele jäetud“ ja „Vajab uut kontrolli“ (tõend on olemas, aga aegunud, nt „Enne remonti“). Päriselt tehtud tund on „Tehtud“ ka siis, kui see oli vahele jäetud. Eksimuse korral näitab paneel ühe rea vihjet, mis ei blokeeri: vale jalg („Tagasi sihile“), negatiivne pinge (kontrolli sonde) ning toite ja maa liitmine (`Ctrl+Z`).
+- **O9 · Tund algab küsimusest (kasutaja 2026-12-05, Codexi ettepanek).** Iga mõõtmine on põhjendatud: tund ütleb küsimuse („Kas pistiku GND-jalg ja TP1 on ühenduses?“), miks see mõõtmine aitab ning kuidas iga tulemus järgmist sammu muudab. Kui õpetaja ei oska öelda, kuidas tulemused edasist muudavad, seda mõõtmist ei küsita. Pärast salvestust vastab õpetaja tulemuse järgi (nt „Piiksus. Kas näed fotol katkematut vaskrada?“, valik „Rada pole näha“ on seansivalik). Mõlemad tulemused viivad uurimise edasi. „Täpsemaks“ näitab esmalt sama katse detailid (jalad, režiim, näit, tõlgendus, ebakindlus), seejärel lisasoovitused.
+  - **Abi astub tagasi.** Harjutusplaadil näitab õpetaja punktid ette ja põhjendab valikut. Oma plaadil valib õppija punkti ise, „Näita vihjet“ on käepärast. Eristava mõõtmise pakub õppija ise alles v2 diagnoosis. Abi ei seota klõpsude arvuga ja selle saab alati tagasi avada.
+  - **Harjutusplaat v1-s.** Testide sünteetiline õpitee on ka kasutajale avatav harjutusplaat (oma joonistatud lihtne 5 V ahel, mitte päris toote koopia).
+  - **Inimkatse enne ülejäänud tunde.** M4-2 teeb ühe tunni algusest lõpuni. Enne M4-3 tunnitekste proovib seda inimene, kes oskab multimeetrit kasutada, kuid pole plaati näinud. Küsimused: „Miks sa just neid punkte mõõtsid?“ ja „Mida saad nüüd plaadi kohta öelda?“ Kui vastus on „sest äpp käskis“, parandatakse põhjendust enne edasiminekut.
 
 ## V1 ülesanded kaartide kaupa
 
@@ -40,7 +44,7 @@
 
 **Eesmärk.** Töövoomoodul saab tunni registreerida ja õppekava saab lugeda. Vahelejätmine kestab üle faili taasavamise. Sellel taristukaardil uut õppetundi pole. Kasutaja toimingud on „Jäta vahele“ ja „Võta vahelejätt tagasi“.
 
-**Kavandatav avalik liides `@pcbk/ui`-s.** `LessonSpec` väljad on `id` (püsiv nimeruumiga sõne), `level`, `order`, `title`, `what`, `why`, `how` (kasutaja keeles), `evidence(snapshot, target)` (puhas lugemine), `open(snapshot, target)` (omaniku UI-toiming) ja valikuline `hints` („Täpsemaks“ read, O6). `UiModule.guideSteps?: readonly LessonSpec[]` ja `UiRegistry.guideSteps()` koguvad tunni-ID-d, tõrjuvad korduvad ID-d ja järjestavad taseme, järjekorranumbri ning ID järgi.
+**Kavandatav avalik liides `@pcbk/ui`-s.** `LessonSpec` väljad on `id` (püsiv nimeruumiga sõne), `level`, `order`, `title`, `what`, `why`, `how` (kasutaja keeles), `evidence(snapshot, target)` (puhas lugemine), `open(snapshot, target)` (omaniku UI-toiming) valikuline `hints` („Täpsemaks“ read, O6), `question` (küsimus ja põhjendus) ning `outcomes` (tulemuse kaupa vastus ja järgmine samm, O9). `UiModule.guideSteps?: readonly LessonSpec[]` ja `UiRegistry.guideSteps()` koguvad tunni-ID-d, tõrjuvad korduvad ID-d ja järjestavad taseme, järjekorranumbri ning ID järgi.
 
 **Sihi ja tulemuse leping.** `target` eristab projektitaset, komponendi ID-d, jala `{c,p,uid}`-d, võrgu võtit ja vajadusel rööpa ning võrdlusjala paari või ühenduse ID-d. `evidence` tagastab seisu („ootel“ või „tehtud“) ja näidatava tõendi või puudujäägi. Ohutusrea näidu olemasolu saab nii kirjeldada ka siis, kui jääb lühisekahtlus. Vahelejätt kuvatakse eraldi. `open` annab tulemuseks avatud tööriista või selgituse puuduva sihi kohta. Üldist dokumendikäskude täitjat õpetajale ei anta.
 
@@ -58,7 +62,7 @@
 
 ### M4-2 · Õpetaja paneel ja esimene läbitav tund · rada A
 
-**Eesmärk ja liides.** Tase 1 viib fotost mõõdetava jalani. `guide` kuvab `contextPinned`-is „Järgmine samm“, „Mida“, „Miks“ ja „Kuidas“. `topBar`-is on nupul „Ava õpetaja“ tunni edenemine. `Tab` ja `Enter` avavad ka peidetud paneeli ja viivad fookuse jooksva tunni juurde. Õppija võib valida sihtjala ning lugeda edasi sama selgitust.
+**Eesmärk ja liides.** Tase 1 viib fotost mõõdetava jalani. Esimene tund on tehtud algusest lõpuni harjutusplaadil (O9): ettenäidatud punktid, küsimus, põhjendus ja tulemusepõhine vastus. Kaardi järel tuleb inimkatse (O9); M4-3 kaardimustand kirjutatakse alles selle tulemuse järel. `guide` kuvab `contextPinned`-is „Järgmine samm“, „Mida“, „Miks“ ja „Kuidas“. `topBar`-is on nupul „Ava õpetaja“ tunni edenemine. `Tab` ja `Enter` avavad ka peidetud paneeli ja viivad fookuse jooksva tunni juurde. Õppija võib valida sihtjala ning lugeda edasi sama selgitust.
 
 **Failid.** Muuda `packages/features/{guide,photo,components}/ui/index.tsx` ja omanike `ui/i18n/et.ts` faile (guide’i oma uus). Loo `guide/ui/GuidePanel.tsx`, `guide/ui/GuideProgress.tsx`, `guide/ui/guide-panel.test.tsx` ning `photo/ui/guide-steps.ts` ja `components/ui/guide-steps.ts` kausta `packages/features/` vastavates moodulites. Jaga olemasolevat failivaliku ja tööriista avamist `photo/ui/PhotoControls.tsx`, `components/ui/PlaceTool.ts` ja `components/ui/OwnPinTool.ts` kaudu.
 
@@ -68,7 +72,7 @@
 |---|---|---|---|---|
 | `guide.prepare` | Valmista plaat ette. | Laetud kondensaator või patarei võib rikkuda mõõteriista ja moonutada näite. | Eemalda toide ja patarei, tühjenda suured kondensaatorid ja vajuta „Kinnitan“. | Seansi kinnitus (O6), dokumenti ei kirjutata. |
 | `photo.image` | Lisa plaadi foto. | Foto järgi saad hiljem sama mõõtekoha uuesti leida. | Vali „Lisa foto“ ja ava uuritava plaadi pilt. | Aktiivse foto ID viitab dokumendis olevale fotole. |
-| `components.place` | Paiguta fotole 3–5 võtmekomponenti kahtlases ahelas. | Tähise järgi leiad sama detaili plaadil ja mõõtmisloos. Tervet plaati ei pea kaardistama. | Vali Teegist sobiv korpus ja paiguta see fotole vastava detaili kohale. | Valitud komponendil on plaadipaigutus. |
+| `components.place` | Leia fotolt pistik, mille kaudu plaat toidet saab, ja paiguta see. | Toide tuleb plaadile pistiku kaudu, sealt algab uurimine. Teisi detaile lisad siis, kui mõni küsimus neid vajab. | Vali Teegist sobiv pistiku korpus ja paiguta see fotole. „Näita näidet“ aitab kuju ära tunda. | Valitud komponendil on plaadipaigutus. |
 | `components.pins` | Leia komponendilt mõõdetav jalg. | Jalanumber eristab sama korpuse mõõtepunkte. | Võrdle fotol ja korpusel jala numbrit. Vali vastav jalg. Kui vajaliku jala padjand puudub, lisa see tööriistaga „Lisa jalg“. | Paigutatud komponendil on valitud jalale vastav UID ja padjand. Olemasolev korrektne jalg sobib. |
 
 Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mitte eraldi kohustuslik tund (O6).
@@ -127,7 +131,7 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 - Kas plaadil puuduvad nähtavad kahjustused?
 - Kas salvestatud energia on ohutu?
 
-Tabeli kohal on ulatus („Kontrollitud N toiterööbast. Kaardistamata rööpaid rakendus ei näe.“), mitte „korras“ (O7). Lühisekahtlusega rida lõpetab tunni leiuga: „Leidsid toiteta lühise. Pingestatud õpe jääb suletuks, otsi lühise põhjust.“ Rööbastevaheline takistus, kaitse ja kaitsediood ning TVS/zeneri ja ühise maa märkus on „Täpsemaks“ read (O6), mitte kohustuslikud tabeliread.
+Tabeli kohal on ulatus („Kontrollitud N toiterööbast. Kaardistamata rööpaid rakendus ei näe.“), mitte „korras“ (O7). Lühisekahtlusega rida lõpetab tunni leiuga, aga diagnoosi ei panda (O9): „Salvestasid nende punktide vahel madala takistuse. Kas see on sellel plaadil ootuspärane?“ Võrdlusaluse puudumisel öeldakse seda. Pingestatud õpe jääb suletuks. Rööbastevaheline takistus, kaitse ja kaitsediood ning TVS/zeneri ja ühise maa märkus on „Täpsemaks“ read (O6), mitte kohustuslikud tabeliread.
 
 Kuva lõpus „Pingestamise otsustab tehnik.“ Tundmatu toiteallika või võrgupinge korral kuva „Juhendatud õpe lõpeb siin.“ V1 ei ava pingestatud tundi ka täieliku mõõterea korral.
 

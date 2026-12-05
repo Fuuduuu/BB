@@ -13,6 +13,7 @@ interface CanvasKeys {
   cancel(tool: CanvasTool): void;
   cancelGesture(): void;
   keys?: readonly KeySpec[];
+  openCommandPalette(): void;
   openContextMenu(): void;
   space: MutableRefObject<boolean>;
   specs: readonly ToolSpec[];
@@ -27,6 +28,7 @@ export function useCanvasKeys({
   cancel,
   cancelGesture,
   keys,
+  openCommandPalette,
   openContextMenu,
   space,
   specs,
@@ -44,6 +46,11 @@ export function useCanvasKeys({
       }
       if (board && useViewStore.getState().photoPeek) return;
       if (event.ctrlKey || event.metaKey) {
+        if (matchesShellKey(event, SHELL_KEYS.commandPalette)) {
+          event.preventDefault();
+          if (!event.repeat) openCommandPalette();
+          return;
+        }
         const binding = keys?.find((spec) => spec.primary && matchesShellKey(event, spec));
         if (binding) {
           event.preventDefault();
@@ -118,5 +125,16 @@ export function useCanvasKeys({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [active, api, board, cancel, cancelGesture, keys, openContextMenu, space, specs]);
+  }, [
+    active,
+    api,
+    board,
+    cancel,
+    cancelGesture,
+    keys,
+    openCommandPalette,
+    openContextMenu,
+    space,
+    specs,
+  ]);
 }

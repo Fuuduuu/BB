@@ -10,11 +10,13 @@ import { clearCanvasHover, trackCanvasHover } from './canvas-hover-store';
 import { CanvasHud } from './CanvasHud';
 import type { HudSpec } from './CanvasHud';
 import { ContextMenu } from './ContextMenu';
+import { CommandPalette } from './CommandPalette';
 import { createHitIndex } from './hit-index';
 import { LabelObstaclesContext } from './label-obstacles';
 import { useCanvasContextMenu } from './use-canvas-context-menu';
 import { useCanvasControls } from './use-canvas-controls';
 import { useCanvasKeys } from './use-canvas-keys';
+import { useCommandPalette } from './use-command-palette';
 import { GESTURE_OVERSCAN, useCanvasView } from './use-canvas-view';
 import { useCanvasWheel } from './use-canvas-wheel';
 import { createPanToolSpec } from './PanTool';
@@ -236,6 +238,7 @@ export function Canvas({
     toolId,
     viewport,
   });
+  const palette = useCommandPalette(toolset.specs, menu, api, svg, snapshot.sessionId);
   useCanvasKeys({
     board: coordinateSpace === 'board',
     active,
@@ -243,6 +246,7 @@ export function Canvas({
     cancel,
     cancelGesture,
     keys,
+    openCommandPalette: palette.open,
     openContextMenu: menu.openFromKeyboard,
     space,
     specs: toolset.specs,
@@ -390,6 +394,7 @@ export function Canvas({
           activate={menu.activate}
         />
       )}
+      {palette.entries && <CommandPalette entries={palette.entries} onClose={palette.close} />}
     </div>
   );
 }

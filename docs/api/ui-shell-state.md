@@ -60,6 +60,15 @@ export const et: {
         readonly pcb: "PCB";
         readonly name: "Kaardistaja";
     };
+    readonly commandPalette: {
+        readonly title: "Käsud";
+        readonly search: "Otsi käsku…";
+        readonly empty: "Käsku ei leitud.";
+        readonly tool: "Tööriist";
+        readonly action: "Toiming";
+        readonly view: "Vaade";
+        readonly switchView: "Vaheta vaadet (Plaat/Skeem)";
+    };
     readonly common: {
         readonly close: "Sulge";
         readonly dismiss: "Peida teade";
@@ -268,6 +277,10 @@ export const SHELL_KEYS: {
         readonly key: "Tab";
         readonly primary: true;
         readonly shift: "any";
+    };
+    readonly commandPalette: {
+        readonly key: "K";
+        readonly primary: true;
     };
     readonly undo: {
         readonly key: "Z";

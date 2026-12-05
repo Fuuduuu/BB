@@ -303,8 +303,8 @@ fn save_backup_restore_on_long_estonian_path() {
     fn units(path: &Path) -> usize {
         path.to_str().unwrap().encode_utf16().count()
     }
-    fn long_directory(f: &Fixture, min_length: usize) -> std::path::PathBuf {
-        let mut path = f.path("Töökoja õäöü");
+    fn long_directory(root: &Path, min_length: usize) -> std::path::PathBuf {
+        let mut path = root.join("Töökoja õäöü");
         while units(&path) < min_length {
             path.push("Pika nimega plaadid õäöü");
         }
@@ -313,19 +313,33 @@ fn save_backup_restore_on_long_estonian_path() {
     // The second destination also exceeds the ordinary Windows SQLite VFS path buffer.
     for min_length in [261, 1100] {
         let f = Fixture::new();
-        let directory = long_directory(&f, min_length);
+        let root = dunce::canonicalize(f.path("")).expect("resolve the temporary root's long name");
+        let directory = long_directory(&root, min_length);
         fs::create_dir_all(&directory).unwrap();
         let app_data = if min_length == 261 {
-            let base = f.path("Rakenduse andmed õäöü");
-            let padding = 241 - units(&base.join("backups").join(PROJECT_ID)) - 1;
-            base.join("a".repeat(padding))
+            let base = root.join("Rakenduse andmed õäöü");
+            let used = units(&base.join("backups").join(PROJECT_ID)) + 1;
+            assert!(
+                used < 241,
+                "temporary root leaves no room for a 241-unit parent"
+            );
+            base.join("a".repeat(241 - used))
         } else {
             directory.join("Rakenduse andmed")
         };
         let store = pcbk_desktop::storage::ProjectStore::new(app_data.clone(), f.clock.clone());
-        let source = long_directory(&f, 261).join("Lähteplaat õäöü.pcbk");
+        let source = long_directory(&root, 261).join("Lähteplaat õäöü.pcbk");
         let destination = directory.join("Taastatud plaat õäöü.pcbk");
         let opened = store.create(&source, PROJECT_ID, &doc(0)).unwrap();
+        if min_length == 261 {
+            let parent = app_data.join("backups").join(PROJECT_ID);
+            assert_eq!(units(&parent), 241, "backup parent length in UTF-16 units");
+            assert_eq!(
+                units(&parent.join(&opened.file_id)),
+                278,
+                "backup child length in UTF-16 units"
+            );
+        }
         assert_eq!(Path::new(&opened.path), source);
         let canonical_source = fs::canonicalize(&source).unwrap();
         let file_id = Some(opened.file_id.as_str());

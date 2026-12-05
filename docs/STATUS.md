@@ -41,7 +41,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 
 2026-12-05: [M3-13](tasks/M3-13.md) vastu võetud: kiirklahvide abi `?` plaadil ja skeemil.
 
-Ehituses: [M3-15](tasks/M3-15.md) (M3 vastuvõtt ja `v0.10.0` kandidaat, rada B; ühtne ajavõrdleja, Tauri valiku mõõtmine).
+Ehituses: [M3-16](tasks/M3-16.md) (tabamisindeks ainult geomeetria muutusel, rada A). Ootel: [M3-15](tasks/M3-15.md) (M3 vastuvõtt ja `v0.10.0` kandidaat, rada B) peatus 2026-12-05 valiku jõudluse tõttu (mediaan 190,4 ms vs v0.9.0 146,5 ms, 20/20 indeksiehitust valikul) ja jätkub pärast M3-16 liitmist.
 
 **Töövoog (kasutaja 2026-12-02).** Ehitaja teeb commit'i ja push'i oma harule koos kaardi üleandmisega, et haru CI jookseks ülevaatuse ajal ([reegel 11](tasks/README.md#reeglid)). Vastuvõtt on üks liitmise commit `main`-is: kood, ülevaatus, kaardi päis ja STATUS. Raja A liitmine on alalise loaga ([ARHITEKT §6](ARHITEKT.md#6-commit-liitmine-väljalase)). Kehtib alates M3-5-st ja tööriistakaartidest; M3-4 lõpetatakse vana korra järgi. [TOOL-3](tasks/TOOL-3.md) (CI ei käivitu ainult dokumente muutva push'i peale) on vastu võetud `456d808` ja liidetud raja A alalise loaga, haru CI roheline. Filter töötab: ainult dokumente muutva commit'i `08e622e` push ei käivitanud CI-d (2026-12-03). [TOOL-2](tasks/TOOL-2.md) (`pnpm bb-merge`, vastuvõtt kahe käsuga) on vastu võetud `ab7e72d` pärast üht parandusringi ja liidetud raja A alalise loaga.
 

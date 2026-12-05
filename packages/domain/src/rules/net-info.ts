@@ -106,3 +106,14 @@ export function describeNets(doc: BoardDoc): NetsDerived {
     shortedComponents: shortedComponents(doc.components, (key) => membership.netOf.get(key)),
   };
 }
+
+const snapshotDescriptions = new WeakMap<BoardDoc, NetsDerived>();
+
+/** Reuse the network description across derivations of the same immutable document. */
+export function describeSnapshotNets(doc: BoardDoc): NetsDerived {
+  const cached = snapshotDescriptions.get(doc);
+  if (cached) return cached;
+  const nets = describeNets(doc);
+  snapshotDescriptions.set(doc, nets);
+  return nets;
+}

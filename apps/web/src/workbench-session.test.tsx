@@ -10,8 +10,29 @@ import {
   mount,
   mountFailedSwitch,
   mountWithComponent,
+  openWorkbenchProject,
   seedProject,
 } from './test-support/workbench';
+
+test('workbench_distinguishes_invalid_project_from_foreign_file', async () => {
+  const runtime = createRuntime();
+  const project = await seedProject(runtime, 'Katkise dokumendi proov');
+  const open = runtime.repo.open.bind(runtime.repo);
+  vi.spyOn(runtime.repo, 'open')
+    .mockImplementationOnce(async (path) => {
+      const opened = await open(path);
+      return { ...opened, doc: { format_version: opened.formatVersion, rev: 0 } };
+    })
+    .mockRejectedValueOnce(new StorageError('not_project'));
+  const { host } = fakeHost();
+  mount(runtime, { ...host, kind: 'desktop' });
+  await openWorkbenchProject(runtime, host, project.path);
+  expect(screen.getByRole('alert').textContent).toContain('Projekti andmed on vigased.');
+  await openWorkbenchProject(runtime, host, 'foreign.pcbk');
+  expect(screen.getByRole('alert').textContent).toContain(
+    'see fail ei ole PCB Kaardistaja projekt',
+  );
+});
 
 test('native close waits for a pending open and takes priority over another open', async () => {
   const runtime = createRuntime();

@@ -141,8 +141,9 @@ export function useWorkbench(
       const result = await projects.open({ path });
       if (result.ok) activate(result.value);
       else {
-        setLaunchError(errorText(result.error));
-        if (result.error.code === 'storage' && result.error.reason === 'missing') {
+        const { error } = result;
+        setLaunchError(error.code === 'validation' ? et.project.invalidData : errorText(error));
+        if (error.code === 'storage' && error.reason === 'missing') {
           setMissing((paths) => [...paths, path]);
         }
       }

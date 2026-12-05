@@ -83,15 +83,34 @@ test('newer format returns too_new, leaves engine unloaded and releases the fail
   const other = storage.createMemoryRepository(store);
   await expect(other.open(path)).resolves.toMatchObject({ formatVersion: 2 });
 });
-test('invalid current document returns not_project and does not load', async () => {
+test('invalid_current_document_returns_validation_and_does_not_load', async () => {
   const { projects, host, store, path } = await projectSetup({ create: false });
   seed(store, path, { format_version: 1, rev: 0, name: 'Broken' });
-  expect(await projects.open({ path })).toEqual({
+  expect(await projects.open({ path })).toMatchObject({
     ok: false,
-    error: { code: 'storage', reason: 'not_project' },
+    error: { code: 'validation' },
   });
   expect(host.current()).toBeNull();
   expect(store.locks.size).toBe(0);
+});
+test('invalid_bb_document_is_distinct_from_foreign_file', async () => {
+  const { projects, engine, store, memory, path } = await projectSetup();
+  const previous = engine.snapshot();
+  seed(store, 'broken.pcbk', { ...newBoardDoc('Vigane'), components: null });
+  expect(await projects.open({ path: 'broken.pcbk' })).toMatchObject({
+    ok: false,
+    error: { code: 'validation', issues: [{ path: ['components'], code: 'invalid_type' }] },
+  });
+  expect(engine.snapshot()).toBe(previous);
+  expect([...store.locks.keys()]).toEqual([path]);
+  memory.failNext('not_project');
+  expect(await projects.open({ path: 'foreign.pcbk' })).toEqual({
+    ok: false,
+    error: { code: 'storage', reason: 'not_project' },
+  });
+  expect(engine.snapshot()).toBe(previous);
+  expect([...store.locks.keys()]).toEqual([path]);
+  await projects.close();
 });
 test('older format is backed up before the real migration and persisted by flush', async () => {
   const calls: string[] = [];

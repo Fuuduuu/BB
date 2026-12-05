@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { snapshot } from '../../../client/src/__tests__/fakes';
+import { bindHistoryKeys } from '../shell/keymap';
 import { useSessionStore } from '../shell/session-store';
 import { Canvas, type CanvasProps } from './Canvas';
 import { UiRegistry } from '../shell/UiRegistry';
@@ -160,6 +161,46 @@ test('canvas_keys_do_not_fire_inside_input', () => {
   expect(fireEvent.keyDown(svg, { key: 'r' })).toBe(false);
   expect(getSession().selection.items).toEqual([]);
   expect(fireEvent.keyDown(svg, { key: 'r' })).toBe(true);
+});
+
+test('altgr_keeps_text_and_does_not_run_primary_shortcuts', () => {
+  const duplicate = vi.fn(() => true);
+  const registry = new UiRegistry();
+  registry.register({
+    id: 'example',
+    title: 'Näide',
+    keys: [{ id: 'duplicate', key: 'D', primary: true, run: duplicate }],
+  });
+  const canvas = setup({ keys: registry.keys() });
+  const input = screen.getByLabelText('Input');
+  const undo = vi.fn();
+  const redo = vi.fn();
+  const unbind = bindHistoryKeys(window, { undo, redo });
+  try {
+    for (const modifiers of [
+      { ctrlKey: true, altKey: true },
+      { ctrlKey: true, modifierAltGraph: true },
+    ]) {
+      for (const key of ['@', '€']) {
+        expect(fireEvent.keyDown(input, { key, ...modifiers })).toBe(true);
+      }
+      for (const key of ['z', 'y', 'd']) {
+        expect(fireEvent.keyDown(canvas, { key, ...modifiers })).toBe(true);
+      }
+    }
+    expect(undo).not.toHaveBeenCalled();
+    expect(redo).not.toHaveBeenCalled();
+    expect(duplicate).not.toHaveBeenCalled();
+
+    expect(fireEvent.keyDown(canvas, { key: 'z', ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(canvas, { key: 'y', metaKey: true })).toBe(false);
+    expect(fireEvent.keyDown(canvas, { key: 'd', ctrlKey: true })).toBe(false);
+    expect(undo).toHaveBeenCalledOnce();
+    expect(redo).toHaveBeenCalledOnce();
+    expect(duplicate).toHaveBeenCalledOnce();
+  } finally {
+    unbind();
+  }
 });
 
 test('canvas module keys match Shift and yield to the active tool', () => {

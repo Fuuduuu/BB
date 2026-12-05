@@ -89,6 +89,14 @@ export function deleteItems(doc: BoardDoc, ids: readonly string[]): RuleReport;
 export function describeNets(doc: BoardDoc): NetsDerived;
 ```
 
+### `describeSnapshotNets`
+
+Reuse the network description across derivations of the same immutable document.
+
+```ts
+export function describeSnapshotNets(doc: BoardDoc): NetsDerived;
+```
+
 ### `DrawingKind`
 ```ts
 export type DrawingKind = NonNullable<Connection['board']>['kind'];

@@ -27,7 +27,7 @@ export interface Evaluation {
 
 ### `evaluationContext`
 ```ts
-export function evaluationContext(doc: BoardDoc): EvaluateContext;
+export function evaluationContext(doc: BoardDoc, nets?: import("../rules").NetsDerived): EvaluateContext;
 ```
 
 ### `formatReading`

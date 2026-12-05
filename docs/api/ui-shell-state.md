@@ -192,6 +192,7 @@ export const et: {
         readonly removeRecent: "Eemalda nimekirjast";
         readonly emptyOpen: "Selles brauseris ei ole veel projekte. Loo uus plaat.";
         readonly openFailed: "Projekti avamine ebaõnnestus.";
+        readonly invalidData: "Projekti andmed on vigased.";
         readonly createFailed: "Projekti loomine ebaõnnestus.";
         readonly changedElsewhere: "Projekti muudeti teises aknas. Sinu muudatused on mälus alles.";
         readonly recentFailed: "Viimaste projektide loendit ei saanud salvestada. Projekt on alles.";

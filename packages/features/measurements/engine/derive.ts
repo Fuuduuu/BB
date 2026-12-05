@@ -1,6 +1,6 @@
 import type { BoardDoc, Component } from '@pcbk/domain';
 import { evaluate, evaluationContext, pinReadings, PinReadingsSchema } from '@pcbk/domain/measure';
-import { componentTopology } from '@pcbk/domain/rules';
+import { componentTopology, describeSnapshotNets } from '@pcbk/domain/rules';
 import type { DeriveInput, DeriveSpec } from '@pcbk/engine';
 import { z } from 'zod';
 
@@ -37,7 +37,9 @@ export const measurementVerdictsDerive: DeriveSpec<'measurementVerdicts'> = {
   ),
   initial: {},
   run(doc) {
-    const context = evaluationContext(doc as BoardDoc);
+    if (doc.measurements.length === 0) return {};
+    const snapshotDoc = doc as BoardDoc;
+    const context = evaluationContext(snapshotDoc, describeSnapshotNets(snapshotDoc));
     return Object.fromEntries(
       doc.measurements.map((m) => [m.id, evaluate(m, context, doc.measureSettings)]),
     );

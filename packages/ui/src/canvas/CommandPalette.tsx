@@ -2,11 +2,11 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { et } from '../shell/i18n/et';
-import { searchPaletteEntries, type PaletteEntry } from './command-palette';
+import { searchPaletteEntries, type RunnablePaletteEntry } from './command-palette';
 import './command-palette.css';
 
 interface CommandPaletteProps {
-  entries: readonly PaletteEntry[];
+  entries: readonly RunnablePaletteEntry[];
   onClose(): void;
 }
 
@@ -39,7 +39,7 @@ export function CommandPalette({ entries, onClose }: CommandPaletteProps) {
     onClose();
   }
 
-  function activate(entry: PaletteEntry) {
+  function activate(entry: RunnablePaletteEntry) {
     close();
     entry.run();
   }

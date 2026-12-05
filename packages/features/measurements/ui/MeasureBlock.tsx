@@ -7,6 +7,7 @@ import { formatReading, parseReading, type ParsedReading } from '@pcbk/domain/me
 import { Button, Field, useSessionStore } from '@pcbk/ui';
 import { contactFromSelection, resolveContact } from './contacts';
 import { commandError, measureEt as text } from './i18n/et';
+import { measureKeyText, measureShortcutAction } from './measure-shortcuts';
 import { displayValue } from './measurement-display';
 import { pairKey, useMeasureStore } from './measure-store';
 import type { MeasureMode, Power } from './measure-store';
@@ -14,12 +15,6 @@ import { ProbeRows } from './ProbeRows';
 import './measure-block.css';
 
 const nextPower: Record<Power, Power> = { unknown: 'on', on: 'off', off: 'unknown' };
-const modeKey: Readonly<Record<string, MeasureMode | undefined>> = {
-  '1': 'voltage',
-  '2': 'resistance',
-  '3': 'diode',
-  '4': 'continuity',
-};
 
 type ReadingFields =
   | { mode: 'voltage'; value: number; ref?: MeasuredPin }
@@ -141,47 +136,40 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
     });
   }
 
-  function onValueKey(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey) {
-      return;
-    }
-    if (event.altKey) {
-      if (event.key === 'ArrowDown') step(1);
-      else if (event.key === 'ArrowUp') step(-1);
-      else if (event.key.toLowerCase() === 'p') editDraft({ power: nextPower[draft.power] });
-      else return;
-    } else if (event.key === 'Enter') {
-      saveReading();
-    } else if (event.key === 'Escape') {
-      actions.clearDraft(pair);
-      setError(undefined);
-      event.currentTarget.blur();
-    } else {
-      return;
-    }
-    event.preventDefault();
-  }
-
   function onBlockKey(event: KeyboardEvent<HTMLElement>) {
     if (event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey) {
       return;
     }
-    const key = event.key.toLowerCase();
-    const next = modeKey[key];
-    if (event.altKey && next) {
-      changeMode(next);
-      actions.requestFocus();
-    } else if (mode === 'continuity' && event.altKey && key === 'n') {
-      if (!event.repeat) saveContinuity(false);
-    } else if (
-      mode === 'continuity' &&
-      !event.altKey &&
-      key === 'enter' &&
-      event.target === beepButton.current
-    ) {
-      if (!event.repeat) saveContinuity(true);
-    } else {
-      return;
+    const action = measureShortcutAction(event, {
+      block: true,
+      value: event.target === input.current,
+      continuity: mode === 'continuity',
+      beepButton: mode === 'continuity' && event.target === beepButton.current,
+    });
+    if (!action) return;
+    switch (action) {
+      case 'nextPin':
+      case 'previousPin':
+        step(action === 'nextPin' ? 1 : -1);
+        break;
+      case 'switchPower':
+        editDraft({ power: nextPower[draft.power] });
+        break;
+      case 'save':
+        saveReading();
+        break;
+      case 'clear':
+        actions.clearDraft(pair);
+        setError(undefined);
+        input.current?.blur();
+        break;
+      case 'beep':
+      case 'noBeep':
+        if (!event.repeat) saveContinuity(action === 'beep');
+        break;
+      default:
+        changeMode(action);
+        actions.requestFocus();
     }
     event.preventDefault();
   }
@@ -207,7 +195,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
           className="bb-input"
           id={`${id}-mode`}
           aria-describedby={`${id}-mode-keys`}
-          aria-keyshortcuts="Alt+1 Alt+2 Alt+3 Alt+4"
+          aria-keyshortcuts={measureKeyText.modeAria}
           value={mode}
           onChange={(event) => changeMode(event.currentTarget.value as MeasureMode)}
         >
@@ -218,7 +206,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
           ))}
         </select>
         <p className="pcbk-measure-keys" id={`${id}-mode-keys`}>
-          {text.modeKeys}
+          {measureKeyText.modeHint}
         </p>
       </div>
       {reading && readingMeasurement && (
@@ -271,7 +259,6 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
             aria-describedby={blocked ? `${id}-deleted` : undefined}
             value={draft.text}
             onChange={(event) => editDraft({ text: event.currentTarget.value })}
-            onKeyDown={onValueKey}
           />
         )}
         <div className="pcbk-last-saved-live" aria-live="polite" aria-atomic="true">
@@ -303,13 +290,13 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
                 ref={beepButton}
                 type="submit"
                 variant="primary"
-                aria-keyshortcuts="Enter"
+                aria-keyshortcuts={measureKeyText.beepKey}
                 disabled={blocked || !blackProbe}
               >
                 {text.beeps}
               </Button>
               <Button
-                aria-keyshortcuts="Alt+N"
+                aria-keyshortcuts={measureKeyText.noBeepKey}
                 disabled={blocked || !blackProbe}
                 onClick={() => saveContinuity(false)}
               >
@@ -317,7 +304,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
               </Button>
             </div>
             {!refContact && <p className="pcbk-measure-keys">{text.needRef}</p>}
-            <p className="pcbk-measure-keys">{text.beepKeys}</p>
+            <p className="pcbk-measure-keys">{measureKeyText.beepHint}</p>
           </>
         ) : (
           <>
@@ -328,7 +315,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
               <p className="pcbk-measure-keys">{text.needRef}</p>
             )}
             {atContact && atContact.component.pins.length > 1 && (
-              <p className="pcbk-measure-keys">{text.pinKeys}</p>
+              <p className="pcbk-measure-keys">{measureKeyText.pinHint}</p>
             )}
           </>
         )}

@@ -62,12 +62,7 @@ const operations = [
   { id: 'schematic.mirror', key: 'F', title: schematicEt.mirror, run: mirrorPlacement },
 ];
 
-export const schematicKeys: KeySpec[] = operations.map(({ id, key, shift, run }) => ({
-  id,
-  key,
-  shift,
-  run,
-}));
+export const schematicKeys: KeySpec[] = operations;
 
 export const schematicContextMenu: ContextMenuItemSpec[] = [
   ...operations.map(({ id, key, shift, title, run }, order) => ({

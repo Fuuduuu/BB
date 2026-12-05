@@ -1,9 +1,16 @@
 import { buildRegistry, RegistryError } from '@pcbk/engine';
+import { UiRegistry } from '@pcbk/ui';
 import { expect, test } from 'vitest';
 import { assertModulePairs, UI_ONLY_MODULES } from './composition';
 import { connectionsEngine } from './connections/engine';
 import { engineFeatures, RESERVED_FIELDS } from './engine';
 import { uiFeatures } from './ui';
+
+test('every_registered_key_has_a_title', () => {
+  const registry = new UiRegistry(uiFeatures({ newId: () => 'unused' }, () => {}));
+  const keys = [...registry.keys(), ...registry.schematicKeys()];
+  expect(keys.filter((key) => !key.title?.trim()).map((key) => key.id)).toEqual([]);
+});
 
 test('product module pairs match with only guide and export as UI-only exceptions', () => {
   const engineIds = engineFeatures.map(({ id }) => id);

@@ -1,5 +1,6 @@
 export const connectionsEt = {
   title: 'Ühendused',
+  quickConnect: 'Kiirühendus',
   airLines: 'Õhujooned',
   junctionEnd: 'liitepunkt',
   junction: (count: number) => `Liitepunkt · ${count} ${count === 1 ? 'ühendus' : 'ühendust'}`,

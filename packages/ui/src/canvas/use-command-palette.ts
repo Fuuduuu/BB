@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { RefObject } from 'react';
-import { paletteEntries, type PaletteEntry } from './command-palette';
+import { useViewStore } from '../shell/view-store';
+import { paletteEntries, type RunnablePaletteEntry } from './command-palette';
 import type { ToolApi, ToolSpec } from './tools';
 import type { useCanvasContextMenu } from './use-canvas-context-menu';
 
@@ -11,12 +12,14 @@ export function useCommandPalette(
   svg: RefObject<SVGSVGElement>,
   sessionId: string,
 ) {
-  const [palette, setPalette] = useState<{ sessionId: string; entries: PaletteEntry[] } | null>(
-    null,
-  );
+  const [palette, setPalette] = useState<{
+    sessionId: string;
+    entries: RunnablePaletteEntry[];
+  } | null>(null);
   const open = useCallback(() => {
     closeMenu();
-    setPalette({ sessionId, entries: paletteEntries(specs, keyboardContext(), api) });
+    const view = useViewStore.getState().activeView;
+    setPalette({ sessionId, entries: paletteEntries(specs, keyboardContext(), api, view) });
   }, [api, closeMenu, keyboardContext, sessionId, specs]);
 
   const close = useCallback(() => {

@@ -157,17 +157,20 @@ export const removePlacements: KeySpec['run'] = (api, selection) =>
 export const placementKeys: KeySpec[] = [
   {
     id: 'components.rotateClockwise',
+    title: placementEt.section.rotateClockwise,
     key: 'R',
     run: rotateClockwise,
   },
   {
     id: 'components.rotateCounterclockwise',
+    title: placementEt.section.rotateCounterclockwise,
     key: 'R',
     shift: true,
     run: rotateCounterclockwise,
   },
   {
     id: 'components.flipSide',
+    title: placementEt.section.flip,
     key: 'F',
     run: flipSide,
   },

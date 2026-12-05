@@ -295,13 +295,15 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta
 **Valmis kui:**
 - [ ] Terve [02 § 16](02-kasutaja-teekond.md#16-vastuvõtustsenaarium-e2e-test-plaat-algusest-lõpuni) läheb läbi (e2e `full-flow.spec.ts`).
 - [ ] `.msi` paigaldub võrguühenduseta masinasse; `.pcbk` topeltklõps avab äpi; uue versiooni paigaldamine säilitab projektid ja varukoopiad.
+- [ ] **Kiirem kui paber (kasutaja 2026-12-05, turuülevaade).** Inimkatse stopperiga: 10 komponendi ja nende jalgade kaardistamine fotolt; kirjas aeg ja klõpsude arv. Kui tulemus jääb alla kasutaja ootuse, tuleb enne v1.0 eraldi paranduskaart.
 - [ ] **v1.0 väljalase:** `.msi` GitHubi Release'is ja kasutaja visuaalne vastuvõtt. Allkirjastamine on kasutaja otsus: kui koodiallkirjastamise sertifikaat on seadistatud, on `.msi` allkirjastatud; muidu on Release'i märge „allkirjastamata“ ja SmartScreeni hoiatus on teada piirang.
 
 ## M5 · Foto täiendused ja tahvel
 
 **Sisu:**
 - alumise poole foto koos 3–4 punktiga joondusega plaadi tööpinnale (`PhotoRef.toBoard`, afiinne);
-- poole vahetus `Tab`-iga koos radadega;
+- poole vahetus `Tab`-iga koos radadega ja läbipaistvusliugur pealmise ja alumise foto vahel („virtuaalne röntgen“);
+- lisafoto kihina samale plaadile (nt termokaamera pilt, foto enne ja pärast remonti), sama joondusega;
 - perspektiivi parandus (4 nurka);
 - võrdluspildid komponendile;
 - tahvli paigutus (Tauri Android).
@@ -316,4 +318,4 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta
 
 ## Hiljem (pole ajastatud)
 
-Mõõteriista otseühendus (seriaal, Bluetooth), KiCadi netlist ja skeemi eksport, andmelehtede otsing, telefoni abirakendus pildistamiseks, mitme plaadi võrdlus (töötav ja vigane plaat), automaatne uuendaja, varundus või sünk (eraldi ADR), mitme joonistuse tugi ühele ühendusele, manused (andmelehe joonis komponendile).
+**Esimene kandidaat pärast v1.0:** terve plaadi võrdlus. Ühe `.pcbk` mõõtmised salvestatakse võrdlusmalliks ja sama mudeli teise plaadi näitu võrreldakse sellega samal jalal ja võrgul (kasutaja 2026-12-05, turuülevaade). Ülejäänud: mõõteriista otseühendus (seriaal, Bluetooth), KiCadi netlist ja skeemi eksport, andmelehtede otsing, telefoni abirakendus pildistamiseks, jälitamine läbi jadamisi detailide (kaitse, 0 Ω takisti, pool) koos järgmise võrguga, mõõdetud näitude värvikaart kogu plaadil, automaatne uuendaja, varundus või sünk (eraldi ADR), mitme joonistuse tugi ühele ühendusele, manused (andmelehe joonis komponendile).

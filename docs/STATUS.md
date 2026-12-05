@@ -41,6 +41,8 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 
 2026-12-05: [M3-13](tasks/M3-13.md) vastu võetud: kiirklahvide abi `?` plaadil ja skeemil.
 
+Ehituses: [M3-15](tasks/M3-15.md) (M3 vastuvõtt ja `v0.10.0` kandidaat, rada B; ühtne ajavõrdleja, Tauri valiku mõõtmine).
+
 **Töövoog (kasutaja 2026-12-02).** Ehitaja teeb commit'i ja push'i oma harule koos kaardi üleandmisega, et haru CI jookseks ülevaatuse ajal ([reegel 11](tasks/README.md#reeglid)). Vastuvõtt on üks liitmise commit `main`-is: kood, ülevaatus, kaardi päis ja STATUS. Raja A liitmine on alalise loaga ([ARHITEKT §6](ARHITEKT.md#6-commit-liitmine-väljalase)). Kehtib alates M3-5-st ja tööriistakaartidest; M3-4 lõpetatakse vana korra järgi. [TOOL-3](tasks/TOOL-3.md) (CI ei käivitu ainult dokumente muutva push'i peale) on vastu võetud `456d808` ja liidetud raja A alalise loaga, haru CI roheline. Filter töötab: ainult dokumente muutva commit'i `08e622e` push ei käivitanud CI-d (2026-12-03). [TOOL-2](tasks/TOOL-2.md) (`pnpm bb-merge`, vastuvõtt kahe käsuga) on vastu võetud `ab7e72d` pärast üht parandusringi ja liidetud raja A alalise loaga.
 
 - M2.3 on liidetud `main`-i `4ed9e25` (2026-11-28) ja avaldatud sildiga `v0.8.0`. Kaardid [M2-3-1](tasks/M2-3-1.md)–[M2-3-7](tasks/M2-3-7.md), jõudlus, näidisfail ja kasutaja suitsukatse on [M2.3 üleandmises](plans/M2-3-uleandmine.md). `main`-is läbisid `pnpm check` 1782/1782, vorming, API ja E2E 51/51; Rusti kood on sama mis harus (108/110). Sildi CI jooks oli push'i järel pooleli; tulemust arhitekt ei näinud.

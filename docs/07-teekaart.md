@@ -289,7 +289,8 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta
 - avalehe „Näidisprojekt“: avaneb kirjutuskaitstud koopia näidisplaadist, esimene muudatus pakub „Salvesta oma koopiana“ ([02 § 1](02-kasutaja-teekond.md));
 - avalehe kaartidel pisipilt ja edenemisriba;
 - paigaldus ja allkirjastamine ([03 § 14](03-arhitektuur.md#14-paigaldus-ja-väljalase)).
-- Hiljemalt M4.3 salvestuskaardil kontrolli sama sekundi fotovarukoopia taastamist (09), faili ja kausta NTFS-õigusi tegelikul Windowsi kasutajakontol (10) ning skeemivaate säilimist käsuga „Salvesta mujale…“ (15). [Kordusjuhud](plans/M2-4-gemini-parandusring.md)
+- Enne v1.0 otsustada (Gemini disainiülevaade 2026-12-05): koodi allkirjastamine (nt Azure Trusted Signing või EV-sertifikaat), WebView2 võrguühenduseta paigaldus, uuendused ainult kasutaja kinnitusega ja väljalülitatavad, juhend eelmisele versioonile naasmiseks, „Ekspordi diagnostika“ (versioonid ja viimased logiread, ilma fotodeta), HiDPI ja mitme monitori kontroll.
+- Hiljemalt M4.3 salvestuskaardil kontrolli sama sekundi fotovarukoopia taastamist (09), faili ja kausta NTFS-õigusi tegelikul Windowsi kasutajakontol (10; sama sekundi fotovarukoopia parandatakse varem, hooldusvooru kaardil H-1) ning skeemivaate säilimist käsuga „Salvesta mujale…“ (15). [Kordusjuhud](plans/M2-4-gemini-parandusring.md)
 
 **Valmis kui:**
 - [ ] Terve [02 § 16](02-kasutaja-teekond.md#16-vastuvõtustsenaarium-e2e-test-plaat-algusest-lõpuni) läheb läbi (e2e `full-flow.spec.ts`).

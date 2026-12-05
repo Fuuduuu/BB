@@ -62,6 +62,17 @@ test('pin_readings_picks_latest_active', () => {
   });
 });
 
+test('latest_reading_uses_full_timestamp_precision', () => {
+  const newest = measurement({ id: 'msr_9v', value: 9, takenAt: '2026-11-10T10:00:00.123900Z' });
+  const older = measurement({ id: 'msr_1v', value: 1, takenAt: '2026-11-10T10:00:00.123100Z' });
+  const tied = measurement({ id: 'msr_tied', value: 7, takenAt: '2026-11-10T10:00:00.1239Z' });
+
+  const latest = pinReadings({ components, measurements: [newest, older] });
+  expect(latest[red.uid]).toMatchObject({ measurementId: newest.id, value: 9 });
+  const withTie = pinReadings({ components, measurements: [newest, older, tied] });
+  expect(withTie[red.uid]).toMatchObject({ measurementId: tied.id, value: 7 });
+});
+
 test('pin_readings_tie_prefers_later_entry', () => {
   const later = measurement({ id: 'msr_later', takenAt: '2026-11-10T10:00:00.100Z', value: 0 });
   const readings = pinReadings({ components, measurements: [measurement(), later] });

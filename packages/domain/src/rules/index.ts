@@ -1,5 +1,6 @@
 export { connectBeepPins } from './beep';
 export type { BeepOutcome } from './beep';
+export { compareTimestamps } from './compare-timestamps';
 export { componentTopology } from './component-topology';
 export {
   attachJunctionToPin,

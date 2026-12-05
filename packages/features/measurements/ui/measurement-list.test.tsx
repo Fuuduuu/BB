@@ -141,6 +141,29 @@ test('continuity_rows_show_beep_result', () => {
   );
 });
 
+test('measurement_history_orders_by_full_timestamp', () => {
+  const { clickPin } = mountMeasurements({
+    seed: (doc) =>
+      doc.measurements.push(
+        measurement({ id: 'msr_9v', value: 9, takenAt: '2026-11-10T10:00:00.123900Z' }),
+        measurement({ id: 'msr_tied', value: 7, takenAt: '2026-11-10T10:00:00.1239Z' }),
+        measurement({ id: 'msr_1v', value: 1, takenAt: '2026-11-10T10:00:00.123100Z' }),
+      ),
+  });
+  clickPin('1');
+
+  const history = within(screen.getByRole('region', { name: 'Mõõtmised (3)' }));
+  const expected = ['7 V', '9 V', '1 V'];
+  expect(history.getAllByRole('listitem').map((row) => row.textContent)).toEqual(
+    expected.map((value) => `${value} · U1.1`),
+  );
+  expect(
+    openList()
+      .getAllByRole('listitem')
+      .map((row) => row.querySelector('strong')?.textContent),
+  ).toEqual(expected);
+});
+
 test('equal_time_readings_share_order', () => {
   const { clickPin, svg } = mountMeasurements({
     seed: (doc) =>

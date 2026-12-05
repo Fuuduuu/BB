@@ -1,4 +1,4 @@
-use super::{absolute, PendingFile, Reason, StorageErrorDto, StorageResult};
+use super::{absolute, display_path, PendingFile, Reason, StorageErrorDto, StorageResult};
 use chrono::{DateTime, FixedOffset, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use std::{fs, io::ErrorKind, path::Path};
@@ -12,16 +12,24 @@ pub struct RecentDto {
     pub path: String,
     pub name: String,
     pub project_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub file_id: Option<String>,
     pub opened_at: String,
     pub exists: bool,
 }
 
 fn load(app_data: &Path) -> StorageResult<Vec<RecentDto>> {
-    match fs::read(app_data.join("recent.json")) {
-        Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(Vec::new()),
-        Err(error) => Err(error.into()),
+    let bytes = match fs::read(app_data.join("recent.json")) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error.into()),
+    };
+    let mut entries: Vec<RecentDto> = serde_json::from_slice(&bytes).unwrap_or_default();
+    for entry in &mut entries {
+        entry.path = display_path(Path::new(&entry.path))?;
     }
+    Ok(entries)
 }
 
 fn persist(app_data: &Path, entries: &[RecentDto]) -> StorageResult<()> {
@@ -34,10 +42,7 @@ fn persist(app_data: &Path, entries: &[RecentDto]) -> StorageResult<()> {
 }
 
 fn path_string(path: &Path) -> StorageResult<String> {
-    absolute(path)?
-        .to_str()
-        .map(str::to_owned)
-        .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))
+    display_path(&absolute(path)?)
 }
 
 pub(super) fn list(app_data: &Path) -> StorageResult<Vec<RecentDto>> {
@@ -54,6 +59,7 @@ pub(super) fn add(
     path: &Path,
     name: &str,
     project_id: &str,
+    file_id: Option<&str>,
     now: DateTime<FixedOffset>,
 ) -> StorageResult<()> {
     let path = path_string(path)?;
@@ -66,6 +72,7 @@ pub(super) fn add(
             path,
             name: name.to_owned(),
             project_id: project_id.to_owned(),
+            file_id: file_id.map(str::to_owned),
             opened_at: now
                 .with_timezone(&Utc)
                 .to_rfc3339_opts(SecondsFormat::Millis, true),
@@ -98,7 +105,7 @@ mod tests {
         let path = dir.path().join("project.pcbk");
         let now = DateTime::parse_from_rfc3339("2026-11-09T12:00:00+02:00").unwrap();
 
-        add(dir.path(), &path, "Project", "project", now).unwrap();
+        add(dir.path(), &path, "Project", "project", None, now).unwrap();
 
         let entries = list(dir.path()).unwrap();
         assert_eq!(entries.len(), 1);

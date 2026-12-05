@@ -14,6 +14,12 @@ export interface RestoreDialogProps {
   onClose(): void;
 }
 
+function backupOrigin(projectFileId: string | undefined, backupFileId: string | undefined) {
+  if (!projectFileId) return et.project.restoreUnknownFile;
+  if (!backupFileId) return et.project.restoreLegacy;
+  return projectFileId === backupFileId ? et.project.restoreSameFile : et.project.restoreOtherFile;
+}
+
 export function RestoreDialog({ project, loadBackups, onRestore, onClose }: RestoreDialogProps) {
   const [list, setList] = useState<BackupInfo[] | 'loading' | 'failed'>('loading');
   const [reload, setReload] = useState(0);
@@ -31,11 +37,16 @@ export function RestoreDialog({ project, loadBackups, onRestore, onClose }: Rest
       try {
         const result = await loadBackups({ projectId: project.projectId });
         if (!current) return;
-        setList(
-          result.ok
-            ? [...result.value].sort((left, right) => Date.parse(right.at) - Date.parse(left.at))
-            : 'failed',
+        if (!result.ok) {
+          setList('failed');
+          return;
+        }
+        const sorted = [...result.value].sort(
+          (left, right) => Date.parse(right.at) - Date.parse(left.at),
         );
+        const matching = sorted.find((backup) => backup.fileId && backup.fileId === project.fileId);
+        setSelection((matching ?? sorted[0])?.file ?? null);
+        setList(sorted);
       } catch {
         if (current) setList('failed');
       }
@@ -44,10 +55,10 @@ export function RestoreDialog({ project, loadBackups, onRestore, onClose }: Rest
     return () => {
       current = false;
     };
-  }, [loadBackups, project.projectId, reload]);
+  }, [loadBackups, project.projectId, project.fileId, reload]);
 
   const backups = Array.isArray(list) ? list : [];
-  const selected = backups.find((backup) => backup.file === selection) ?? backups[0];
+  const selected = backups.find((backup) => backup.file === selection);
   const error = list === 'failed' ? et.project.restoreFailed : restoreError;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -98,6 +109,7 @@ export function RestoreDialog({ project, loadBackups, onRestore, onClose }: Rest
                   <span>
                     {backup.kind === 'full' ? et.project.restoreFull : et.project.restoreDoc}
                   </span>
+                  <span>{backupOrigin(project.fileId, backup.fileId)}</span>
                 </label>
               </li>
             ))}

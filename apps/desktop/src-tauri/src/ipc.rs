@@ -67,9 +67,7 @@ pub fn default_project_path<R: Runtime>(
             .map_err(|_| StorageErrorDto::new(Reason::Unknown))?;
         crate::desktop_paths::default_project_path(&documents, &name)?
     };
-    path.into_os_string()
-        .into_string()
-        .map_err(|_| StorageErrorDto::new(Reason::Unknown))
+    crate::storage::display_path(&path)
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -226,8 +224,9 @@ pub fn recent_add(
     path: String,
     name: String,
     project_id: String,
+    file_id: Option<String>,
 ) -> Result<(), StorageErrorDto> {
-    store.recent_add(project_file(&path)?, &name, &project_id)
+    store.recent_add(project_file(&path)?, &name, &project_id, file_id.as_deref())
 }
 
 #[tauri::command(rename_all = "snake_case")]

@@ -93,34 +93,90 @@ fn doc_backup_every_30_min_references_its_full_base() {
 #[test]
 fn media_dirty_forces_full_backup() {
     let f = Fixture::new();
-    let path = f.path("original.pcbk");
+    f.clock.set("2026-11-09T23:59:59+02:00");
     let opened = f.open_with_daily_backup("original.pcbk");
-    let morning = f.backups(BackupKind::Full).remove(0);
-    let before = fs::read(&morning.file).unwrap();
-    f.store.close(&opened.session).unwrap();
-    let db = Connection::open(&path).unwrap();
-    db.execute("UPDATE meta SET value='1' WHERE key='media_dirty'", [])
+    let first = f.backups(BackupKind::Full).remove(0);
+    let before = fs::read(&first.file).unwrap();
+
+    let mut jpeg = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new(&mut jpeg)
+        .encode_image(&image::RgbImage::new(4, 3))
         .unwrap();
-    drop(db);
+    let photo = f
+        .store
+        .import_photo_bytes(&opened.session, &jpeg, "photo-u1", "U1")
+        .unwrap();
+    let mut document = serde_json::from_str::<Value>(&doc(1)).unwrap();
+    document["photos"] = json!([photo]);
+    f.store
+        .save(
+            &opened.session,
+            0,
+            1,
+            &document.to_string(),
+            &[journal("photo")],
+        )
+        .unwrap();
+    f.store.close(&opened.session).unwrap();
 
-    // A forced backup in the same second cannot replace the existing file.
-    let dirty = f.store.open(&path).unwrap();
-    f.save(&dirty, 1);
-    f.store.close(&dirty.session).unwrap();
-    assert_eq!(f.backups(BackupKind::Full).len(), 1);
-    assert_eq!(fs::read(&morning.file).unwrap(), before);
-    assert_eq!(meta(&read_db(&path), "media_dirty"), "1");
-
-    f.clock.set("2026-11-09T10:00:01+02:00");
-    let dirty = f.store.open(&path).unwrap();
-    f.save(&dirty, 2);
-    f.store.close(&dirty.session).unwrap();
     let full = f.backups(BackupKind::Full);
     assert_eq!(full.len(), 2);
-    assert_eq!(name(&full[0].file), "2026-11-09-100001-v1.pcbk");
-    assert_eq!(rev(&read_db(&full[0].file)), 2);
+    assert_eq!(full[0].at, first.at);
+    assert_eq!(name(&full[0].file), "2026-11-10-000000-v1.pcbk");
+    assert_eq!(full[1].file, first.file);
     assert!(f.backups(BackupKind::Doc).is_empty());
-    assert_eq!(meta(&read_db(&path), "media_dirty"), "0");
+    assert_eq!(meta(&read_db(f.path("original.pcbk")), "media_dirty"), "0");
+
+    let dest = f.path("restored.pcbk");
+    let restored = f.store.restore(Path::new(&full[0].file), &dest).unwrap();
+    f.store.close(&restored.session).unwrap();
+    let reopened = f.store.open(&dest).unwrap();
+    let recovered = serde_json::from_str::<Value>(&reopened.doc_json).unwrap();
+    assert_eq!(recovered["rev"], 1);
+    assert_eq!(recovered["photos"][0]["id"], "photo-u1");
+    assert_eq!(recovered, document);
+    let response = f
+        .store
+        .photo_protocol(&format!("/photo/{}/photo-u1?v=original", reopened.session));
+    assert_eq!(response.status, 200);
+    assert_eq!(response.bytes, jpeg);
+    f.store.close(&reopened.session).unwrap();
+    assert_eq!(summaries(&read_db(&dest)), ["photo"]);
+    assert_eq!(rev(&read_db(&first.file)), 0);
+    assert_eq!(fs::read(&first.file).unwrap(), before);
+    // The displaced filename already says tomorrow, even though its actual time is today.
+    f.clock.set("2026-11-10T00:00:00+02:00");
+    let next_day = f.store.open(&f.path("original.pcbk")).unwrap();
+    f.store.close(&next_day.session).unwrap();
+    let next_full: Vec<_> = f
+        .backups(BackupKind::Full)
+        .into_iter()
+        .filter(|backup| backup.file_id.as_deref() == Some(opened.file_id.as_str()))
+        .collect();
+    assert_eq!(next_full.len(), 3);
+    assert_eq!(name(&next_full[0].file), "2026-11-10-000001-v1.pcbk");
+    assert_eq!(next_full[0].at, "2026-11-09T22:00:00.000Z");
+    assert_eq!(rev(&read_db(&next_full[0].file)), 1);
+
+    // Date-only legacy files continue to count by their name, even if copied later.
+    let legacy = Path::new(&next_full[0].file).with_file_name("2026-11-10-v1.pcbk");
+    fs::rename(&next_full[0].file, &legacy).unwrap();
+    let copied = DateTime::parse_from_rfc3339("2026-11-11T12:00:00+02:00").unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&legacy)
+        .unwrap()
+        .set_modified(copied.into())
+        .unwrap();
+    let opened = f.store.open(&f.path("original.pcbk")).unwrap();
+    f.store.close(&opened.session).unwrap();
+    assert_eq!(
+        f.backups(BackupKind::Full)
+            .iter()
+            .filter(|backup| backup.file_id.as_deref() == Some(opened.file_id.as_str()))
+            .count(),
+        3
+    );
 }
 
 #[test]

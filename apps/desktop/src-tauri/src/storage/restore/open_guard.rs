@@ -55,6 +55,11 @@ fn register() -> bool {
     // file layout, platform callbacks and private data. Do not make this VFS
     // the default for normal project opens.
     unsafe {
+        // The guard is registered once for all path lengths. On Windows this VFS uses
+        // the same locking methods and winAppData as win32, with a larger mxPathname.
+        #[cfg(windows)]
+        let native = ffi::sqlite3_vfs_find(c"win32-longpath".as_ptr());
+        #[cfg(not(windows))]
         let native = ffi::sqlite3_vfs_find(ptr::null());
         if native.is_null() {
             return false;

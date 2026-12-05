@@ -70,7 +70,7 @@ pub(super) fn open_published(dest: &Path) -> StorageResult<(ProjectDb, OpenedPro
 }
 
 fn backup_path(root: &Path, path: &Path) -> StorageResult<PathBuf> {
-    let path = dunce::canonicalize(path).map_err(|_| StorageErrorDto::new(Reason::Unknown))?;
+    let path = fs::canonicalize(path).map_err(|_| StorageErrorDto::new(Reason::Unknown))?;
     if path == root || !path.starts_with(root) {
         return Err(StorageErrorDto::new(Reason::Unknown));
     }
@@ -94,13 +94,13 @@ fn backup_base(root: &Path, backup: &Path, name: &str) -> StorageResult<PathBuf>
 pub(super) fn write(app_data: &Path, backup: &Path, dest: &Path) -> StorageResult<()> {
     require_absent(dest)?;
     check_sidecars(dest)?;
-    let root = dunce::canonicalize(app_data.join("backups"))
+    let root = fs::canonicalize(app_data.join("backups"))
         .map_err(|_| StorageErrorDto::new(Reason::Unknown))?;
     let backup = backup_path(&root, backup)?;
     let dest_parent = dest
         .parent()
         .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?;
-    if dunce::canonicalize(dest_parent)?.starts_with(&root) {
+    if fs::canonicalize(dest_parent)?.starts_with(&root) {
         return Err(StorageErrorDto::new(Reason::Unknown));
     }
 

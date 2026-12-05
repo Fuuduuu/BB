@@ -218,7 +218,17 @@ fn restore_rejects_dangling_symlinks() {
 fn recent_list_caps_at_ten_dedups_and_marks_missing() {
     let f = Fixture::new();
     let exists = f.path("board-11.pcbk");
-    fs::write(&exists, b"existing path").unwrap();
+    let original = f.create("board-10.pcbk");
+    let copied = f
+        .store
+        .copy(common::copy_request(&original, &exists, &doc(1)))
+        .unwrap()
+        .opened;
+    assert_eq!(copied.project_id, original.project_id);
+    assert_ne!(copied.file_id, original.file_id);
+    f.store.close(&original.session).unwrap();
+    f.store.close(&copied.session).unwrap();
+    fs::remove_file(&original.path).unwrap();
     for index in 0..12 {
         f.clock.set(&format!("2026-11-09T10:00:{index:02}+02:00"));
         f.store
@@ -226,6 +236,11 @@ fn recent_list_caps_at_ten_dedups_and_marks_missing() {
                 &f.path(&format!("board-{index}.pcbk")),
                 &format!("Board {index}"),
                 PROJECT_ID,
+                match index {
+                    10 => Some(original.file_id.as_str()),
+                    11 => Some(copied.file_id.as_str()),
+                    _ => None,
+                },
             )
             .unwrap();
     }
@@ -236,11 +251,13 @@ fn recent_list_caps_at_ten_dedups_and_marks_missing() {
     assert!(!list[1].exists);
     assert_eq!(list[9].name, "Board 2");
     assert_eq!(list[0].project_id, PROJECT_ID);
+    assert_eq!(list[0].file_id.as_deref(), Some(copied.file_id.as_str()));
+    assert_eq!(list[1].file_id.as_deref(), Some(original.file_id.as_str()));
 
     let duplicate = f.path("board-10.pcbk");
     f.clock.set("2026-11-09T10:01:00+02:00");
     f.store
-        .recent_add(&duplicate, "Renamed board", "new-id")
+        .recent_add(&duplicate, "Renamed board", "new-id", None)
         .unwrap();
     let list = f.store.recent_list().unwrap();
     assert_eq!(list.len(), 10);
@@ -255,6 +272,15 @@ fn recent_list_caps_at_ten_dedups_and_marks_missing() {
     f.store.recent_remove(&duplicate).unwrap();
     assert_eq!(f.store.recent_list().unwrap().len(), 9);
     assert!(!f.app_data.join("recent.json.tmp").exists());
+    let recent_file = f.app_data.join("recent.json");
+    let mut legacy = read_json(&recent_file);
+    let legacy_entry = legacy[0].as_object_mut().unwrap();
+    legacy_entry.remove("file_id").unwrap();
+    fs::write(&recent_file, serde_json::to_vec(&legacy).unwrap()).unwrap();
+    let list = f.store.recent_list().unwrap();
+    assert_eq!(list.len(), 9);
+    assert_eq!(list[0].name, "Board 11");
+    assert!(list[0].file_id.is_none());
 }
 
 #[test]
@@ -266,8 +292,121 @@ fn corrupt_recent_json_reads_as_empty() {
     assert!(f.store.recent_list().unwrap().is_empty());
     assert_eq!(fs::read(&recent_file).unwrap(), b"{broken");
     f.store
-        .recent_add(&f.path("new.pcbk"), "New", PROJECT_ID)
+        .recent_add(&f.path("new.pcbk"), "New", PROJECT_ID, None)
         .unwrap();
     assert_eq!(f.store.recent_list().unwrap()[0].name, "New");
     assert!(read_json(&recent_file).is_array());
+}
+
+#[test]
+fn save_backup_restore_on_long_estonian_path() {
+    fn units(path: &Path) -> usize {
+        path.to_str().unwrap().encode_utf16().count()
+    }
+    fn long_directory(root: &Path, min_length: usize) -> std::path::PathBuf {
+        let mut path = root.join("Töökoja õäöü");
+        while units(&path) < min_length {
+            path.push("Pika nimega plaadid õäöü");
+        }
+        path
+    }
+    // The second destination also exceeds the ordinary Windows SQLite VFS path buffer.
+    for min_length in [261, 1100] {
+        let f = Fixture::new();
+        let root = dunce::canonicalize(f.path("")).expect("resolve the temporary root's long name");
+        let directory = long_directory(&root, min_length);
+        fs::create_dir_all(&directory).unwrap();
+        let app_data = if min_length == 261 {
+            let base = root.join("Rakenduse andmed õäöü");
+            let used = units(&base.join("backups").join(PROJECT_ID)) + 1;
+            assert!(
+                used < 241,
+                "temporary root leaves no room for a 241-unit parent"
+            );
+            base.join("a".repeat(241 - used))
+        } else {
+            directory.join("Rakenduse andmed")
+        };
+        let store = pcbk_desktop::storage::ProjectStore::new(app_data.clone(), f.clock.clone());
+        let source = long_directory(&root, 261).join("Lähteplaat õäöü.pcbk");
+        let destination = directory.join("Taastatud plaat õäöü.pcbk");
+        let opened = store.create(&source, PROJECT_ID, &doc(0)).unwrap();
+        if min_length == 261 {
+            let parent = app_data.join("backups").join(PROJECT_ID);
+            assert_eq!(units(&parent), 241, "backup parent length in UTF-16 units");
+            assert_eq!(
+                units(&parent.join(&opened.file_id)),
+                278,
+                "backup child length in UTF-16 units"
+            );
+        }
+        assert_eq!(Path::new(&opened.path), source);
+        let canonical_source = fs::canonicalize(&source).unwrap();
+        let file_id = Some(opened.file_id.as_str());
+        store
+            .recent_add(&canonical_source, "Töökoja plaat", PROJECT_ID, file_id)
+            .unwrap();
+        let recent = read_json(app_data.join("recent.json"));
+        assert_eq!(recent[0]["path"], opened.path);
+        assert_eq!(store.recent_list().unwrap()[0].path, opened.path);
+        let mut bytes = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new(&mut bytes)
+            .encode_image(&image::RgbImage::new(4, 3))
+            .unwrap();
+        let photo = store
+            .import_photo_bytes(&opened.session, &bytes, "photo-1", "Töökoja pilt")
+            .unwrap();
+        let mut document: Value = serde_json::from_str(&doc(1)).unwrap();
+        document["photos"] = serde_json::json!([photo]);
+        store
+            .save(&opened.session, 0, 1, &document.to_string(), &[])
+            .unwrap();
+        store.close(&opened.session).unwrap();
+
+        let backups = store.backups(PROJECT_ID).unwrap();
+        let full = backups
+            .iter()
+            .find(|copy| copy.kind == BackupKind::Full)
+            .expect("full backup");
+        let backup = Path::new(&full.file);
+        assert!(units(backup) > 260 && backup.starts_with(app_data.join("backups")));
+        let denied = |from: &Path, to: &Path, reason| {
+            assert_eq!(store.restore(from, to).unwrap_err().reason, reason);
+            assert!(!to.exists());
+        };
+        if min_length == 261 {
+            let group = backup.parent().unwrap();
+            assert_eq!((units(group.parent().unwrap()), units(group)), (241, 278));
+            let neighbour = app_data.join("backups2");
+            fs::create_dir(&neighbour).unwrap();
+            let outside = neighbour.join("koopia.pcbk");
+            fs::copy(backup, &outside).unwrap();
+            for path in [&outside, &fs::canonicalize(&outside).unwrap()] {
+                denied(path, &destination, Reason::Unknown);
+            }
+            for dir in [group, &fs::canonicalize(group).unwrap()] {
+                denied(backup, &dir.join("keelatud.pcbk"), Reason::Unknown);
+            }
+        }
+        let journal_path = directory.join("Taastatud plaat õäöü.pcbk-journal");
+        fs::write(&journal_path, b"foreign journal").unwrap();
+        denied(backup, &destination, Reason::Exists);
+        assert_eq!(fs::read(&journal_path).unwrap(), b"foreign journal");
+        fs::remove_file(journal_path).unwrap();
+        let restored = store.restore(backup, &destination).unwrap();
+        assert_eq!(Path::new(&restored.path), destination);
+        store.close(&restored.session).unwrap();
+        for path in [&source, &destination] {
+            let reopened = store.open(path).unwrap();
+            assert_eq!(reopened.project_id, PROJECT_ID);
+            let actual: Value = serde_json::from_str(&reopened.doc_json).unwrap();
+            assert_eq!(actual["rev"], 1);
+            assert_eq!(actual, document);
+            let response =
+                store.photo_protocol(&format!("/photo/{}/photo-1?v=original", reopened.session));
+            assert_eq!(response.status, 200);
+            assert_eq!(response.bytes, bytes);
+            store.close(&reopened.session).unwrap();
+        }
+    }
 }

@@ -177,6 +177,10 @@ export const et: {
         readonly restoreFailed: "Taastamine ebaõnnestus. Algne projekt on muutmata.";
         readonly restoreFull: "Täiskoopia";
         readonly restoreDoc: "Muudatuste koopia";
+        readonly restoreSameFile: "Sama fail";
+        readonly restoreOtherFile: "Sama projekti teine fail";
+        readonly restoreLegacy: "Päritolu teadmata (vanem koopia)";
+        readonly restoreUnknownFile: "Faili päritolu teadmata";
         readonly restoreConfirm: "Taasta";
         readonly restoreName: (name: string) => string;
         readonly copyUnavailable: "Koopia salvestamine on saadaval töölauarakenduses.";

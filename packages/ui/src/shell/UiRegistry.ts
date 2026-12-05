@@ -19,6 +19,7 @@ export interface PanelSpec extends SlotSpec {
 
 export interface KeySpec {
   id: string;
+  title?: string;
   key: string;
   shift?: boolean;
   primary?: boolean;
@@ -66,6 +67,15 @@ export interface SelectionKindSpec {
   deleteId?(snapshot: Snapshot, item: SelectionItem): string | null;
 }
 
+export interface ShortcutHint {
+  id: string;
+  label: string;
+  shortcut: string;
+  helpGroup: 'Kest' | 'Plaat' | 'Skeem' | 'Mõõtmine';
+  view: 'board' | 'schematic' | 'both';
+  condition?: string;
+}
+
 export interface UiModule {
   id: string;
   title: string;
@@ -81,6 +91,7 @@ export interface UiModule {
   schematicHuds?: HudSpec[];
   tools?: ToolSpec[];
   keys?: KeySpec[];
+  shortcutHints?: ShortcutHint[];
   contextMenu?: ContextMenuItemSpec[];
   schematicTools?: ToolSpec[];
   schematicKeys?: KeySpec[];
@@ -106,6 +117,7 @@ function copyModule(module: UiModule): UiModule {
     schematicHuds: module.schematicHuds?.map((item) => ({ ...item })),
     tools: module.tools?.map((item) => ({ ...item })),
     keys: module.keys?.map((item) => ({ ...item })),
+    shortcutHints: module.shortcutHints?.map((item) => ({ ...item })),
     contextMenu: copyMenu(module.contextMenu),
     schematicTools: module.schematicTools?.map((item) => ({ ...item })),
     schematicKeys: module.schematicKeys?.map((item) => ({ ...item })),
@@ -342,6 +354,9 @@ export class UiRegistry {
   }
   schematicKeys(): KeySpec[] {
     return this.modules().flatMap((module) => module.schematicKeys ?? []);
+  }
+  shortcutHints(): ShortcutHint[] {
+    return this.modules().flatMap((module) => module.shortcutHints ?? []);
   }
   resetSession(): void {
     for (const module of this.registered) module.onSessionReset?.();

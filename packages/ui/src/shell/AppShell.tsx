@@ -4,6 +4,7 @@ import { useEngine, useSaveStatus, useSnapshot } from '@pcbk/client';
 import type { Snapshot } from '@pcbk/contracts';
 import { useShallow } from 'zustand/react/shallow';
 import { TopBar } from './TopBar';
+import { ShortcutHelp } from '../canvas/ShortcutHelp';
 import { Button } from '../kit/Button';
 import { ViewControls } from './ViewControls';
 import { ErrorBar } from './ErrorBar';
@@ -228,6 +229,7 @@ function Workspace({ registry = emptyRegistry, canvas, ...props }: AppShellProps
   const view = useViewStore(
     useShallow(
       ({
+        activeView,
         navigatorWidth,
         navigatorOpen,
         contextWidth,
@@ -235,6 +237,7 @@ function Workspace({ registry = emptyRegistry, canvas, ...props }: AppShellProps
         setNavigatorWidth,
         setContextWidth,
       }) => ({
+        activeView,
         navigatorWidth,
         navigatorOpen,
         contextWidth,
@@ -286,6 +289,7 @@ function Workspace({ registry = emptyRegistry, canvas, ...props }: AppShellProps
   } as CSSProperties;
   return (
     <div className="pcbk-app" style={style}>
+      <ShortcutHelp key={sessionId} registry={registry} activeView={view.activeView} />
       <TopBar
         name={name}
         status={status}

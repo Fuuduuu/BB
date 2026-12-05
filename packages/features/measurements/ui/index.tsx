@@ -10,6 +10,7 @@ import { measureEt } from './i18n/et';
 import { READING_LABELS_LAYER } from './layers/ReadingLabels';
 import { MeasureAgain } from './MeasureAgain';
 import { MeasureBlock } from './MeasureBlock';
+import { measureShortcutHints } from './measure-shortcuts';
 import { MeasurementList } from './MeasurementList';
 import { isSuspect } from './measurement-filters';
 import { useMeasureStore } from './measure-store';
@@ -46,6 +47,7 @@ const focusMeasurement: KeySpec['run'] = (api, selection) => {
 const measureKey: KeySpec = {
   id: 'measurements.focus',
   key: 'M',
+  title: measureEt.title,
   run: focusMeasurement,
 };
 
@@ -103,6 +105,7 @@ export function createMeasurementsUi(ids: IdGen): UiModule {
     schematicTools: [pickRefToolSpec(), createBeepToolSpec(ids, 'schematic')],
     bottomBar: [{ id: 'measurements.beep', render: () => <BeepHint /> }],
     keys: [measureKey],
+    shortcutHints: measureShortcutHints,
     schematicKeys: [measureKey],
     contextMenu: [measureMenuItem],
     schematicContextMenu: [measureMenuItem],

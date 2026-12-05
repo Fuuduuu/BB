@@ -77,6 +77,24 @@ export const et: {
         readonly cancel: "Katkesta";
         readonly actionFailed: "Muudatust ei saanud teha. Proovi uuesti.";
     };
+    readonly shortcutHelp: {
+        readonly title: "Kiirklahvid";
+        readonly groups: readonly [
+            "Kest",
+            "Plaat",
+            "Skeem",
+            "Mõõtmine"
+        ];
+        readonly bothViews: "Plaat ja skeem";
+        readonly photoPeek: "Piilu fotot";
+        readonly temporaryPan: "Hoia ja lohista vaadet";
+        readonly delete: "Kustuta valik";
+        readonly nudgeLeft: "Nihuta valikut vasakule";
+        readonly nudgeRight: "Nihuta valikut paremale";
+        readonly nudgeUp: "Nihuta valikut üles";
+        readonly nudgeDown: "Nihuta valikut alla";
+        readonly space: "Tühik";
+    };
     readonly shell: {
         readonly projectName: "Projekti nimi";
         readonly untitled: "Nimetu plaat";
@@ -182,6 +200,7 @@ export const et: {
 ```ts
 export interface KeySpec {
     id: string;
+    title?: string;
     key: string;
     shift?: boolean;
     primary?: boolean;
@@ -266,75 +285,112 @@ export const SHELL_KEYS: {
         readonly key: "Escape";
         readonly shift: "any";
         readonly alt: "any";
+        readonly label: "Katkesta";
     };
     readonly navigator: {
         readonly key: "N";
+        readonly label: "Navigaator";
     };
     readonly context: {
         readonly key: "O";
+        readonly label: "Omadused";
     };
     readonly view: {
         readonly key: "Tab";
         readonly primary: true;
         readonly shift: "any";
+        readonly label: "Vaheta vaadet (Plaat/Skeem)";
+    };
+    readonly shortcutHelp: {
+        readonly key: "?";
+        readonly shift: "any";
+        readonly label: "Kiirklahvid";
     };
     readonly commandPalette: {
         readonly key: "K";
         readonly primary: true;
+        readonly label: "Käsud";
     };
     readonly undo: {
         readonly key: "Z";
         readonly primary: true;
+        readonly label: "Võta tagasi";
     };
     readonly redo: {
         readonly key: "Y";
         readonly primary: true;
+        readonly label: "Tee uuesti";
     };
     readonly redoShift: {
         readonly key: "Z";
         readonly primary: true;
         readonly shift: true;
+        readonly label: "Tee uuesti";
     };
     readonly select: {
         readonly key: "V";
+        readonly label: "Vali";
     };
     readonly pan: {
         readonly key: "H";
+        readonly label: "Liiguta vaadet";
     };
     readonly temporaryPan: {
         readonly key: " ";
         readonly shift: "any";
+        readonly label: "Hoia ja lohista vaadet";
     };
     readonly photoPeek: {
         readonly key: "S";
+        readonly label: "Piilu fotot";
+        readonly view: "board";
     };
     readonly contextMenu: {
         readonly key: "F10";
         readonly shift: true;
+        readonly label: "Toimingud";
     };
     readonly contextMenuKey: {
         readonly key: "ContextMenu";
+        readonly label: "Toimingud";
     };
     readonly nudgeLeft: {
         readonly key: "ArrowLeft";
         readonly shift: "any";
+        readonly label: "Nihuta valikut vasakule";
     };
     readonly nudgeRight: {
         readonly key: "ArrowRight";
         readonly shift: "any";
+        readonly label: "Nihuta valikut paremale";
     };
     readonly delete: {
         readonly key: "Delete";
+        readonly label: "Kustuta valik";
     };
     readonly nudgeUp: {
         readonly key: "ArrowUp";
         readonly shift: "any";
+        readonly label: "Nihuta valikut üles";
     };
     readonly nudgeDown: {
         readonly key: "ArrowDown";
         readonly shift: "any";
+        readonly label: "Nihuta valikut alla";
     };
 };
+```
+
+### `ShortcutHint`
+```ts
+export interface ShortcutHint {
+    id: string;
+    label: string;
+    shortcut: string;
+    helpGroup: 'Kest' | 'Plaat' | 'Skeem' | 'Mõõtmine';
+    view: 'board' | 'schematic' | 'both';
+    condition?: string;
+}
 ```
 
 ### `SlotSpec`
@@ -368,6 +424,7 @@ export interface UiModule {
     schematicHuds?: HudSpec[];
     tools?: ToolSpec[];
     keys?: KeySpec[];
+    shortcutHints?: ShortcutHint[];
     contextMenu?: ContextMenuItemSpec[];
     schematicTools?: ToolSpec[];
     schematicKeys?: KeySpec[];
@@ -404,6 +461,7 @@ export class UiRegistry {
     keys(): KeySpec[];
     schematicTools(): ToolSpec[];
     schematicKeys(): KeySpec[];
+    shortcutHints(): ShortcutHint[];
     resetSession(): void;
 }
 ```

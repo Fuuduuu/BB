@@ -220,6 +220,7 @@ export function createNetLabelSchematicUi(
     schematicKeys: [
       {
         id: 'nets.labelKey',
+        title: netsEt.editNetLabel,
         key: toolKey,
         run() {
           reset();

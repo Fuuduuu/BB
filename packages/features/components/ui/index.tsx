@@ -147,7 +147,13 @@ export function createComponentsUi(
     schematicTools: [createPlaceSchematicToolSpec(ids)],
     keys: [
       ...placementKeys,
-      { id: 'components.duplicate', key: 'D', primary: true, run: duplicate },
+      {
+        id: 'components.duplicate',
+        title: placementEt.duplicate,
+        key: 'D',
+        primary: true,
+        run: duplicate,
+      },
     ],
     contextMenu: [
       ...contextMenu,

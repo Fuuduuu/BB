@@ -83,6 +83,7 @@ export function createConnectionsUi(
 ): UiModule {
   const quickConnect: KeySpec = {
     id: 'connections.quickConnect',
+    title: connectionsEt.quickConnect,
     key: 'C',
     run(api, selection) {
       const ends = selection.items.flatMap(({ kind, id, componentId }) =>

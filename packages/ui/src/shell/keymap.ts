@@ -1,3 +1,4 @@
+import { et } from './i18n/et';
 import { useViewStore } from './view-store';
 
 export interface HistoryActions {
@@ -13,26 +14,27 @@ interface ShellKey {
 }
 
 export const SHELL_KEYS = {
-  cancel: { key: 'Escape', shift: 'any', alt: 'any' },
-  navigator: { key: 'N' },
-  context: { key: 'O' },
-  view: { key: 'Tab', primary: true, shift: 'any' },
-  commandPalette: { key: 'K', primary: true },
-  undo: { key: 'Z', primary: true },
-  redo: { key: 'Y', primary: true },
-  redoShift: { key: 'Z', primary: true, shift: true },
-  select: { key: 'V' },
-  pan: { key: 'H' },
-  temporaryPan: { key: ' ', shift: 'any' },
-  photoPeek: { key: 'S' },
-  contextMenu: { key: 'F10', shift: true },
-  contextMenuKey: { key: 'ContextMenu' },
-  nudgeLeft: { key: 'ArrowLeft', shift: 'any' },
-  nudgeRight: { key: 'ArrowRight', shift: 'any' },
-  delete: { key: 'Delete' },
-  nudgeUp: { key: 'ArrowUp', shift: 'any' },
-  nudgeDown: { key: 'ArrowDown', shift: 'any' },
-} as const satisfies Record<string, ShellKey>;
+  cancel: { key: 'Escape', shift: 'any', alt: 'any', label: et.common.cancel },
+  navigator: { key: 'N', label: et.shell.navigator },
+  context: { key: 'O', label: et.shell.context },
+  view: { key: 'Tab', primary: true, shift: 'any', label: et.commandPalette.switchView },
+  shortcutHelp: { key: '?', shift: 'any', label: et.shortcutHelp.title },
+  commandPalette: { key: 'K', primary: true, label: et.commandPalette.title },
+  undo: { key: 'Z', primary: true, label: et.shell.undo },
+  redo: { key: 'Y', primary: true, label: et.shell.redo },
+  redoShift: { key: 'Z', primary: true, shift: true, label: et.shell.redo },
+  select: { key: 'V', label: et.shell.selectTool },
+  pan: { key: 'H', label: et.shell.panTool },
+  temporaryPan: { key: ' ', shift: 'any', label: et.shortcutHelp.temporaryPan },
+  photoPeek: { key: 'S', label: et.shortcutHelp.photoPeek, view: 'board' },
+  contextMenu: { key: 'F10', shift: true, label: et.shell.contextMenu },
+  contextMenuKey: { key: 'ContextMenu', label: et.shell.contextMenu },
+  nudgeLeft: { key: 'ArrowLeft', shift: 'any', label: et.shortcutHelp.nudgeLeft },
+  nudgeRight: { key: 'ArrowRight', shift: 'any', label: et.shortcutHelp.nudgeRight },
+  delete: { key: 'Delete', label: et.shortcutHelp.delete },
+  nudgeUp: { key: 'ArrowUp', shift: 'any', label: et.shortcutHelp.nudgeUp },
+  nudgeDown: { key: 'ArrowDown', shift: 'any', label: et.shortcutHelp.nudgeDown },
+} as const satisfies Record<string, ShellKey & { label: string; view?: 'board' | 'schematic' }>;
 
 type KeyEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
 

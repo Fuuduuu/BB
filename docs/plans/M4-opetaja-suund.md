@@ -33,7 +33,7 @@ Codex Astra auditeeris plaani 2026-12-04 (`output/review/opetaja-audit.md`, koha
 
 **2. M4 · Õpetaja v1, toiteta õpe ja ohutustõend (`v0.11.0`).** Umbes 5 kaarti:
 1. **Leping, omand ja Undo (rada B).**
-   - Lepingu `LessonSpec` ja `UiModule.guideSteps` asukoht on `@pcbk/ui`.
+   - ~~Lepingu `LessonSpec` ja `UiModule.guideSteps` asukoht on `@pcbk/ui`.~~ Asendatud: [ADR-006](../adr/ADR-006-opetaja-omab-oppekava.md) (2026-12-05), õppekava ja `LessonSpec` on `guide`-is, tööriistad annavad lugejad ja avamistoimingud koostest.
    - Mootori ja UI paar `guide` omab ainult välja `guide`; käsud `guide.skip` ja `guide.unskip` muudavad ainult `guide.skipped`.
    - Tunni ID-d on stabiilsed; edenemine arvutatakse `Snapshot`-ist ja püsivat uut välja ei lisata (leiud 6–8).
    - Testitakse Undo-d, uuesti avamist ja kirjutuskaitset.
@@ -89,7 +89,7 @@ Codex Astra auditeeris plaani 2026-12-04 (`output/review/opetaja-audit.md`, koha
 ## Muudetavad failid
 
 - **v1 kood:**
-  - `packages/ui/src/shell/UiRegistry.ts`: `LessonSpec`, `guideSteps`;
+  - ~~`packages/ui/src/shell/UiRegistry.ts`: `LessonSpec`, `guideSteps`;~~ (ADR-006: ei muudeta)
   - uus moodul `packages/features/guide/`;
   - registreerimine failides `packages/features/engine.ts` ja `ui.ts`; muudatused `composition.ts`-is (`UI_ONLY_MODULES`) ja `RESERVED_FIELDS`-is;
   - `.dependency-cruiser.cjs`: uus reegel;

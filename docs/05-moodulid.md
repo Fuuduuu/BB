@@ -25,7 +25,7 @@ flowchart LR
   export -.-> kõik
 ```
 
-Nool tähendab `dependsOn` seost. `guide` ja `export` ei sõltu teistest moodulitest otse: nad koguvad teiste moodulite kaastöid (`guideSteps`, `progressMetrics`, `exporters`).
+Nool tähendab `dependsOn` seost. `guide` ja `export` ei sõltu teistest moodulitest otse. `export` kogub kaastöid (`progressMetrics`, `exporters`); `guide` omab õppekava ja saab tööriistade avalikud lugejad ning avamistoimingud koostest ([ADR-006](adr/ADR-006-opetaja-omab-oppekava.md)).
 
 ## Moodulid ja nende vastutus
 
@@ -76,7 +76,6 @@ Igal `BoardDoc` väljal on üks omanik-moodul (`owns`). Teise mooduli käsk tohi
 | Kaastöö | Pool | Kes annab |
 |---|---|---|
 | `exporters` | UI | project (JSON), components (BOM CSV), nets (võrguloend CSV), measurements (mõõtmised CSV), export (SVG, PNG, raport, print), schematic (skeemi SVG/PNG) |
-| `guideSteps` | UI | photo (1 foto, 2 mõõtkava), components (3), schematic (4), connections (5), nets (6), measurements (7), project (8) |
 | `progressMetrics` | UI | components (sh paigutamata), nets, connections, measurements, project (impordi kontrollkohad) |
 | `derive` | mootor | nets (võrgud, konfliktid, lühistatud kahejalgsed komponendid), measurements (hinnangud, ajaloolised mõõtmised), connections (ühenduse tasemed, läbivuse vastuolud), components (paigutamata loendid), guide (valmidus) |
 | `importers` | mootor | project (`.pcbk`, `.pcbmap.json` koos kontrollnimekirjaga, `project.json`), photo (`.jpg`, `.png`, `.webp`) |

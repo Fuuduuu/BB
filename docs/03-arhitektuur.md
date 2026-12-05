@@ -141,7 +141,6 @@ export interface UiModule {
   keys?: KeySpec[];                    // mooduli kiirklahvid; kesta klahvid on reserveeritud
   selectionKinds?: SelectionKindSpec[];  // plaanis (ADR-005): kas valitud objekt on alles ja liigutatav
   exporters?: ExporterSpec[];          // plaanis: ekspordi akna valikud
-  guideSteps?: GuideStepSpec[];        // plaanis: „Järgmine samm“ read
   progressMetrics?: ProgressMetricSpec[];  // plaanis
   settings?: SettingSpec[];            // plaanis
 }

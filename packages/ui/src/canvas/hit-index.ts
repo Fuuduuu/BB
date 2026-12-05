@@ -206,7 +206,11 @@ function compareHits(a: HitMatch, b: HitMatch): number {
   );
 }
 
-export function createHitIndex(items: HitItem[], cellPx = 32): HitIndex {
+export function createHitIndex(
+  items: HitItem[],
+  cellPx = 32,
+  queryHits?: () => readonly HitItem[],
+): HitIndex {
   const cells = new Map<string, HitItem[]>();
   const oversized: HitItem[] = [];
   let maxScreenRadius = minScreenRadius;
@@ -228,7 +232,7 @@ export function createHitIndex(items: HitItem[], cellPx = 32): HitIndex {
     }
   }
 
-  function candidatesAt(world: Vec2, zoom: number): Iterable<HitItem> {
+  function indexedCandidatesAt(world: Vec2, zoom: number): Iterable<HitItem> {
     const range = cellRange([world], maxScreenRadius / zoom, cellPx);
     // For a broad query, scanning the items is cheaper than visiting empty cells.
     if (cellCount(range) > cells.size) return items;
@@ -237,6 +241,11 @@ export function createHitIndex(items: HitItem[], cellPx = 32): HitIndex {
       for (const item of cells.get(key) ?? []) nearby.add(item);
     }
     return nearby;
+  }
+
+  function* candidatesAt(world: Vec2, zoom: number): Iterable<HitItem> {
+    yield* indexedCandidatesAt(world, zoom);
+    if (queryHits) yield* queryHits();
   }
 
   return {

@@ -87,4 +87,5 @@ export const SCALE_HANDLES_LAYER: LayerSpec = {
   previewOwners: ['select', SCALE_DRAG_OWNER],
   render: (props) => <ScaleHandles {...props} />,
   hits: scaleHandleHits,
+  hitsOnQuery: true,
 };

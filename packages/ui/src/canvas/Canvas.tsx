@@ -15,6 +15,7 @@ import { createHitIndex } from './hit-index';
 import { LabelObstaclesContext } from './label-obstacles';
 import { useCanvasContextMenu } from './use-canvas-context-menu';
 import { useCanvasControls } from './use-canvas-controls';
+import { useCanvasHitIndex } from './use-canvas-hit-index';
 import { useCanvasKeys } from './use-canvas-keys';
 import { useCommandPalette } from './use-command-palette';
 import { GESTURE_OVERSCAN, useCanvasView } from './use-canvas-view';
@@ -108,18 +109,7 @@ export function Canvas({
     isGesturing,
   );
   const current = useRef({ snapshot, execute, onViewChange });
-  // Snapshot identity may change for selection/preview; geometry changes with its revision/session.
-  const layerData = useMemo(
-    () => ({
-      index: createHitIndex(
-        layers.flatMap((layer) => layer.hits?.(snapshot, lodZoom, sceneTransform) ?? []),
-      ),
-      obstacles: layers.flatMap(
-        (layer) => layer.obstacles?.(snapshot, lodZoom, sceneTransform) ?? [],
-      ),
-    }),
-    [layers, snapshot.rev, snapshot.sessionId, lodZoom, sceneTransform],
-  );
+  const layerData = useCanvasHitIndex(layers, snapshot, lodZoom, sceneTransform);
   const cache = useRef(layerData);
   const space = useRef(false);
   const preview = useSessionStore((store) => store.preview);

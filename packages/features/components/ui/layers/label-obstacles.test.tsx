@@ -370,9 +370,11 @@ test('long_value_avoids_neighbour_component', () => {
   pointer('pointercancel', center);
   expect(reference.closest('[data-component]')?.hasAttribute('transform')).toBe(false);
 
-  pointer('pointerdown', renderedAt);
-  pointer('pointermove', { x: renderedAt.x + 12, y: renderedAt.y + 8 });
-  pointer('pointerup', { x: renderedAt.x + 12, y: renderedAt.y + 8 });
+  const labelStart = { x: renderedAt.x + 20, y: renderedAt.y };
+  const labelEnd = { x: labelStart.x + 12, y: labelStart.y + 8 };
+  pointer('pointerdown', labelStart);
+  pointer('pointermove', labelEnd);
+  pointer('pointerup', labelEnd);
   const dragged = engine.snapshot();
   expect(dragged.doc.components[0]!.board!.labelOffset).toEqual({
     x: 12,

@@ -46,7 +46,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 
 2026-12-05: [H-1](tasks/H-1.md) vastu võetud `34c9ff0`.
 
-H-2 vastu võetud: vigase projekti teade, avamise logi, AltGr, võrgukirjeldus mõõtmisel üks kord. Tihedal plaadil käsust kaadrini 220/121 ms (piir 100 ms); jõudluskaart on ettepanekuna kasutaja otsustada.
+H-2 vastu võetud (`5fc2a08`): vigase projekti teade, avamise logi, AltGr, võrgukirjeldus mõõtmisel üks kord. Tihedal plaadil käsust kaadrini 220/121 ms (piir 100 ms); jõudluskaart on ettepanekuna kasutaja otsustada.
 
 **Hooldusvoor enne M4-1 (kasutaja 2026-12-05).** Arhitektuuri tervisekontroll (Codex, `fbe2469`) ja Gemini disainiülevaade: arhitektuur on terve, 400 rea piir ei ole läbiv probleem. Pärast `v0.10.0`-i tulevad kaks kaarti, seejärel M4-1. **H-1 · Andmete kaitse (rada B):** samal sekundil lisatud foto jõuab varukoopiasse (auditi leid 09; impordi → sulge kohe → taasta), taastamise dialoog eelistab sama `file_id`-ga koopiat ja märgib teised eraldi, salvestuse lühike kordus Windowsi faililukustuse korral (kontrollida SQLite'iga vajadust), CI kontrollib kõigi väljalaskefailide dokumente, failiteed täpitähtede, tühikute ja pika teega. **H-2 · Veateated, klaviatuur, kordustöö (rada A):** vigane BB-fail ja võõras fail eristuvad ning põhjus jõuab logisse, AltGr ei käivita `Ctrl` kiirklahve, võrgud arvutatakse mõõtmise kohta üks kord koos ümberarvutuste loenduri testiga, ühekordne mõõtmine suurel plaadil (mõõtmise lisamine ja mõõtesiltide paigutus; piiri ületamisel eraldi kaart). M4 kaartidesse: paari tõend mõõtmise ID-ga (M4-3/M4-4) ja „Ava“ ühine muster (M4-2). Failide jagamine, API kitsendamine ja nimed tehakse siis, kui faili niikuinii muudetakse.
 

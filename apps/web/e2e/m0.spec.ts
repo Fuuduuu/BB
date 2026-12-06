@@ -96,6 +96,7 @@ test('navigator width survives reload without any document command', async ({ pa
   await page.keyboard.press('n');
   await expect(handle).toHaveAttribute('aria-valuenow', '265');
   await page.getByRole('button', { name: 'Tagasi avalehele' }).click();
+  await expect(page.getByRole('button', { name: 'Ava Vaate laius', exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Ava Vaate laius', exact: true }).click();
   await expect(handle).toHaveAttribute('aria-valuenow', '265');

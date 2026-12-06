@@ -83,15 +83,26 @@ async function clickSchematicPin(page: Page, pinId: string) {
   const locator = schematicCanvas(page).locator(
     `[data-component="cmp_u1"] line[data-pin="${pinId}"]`,
   );
-  const point = await locator.evaluate((element) => {
-    const line = element as SVGLineElement;
-    const matrix = line.getScreenCTM();
-    if (!matrix) throw new Error('Missing schematic transform');
-    const { x, y } = new DOMPoint(line.x1.baseVal.value, line.y1.baseVal.value).matrixTransform(
-      matrix,
-    );
-    return { x, y };
-  });
+  const readPoint = () =>
+    locator.evaluate(async (element) => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const line = element as SVGLineElement;
+      const matrix = line.getScreenCTM();
+      if (!matrix) throw new Error('Missing schematic transform');
+      const { x, y } = new DOMPoint(line.x1.baseVal.value, line.y1.baseVal.value).matrixTransform(
+        matrix,
+      );
+      return { x, y };
+    });
+  let point = await readPoint();
+  await expect
+    .poll(async () => {
+      const next = await readPoint();
+      const stable = point.x === next.x && point.y === next.y;
+      point = next;
+      return stable;
+    })
+    .toBe(true);
   await page.mouse.click(point.x, point.y);
 }
 

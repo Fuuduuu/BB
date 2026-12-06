@@ -197,6 +197,12 @@ Kuva lõpus „Pingestamise otsustab tehnik.“ Tundmatu toiteallika või võrgu
 
 **Kasutaja katse.** Tehnik läbib oma eraldatud madalpingega plaadil samad toiteta sammud. Märgib, milline GND valiti, mille põhjal ühendus kinnitati, milline rada oli nähtav ning milline tõend jäi ohutusreas puudu. Kasutaja annab eraldi hinnangu teksti arusaadavusele ja sellele, kas õpetaja peatus õiges kohas. Töövoo automaatkatsetes on ainult sünteetilised projektid ja fotod.
 
+**Väline ülevaatus enne silti (kasutaja 2026-12-06).** Pärast M4-4 liitmist ja enne `v0.11.0` silti teeb Gemini kolm sihitud ringi. Arhitekt annab PowerShelli käsud, mis koguvad failid töölauale, ja kirjutab iga ringi küsimused. Arhitekt kontrollib leiud koodist. Väljalaset blokeerib ainult kinnitatud ohutus- või andmeviga, muu läheb hooldusvooru.
+
+1. **Ohutustõend (M4-4).** Kas õpetaja võib suunata pingestama plaati, kus rööbaste vahel on lühis, mõõtmata koht, rollikonflikt või ainult `none`-hinnang? Kas vahelejätt, remont või sama jala kaks vastasjalga annavad vale tõendi?
+2. **M4-2b ja M4-2c parandused.** Kas auditi leiud on kinni ja kas parandused tõid uusi vigu (võrgud, rollid, ühenduse tasemed, raja joonistus, mõõtmise sihtimine ja väärtuste lugemine)?
+3. **Auditist välja jäänud alad.** Veebi- ja töölauaadapterid, Tauri õigused ja CSP ning CI- ja väljalasketöövood. Leiud lähevad M4.3 „Jagatud faili turve“ kaardile ([teekaart](../07-teekaart.md)).
+
 ## V2 lühidalt · M4b, v0.12.0
 
 Kolm sisukaarti ja vastuvõtt. Pingestatud õpe vajab tehniku seansikinnitust. Seda ei salvestata. Kinnitus aegub projekti taasavamisel, remondil ning ühenduse või rolli muutumisel. Tundmatu toite või võrgupinge piir kehtib ka siin.

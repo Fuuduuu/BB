@@ -254,6 +254,13 @@ M4 jaguneb kolmeks osaks; iga osa võetakse eraldi vastu. **v1.0 on M4.3 lõpus.
 
 Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta kaardistus ja GND, ohutustõend, siis (v2) toide sees, komponendid ja diagnoos. Asendab M4.1 juhendi. Järjekord, piirid ja ohutusreeglid: [M4 õpetaja suund](plans/M4-opetaja-suund.md) (kasutaja 2026-12-04). Väljalasked `v0.11.0` (v1) ja `v0.12.0` (v2).
 
+**Salvestuse vastupidavus** (rada B, pärast `v0.11.0`-i ja enne v2-te; Gemini ring 1 audit, kasutaja 2026-12-06). Selle verstaposti ainus hooldusvoor.
+- Raske failitöö (avamine, salvestus, koopia, täisvarukoopia, taastamine, logi eksport) ei külmuta akent: `ipc.rs` käsud asünkroonseks nagu fotoimport, globaalne seansilukk ei ole kinni kogu `VACUUM INTO` aja.
+- Salvestus töötab mälupulgal ja võrgukettal: `pending.rs` sulgeb kinnitatud sihtfaili enne asendamist, vale „kirjutuskaitstud“ teadet ei tule.
+- Päästetee „Taaslae“ ei jäta faili lukku: Rusti seanss suletakse või orb vabastatakse uuel käivitusel.
+- Logisse läheb `Unknown` vea tegelik OS-i või SQLite'i kood ilma failiteeta.
+- Akna miinimummõõt umbes 1024 × 600 (praegu 1100 × 700); paigutus kontrollitakse 1093 × 614 juures (1366 × 768 ekraan, 125 % skaleering).
+
 ### M4.1 · Mõõtjooned, juhend ja automaatpaigutus
 **Sisu:**
 - moodul `dimensions` (`guide` tuleb M4.0 õpetajaga);
@@ -289,7 +296,7 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta
 - avalehe „Näidisprojekt“: avaneb kirjutuskaitstud koopia näidisplaadist, esimene muudatus pakub „Salvesta oma koopiana“ ([02 § 1](02-kasutaja-teekond.md));
 - avalehe kaartidel pisipilt ja edenemisriba;
 - paigaldus ja allkirjastamine ([03 § 14](03-arhitektuur.md#14-paigaldus-ja-väljalase)).
-- **Jagatud faili turve** (rada B, arhitektuurikontroll 2026-12-05): algfotolt eemaldatakse EXIF koos GPS-iga, pööramine säilib (praegu salvestab `storage/photos.rs` algbaidid muutmata); võõra `.pcbk` avamisel SQLite'i kaitserežiim (`DEFENSIVE`, `trusted_schema=OFF`) ja oodatud tabelite loend ilma päästikute ja vaadeteta; CI-sse `cargo audit` ja `pnpm audit`. Mustandi kirjutab Codex M4.3 alguses.
+- **Jagatud faili turve** (rada B, arhitektuurikontroll 2026-12-05): algfotolt eemaldatakse EXIF koos GPS-iga, pööramine säilib (praegu salvestab `storage/photos.rs` algbaidid muutmata); võõra `.pcbk` avamisel SQLite'i kaitserežiim (`DEFENSIVE`, `trusted_schema=OFF`) ja oodatud tabelite loend ilma päästikute ja vaadeteta; CI-sse `cargo audit` ja `pnpm audit`; diagnostikalogi ei sisalda kasutajanime ega täisteid; teksti- ja logieksport kirjutatakse atomaarselt (`PendingFile`); fotoimpordil keelatakse 0 × 0 mõõdud ja fail loetakse mahupiiranguga enne mällu võtmist (Gemini ring 1, kasutaja 2026-12-06). Mustandi kirjutab Codex M4.3 alguses.
 - Enne v1.0 otsustada (Gemini disainiülevaade 2026-12-05): koodi allkirjastamine (nt Azure Trusted Signing või EV-sertifikaat), WebView2 võrguühenduseta paigaldus, uuendused ainult kasutaja kinnitusega ja väljalülitatavad, juhend eelmisele versioonile naasmiseks, „Ekspordi diagnostika“ (versioonid ja viimased logiread, ilma fotodeta), HiDPI ja mitme monitori kontroll.
 - Hiljemalt M4.3 salvestuskaardil kontrolli sama sekundi fotovarukoopia taastamist (09), faili ja kausta NTFS-õigusi tegelikul Windowsi kasutajakontol (10; sama sekundi fotovarukoopia parandatakse varem, hooldusvooru kaardil H-1) ning skeemivaate säilimist käsuga „Salvesta mujale…“ (15). [Kordusjuhud](plans/M2-4-gemini-parandusring.md)
 

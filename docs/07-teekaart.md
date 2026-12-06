@@ -261,6 +261,7 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta
 - Salvestus töötab mälupulgal ja võrgukettal: `pending.rs` sulgeb kinnitatud sihtfaili enne asendamist, vale „kirjutuskaitstud“ teadet ei tule.
 - Päästetee „Taaslae“ ei jäta faili lukku: Rusti seanss suletakse või orb vabastatakse uuel käivitusel.
 - Windowsis võrreldakse failiteid tõstutundetult (juba avatud projekti uuesti avamine ei anna „lukus“, Gemini ring 2 nr 6).
+- Adapter lisab faili viimaste projektide hulka alles pärast edukat valideerimist; `stale_rev` ei muutu `unknown`-iks, kui `actual_rev` puudub (Gemini ring 4c).
 - Logisse läheb `Unknown` vea tegelik OS-i või SQLite'i kood ilma failiteeta.
 - Akna miinimummõõt umbes 1024 × 600 (praegu 1100 × 700 nii `tauri.conf.json`-is kui `shell.css`-i `.pcbk-app`-il); paigutus kontrollitakse 1093 × 614 juures (1366 × 768 ekraan, 125 % skaleering).
 
@@ -271,12 +272,15 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta
 - Krahhi põhjus jõuab logisse (`ErrorBoundary` `componentDidCatch`, `onInternalError` koos lühikese sõnumiga).
 - Kehtetu ekraanimaatriks ei viska püüdmata viga (`pointerWorld`); kontekstimenüü ei neela süsteemiklahve; `Esc` laseb tekstiväljal ja rippmenüül oma töö lõpetada.
 - Veateade püsib kauem kui tavateade; päästekoopia korduskatse tunneb nimekonflikti `path_taken`.
+- Ringist 4: joondus ja mõõtkava on üks Undo samm; „Eemalda käänupunkt“ annab tagasisidet; `WireTool` `Backspace` uuendab eelvaadet; mõõtkava väljal ja kahjustatud ala märkuses tühistab `Esc` pooleli teksti; korpuse parameetrid on eesti keeles; mõõtenäidu juhtjoon ei saa `NaN` koordinaate; kinnitusava jalad on teegis ja dialoogis ühtmoodi.
+- Ringist 4b–4c: kahjustatud ala kustub `Delete`-ga; ajaloos on kuupäev, mitte ainult kellaaeg; foto lohistamise kiht reageerib ainult failidele; foto nupud on skeemivaates peidus; CSV ekspordis ei tõlgendata `+5V`, `-12V` ega `=…` nimesid valemina; tühja projektinime korral on failinimi „Nimetu“; veebirežiimis puuduv foto ei kukuta lõuendit.
 
 **3 · Jõudlus tihedal plaadil** (rada A). Mõõdetakse enne ja pärast H-2 ja M3-15 sama 3000 jalaga plaadiga.
 - Näidusiltide paigutus (H-2: 101 ms nähtavate tekstidega, käsust kaadrini 220 ms; piir 100 ms).
 - Dokumendi täisvalideerimine ja kloonimine iga käsu järel (Gemini ring 2 nr 3).
 - Tabamisindeksi ümberehitus suumi lõpus ja tühisel dokumendimuudatusel; rajad lahtritesse joonealgoritmiga (ring 3 nr 3).
 - Mooduliregistri kloonimine renderdusel ja vaateoleku kopeerimine igal liigutuskaadril (ring 3 nr 2–3).
+- Ringist 4: rajasiltide ja näidusiltide kattuvuskontroll ühise `ObstacleGrid`-iga; padjandistiili vahemälu võti; tühja valiku uus `Set` igal renderdusel; liitepunkti lohistamisel padjandite täisskann.
 
 ### M4.1 · Mõõtjooned, juhend ja automaatpaigutus
 **Sisu:**

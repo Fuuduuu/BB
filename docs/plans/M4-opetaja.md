@@ -96,16 +96,29 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 
 ### M4-2b · Kaardistuse täpsus · rada A
 
-**Miks (Gemini ring 2, kasutaja 2026-12-06).** M4-3 GND- ja ühendustund toetub võrkudele, rollisiltidele ja ühenduste tasemetele. Nende vead peavad olema enne tundi parandatud. See on M4 hooldusvooru reeglist erand, sest blokeerib järgmist kaarti.
+**Miks (Gemini ringid 2 ja 4, kasutaja 2026-12-06).** M4-3 GND-, ühenduse- ja radade tund toetub võrkudele, rollisiltidele, ühenduste tasemetele ja raja joonistustele. Nende vead peavad olema enne tundi parandatud. See on M4 hooldusvooru reeglist erand, sest blokeerib järgmist kaarti.
 
-**Sisu.** Iga väite kohta kirjutab ehitaja kõigepealt kukkuva testi ja parandab ainult need, mis tõesti kukuvad. Mittekukkuv väide märgitakse üleandmises ümberlükatuks.
+**Sisu.** Iga väite kohta kirjutab ehitaja kõigepealt kukkuva testi ja parandab ainult need, mis tõesti kukuvad. Mittekukkuv väide märgitakse üleandmises ümberlükatuks. Testide arv võib ületada rada A viit, sest iga test kuulub leitud veale.
 - Komponendi või jala eemaldamisel säilinud raja võrgusilt (nt 5V, GND) tõstetakse uuele sõlmele (`detachPins`), mitte ei kustutata.
 - `removePins` puhastab ka `component.schematic.pinMap`-i, skeemisümbol ei muutu geneeriliseks kastiks.
 - `connectionLevels` läbib jadamisi ühendatud jalgu, nii et läbivus `U1.1 ↔ R1.1` üle `C1.1` märgitakse mõõdetuks samamoodi nagu `net-info` võrgus.
-- Näidu sisestamine tunneb tavalisi remonditähistusi `10K`, `4K7`, `4R7` takistusrežiimis; `k`/`M` kordaja ei kehti pinge- ja dioodirežiimis.
 - Plaadikülje vahetusel tekkiv uus sõlm saab skeemil jala asukoha, mitte komponendi keskpunkti (`flipComponentSides`).
+- Raja joonistamine: teise kihi padjandil klõps ei loo näiliselt ühendatud lahtist otsa, vaid näitab `traceLayerMismatch` teadet (`TraceTool.ts:305`); raja alustamisel otsitakse jalg kogu tabamusloendist, mitte ainult esimesest (`:272`).
+- Plaadilt (`components.removeFromBoard`) või skeemilt (`schematic.remove`) eemaldamine ei jäta ühenduste vana joonistust nähtamatult alles; korpuse vahetus tüübile `area` hoiatab kaduvate padjandite ja radade eest; `addPin`, `addOwnPin` ja `renamePin` liigutavad skeemijuhtmeid kaasa.
 
-**Testid.** Kuni viis nimega testi, üks punkti kohta; nimed paneb mustandis Codex.
+**Testid.** Üks nimega test punkti kohta; nimed paneb mustandis Codex.
+
+### M4-2c · Mõõtmise täpsus · rada A
+
+**Miks (Gemini ringid 2 ja 4b, kasutaja 2026-12-06).** M4-3 õpetab musta sondi valikut ja näitude lugemist, M4-4 tugineb remondijärgsele värskusele. Need vead peavad olema enne neid tunde parandatud. Sama erand ja sama tõenduskord nagu M4-2b.
+
+**Sisu.**
+- Musta sondi valija kasutab jala tabamust nagu piiksutööriist (`pickHit(..., 'pin')`), nii et sildi, käepideme või käänupunkti all olevat jalga saab valida (`PickRefTool.ts`).
+- Võrkude vahekaart näitab takistus- ja dioodinäitu, mitte kriipsu (`nets/ui/net-details.ts:48` kontrollib praegu ainult pinget); väärtuse kuvamine tuleb ühisest abist.
+- Näidu sisestamine tunneb remonditähistusi `10K`, `4K7`, `4R7` takistusrežiimis; `k`/`M` kordaja ei kehti pinge- ja dioodirežiimis.
+- Remondi eemaldamine (`repair.remove`) ei muuda mõõtmist uuesti värskeks, kui mõni teine järelejäänud remont pärast mõõtmist seda endiselt mõjutab (`repair/engine/commands.ts:15` ja `:32`).
+
+**Testid.** Üks nimega test punkti kohta.
 
 ### M4-3 · Toiteta kaardistus ja GND · rada A
 
@@ -171,6 +184,8 @@ Kuva lõpus „Pingestamise otsustab tehnik.“ Tundmatu toiteallika või võrgu
 **Otsus (arhitekt 2026-12-06, Gemini ring 2): lühis rööbaste vahel ja tõendi alus.**
 1. Takistus- ja dioodirežiimis märgitakse lühisekahtlus kahe **eri toiterolli** vahel (`at.id !== ref.id`, nagu läbivusrežiimis), mitte ainult toite ja maa vahel. Praegu (`packages/domain/src/measure/evaluate.ts:68`) jääb nt 12 V ↔ 3,3 V lühis hinnanguta. Rööbastevahelise paari tabelirida muutub „Täpsemaks“ realt (O6) kohustuslikuks, kui tehnik on selle paari mõõtnud.
 2. Korras rööpa näit maa suhtes annab praegu hinnangu `none`. Tunni tõend on seetõttu iga rööpa kehtiv toiteta passiivnäit (väärtus või OL koos paari, režiimi ja ajaga), mitte hinnang `ok`. Tund ei ütle kunagi „korras“ (O7). Hilisem toiteta pingemõõtmine sama jala teise paariga ei kustuta varasema paari lühisekahtlust (valikureegel kehtib paari kaupa).
+
+**Lahtine M4-4 mustandile (Gemini ring 4):** piiks salvestab alati `power: 'unknown'` (`measurements/engine/commands.ts:72`) ega saa seega olla toiteta tõend. Kas piiks võtab toiteoleku Mõõda-ploki „Toide“ valikust või jääb ohutustõend ainult takistus- ja dioodinäitude peale? Otsustab arhitekt mustandi järel.
 
 ### M4-5 · Vastuvõtt v0.11.0 · rada B
 

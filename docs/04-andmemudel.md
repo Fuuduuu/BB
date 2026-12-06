@@ -307,17 +307,17 @@ Edenemisriba = keskmine kolmest osakaalust: komponendid tuvastatud, jalad kaardi
 
 - **Komponendi kustutamine** on üks tagasivõetav käsk:
   - selle jalgadele viitavate ühenduste otsad muutuvad liitepunktideks jala endises kohas. Plaadil jääb liitepunkt padjandi keskmesse ja skeemil jala nähtavasse otsa vastavalt jalakaardile, pöördele ja peegeldusele. Vaates, kus jalal asukohta polnud, jääb ka liitepunkti paigutus määramata. Joonistused jäävad alles ja need saab teisele jalale ümber tõsta;
-  - sildid, mille ankur oli selle jalg, kustutatakse;
+  - sildid, mille ankur oli selle jalg, liiguvad sama ID, nime, rolli ja allikaga jala asendussõlmele, kui jala ühendus säilib (rada, skeemijuhe või joonistuseta ühendus). Ühenduseta jala sildid kustutatakse;
   - mõõtmised jäävad ajaloolistena alles.
 
   Komponent kaob mõlemast vaatest.
 - **Jala kustutamisel** kehtivad samad reeglid selle ühe jala kohta.
-- **„Eemalda paigutus plaadilt“ või „… skeemilt“** eemaldab ainult vastava esituse. Komponent, jalad, ühendused ja mõõtmised jäävad alles ning komponent ilmub loendisse „Plaadile paigutamata“ või „Skeemile paigutamata“. Skeemile tagasi paigutades viiakse juhtme ots sama füüsilise jala uude asukohta täisnurksete lõikudega. Kaugemad käänud säilivad.
+- **„Eemalda paigutus plaadilt“ või „… skeemilt“** eemaldab ainult vastava esituse. Komponent, jalad, ühendused ja mõõtmised jäävad alles ning komponent ilmub loendisse „Plaadile paigutamata“ või „Skeemile paigutamata“. Sama käsk puhastab selle komponendi ühenduste joonistuse eemaldatud vaates; teise vaate joonistus jääb ja Undo taastab kõik ühe sammuga. Tagasi paigutades vana joonistust ei taastata, ühendus on joonistamata (M4-2b otsus 6).
 - **„Eemalda joonistus“** eemaldab ühenduse joonistuse plaadilt või skeemilt, aga elektriline ühendus jääb alles (plaadil õhujoonena).
 - **„Kustuta ühendus“** eemaldab elektrilise sideme koos mõlema joonistusega. Liitepunktid, mis jäävad ilma ühendusteta, kaovad samuti. Mõõtmised jäävad.
 - **Liitepunkti kustutamine** kustutab kõik selle ühendused. Äpp ütleb enne, mitu ühendust see on. Sellele ankurdatud sildid käsitletakse sama käsu sees ([Võrkude arvutus](#võrkude-arvutus-resolvenets)).
 - **Korpuse vahetus** (`components.changeFootprint` muudab `board.footprint`-i või jalgade arvu mõjutavaid `params`-e):
-  - Siht `area` („Tundmatu komponent“) säilitab kõik jalad samas järjekorras koos `uid`-i, nime ja NC-ga ning säilitab `customPads` ja `padMap` kirjed. Muutuvad ainult `board.footprint` ja `board.params`; mõju on null ning kinnitusdialoogi ei näidata.
+  - Siht `area` („Tundmatu komponent“) säilitab kõik jalad samas järjekorras koos `uid`-i, nime ja NC-ga ning säilitab `customPads` ja `padMap` kirjed. Muutuvad `board.footprint` ja `board.params`. Teegi padjandid kaovad, seega eemaldatakse nendel padjanditel lõppevate radade joonistus; ühendused jäävad. Kui selliseid radu on, näitab kinnitusdialoog nende arvu, muidu dialoogi ei näidata (M4-2b otsus 6).
   - Sama id-ga jalad jäävad seotuks ja säilitavad oma `uid`-i, ka kui nende asukoht muutub. Uued jalad saavad uue `uid`-i.
   - Korpusevahetus või plaadile taaspaigutus katkeb, kui säiliva vaskraja kiht ei sobi jala uue padjandiga. Sel juhul säilib kogu eelnev dokumendi seis. Läbiv padjand on lubatud mõlemal vaskkihil.
   - Kui vastavus pole üheselt selge, pakub äpp jalgade vastavuse tabelit ega tõsta midagi vaikselt ümber.

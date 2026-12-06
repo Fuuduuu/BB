@@ -6,5 +6,5 @@ Sisenemispunkt: `packages/features/guide/ui/index.tsx`
 
 ### `createGuideUi`
 ```ts
-export function createGuideUi(): UiModule;
+export function createGuideUi(openers: GuideOpeners): UiModule;
 ```

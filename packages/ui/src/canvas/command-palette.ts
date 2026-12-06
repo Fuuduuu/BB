@@ -1,7 +1,7 @@
 import { et } from '../shell/i18n/et';
 import { SHELL_KEYS } from '../shell/keymap';
 import { useSessionStore } from '../shell/session-store';
-import type { ShortcutHint, UiRegistry } from '../shell/UiRegistry';
+import type { PaletteActionSpec, ShortcutHint, UiRegistry } from '../shell/UiRegistry';
 import { useViewStore } from '../shell/view-store';
 import type { ToolApi, ToolSpec } from './tools';
 import type { OpenMenu } from './use-canvas-context-menu';
@@ -79,14 +79,23 @@ export function paletteEntries(
   context: OpenMenu | null | undefined,
   api: ToolApi,
   view: CanvasView = 'board',
+  actions: readonly PaletteActionSpec[] = [],
 ): RunnablePaletteEntry[] {
   const entries: RunnablePaletteEntry[] = tools.map((tool) => ({
     ...toolEntry(tool, view),
     run: () => useSessionStore.getState().setToolId(tool.id),
   }));
+  const snapshot = api.snapshot();
+  for (const action of actions) {
+    entries.push({
+      ...actionEntry(action.id, action.label(snapshot), view),
+      id: 'palette-action:' + action.id,
+      view: 'both',
+      run: () => action.run(api),
+    });
+  }
   if (context) {
     const { selection, at, target } = context;
-    const snapshot = api.snapshot();
     for (const item of context.items) {
       entries.push({
         ...actionEntry(item.id, item.label(snapshot, selection), view, item.shortcut),

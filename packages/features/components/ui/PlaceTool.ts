@@ -1,4 +1,4 @@
-import type { IdGen } from '@pcbk/contracts';
+import type { IdGen, Snapshot } from '@pcbk/contracts';
 import type { FootprintParams, Vec2 } from '@pcbk/domain';
 import { snapToSchematicGrid } from '@pcbk/domain/schematic';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
@@ -25,6 +25,41 @@ function isDrag(start: Vec2, current: Vec2): boolean {
   return Math.hypot(current.x - start.x, current.y - start.y) >= DRAG_THRESHOLD;
 }
 
+function showPlacementLibrary() {
+  const view = useViewStore.getState();
+  view.setNavigatorOpen(true);
+  view.setNavigatorTab('library');
+}
+
+export function openComponentLibrary(snapshot: Snapshot): boolean {
+  const session = useSessionStore.getState();
+  if (!snapshot.sessionId || snapshot.sessionId !== session.sessionId) return false;
+  const origin = document.activeElement;
+  usePlaceStore.getState().reset();
+  session.setToolId('select');
+  session.setPreview(null);
+  useViewStore.getState().setActiveView('board');
+  showPlacementLibrary();
+  requestAnimationFrame(() => {
+    const current = useSessionStore.getState();
+    const { activeView, navigatorOpen, panelTab } = useViewStore.getState();
+    const focused = document.activeElement;
+    if (
+      current.sessionId !== snapshot.sessionId ||
+      current.toolId !== 'select' ||
+      activeView !== 'board' ||
+      !navigatorOpen ||
+      panelTab !== 'library' ||
+      (focused !== origin && focused !== document.body)
+    )
+      return;
+    const panel = document.getElementById('pcbk-tab-panel-library');
+    const search = panel?.querySelector<HTMLInputElement>('input[type="search"]');
+    (search ?? document.getElementById('pcbk-tab-library'))?.focus({ preventScroll: true });
+  });
+  return true;
+}
+
 export function openPlacementAt(api: ToolApi, _selection: Selection, at: Vec2): boolean {
   usePlaceStore.setState({
     request: null,
@@ -33,9 +68,7 @@ export function openPlacementAt(api: ToolApi, _selection: Selection, at: Vec2): 
     anchor: { center: { ...at }, rotationDeg: placementRotation(api.sceneTransform()) },
     error: null,
   });
-  const view = useViewStore.getState();
-  view.setNavigatorOpen(true);
-  view.setNavigatorTab('library');
+  showPlacementLibrary();
   return true;
 }
 

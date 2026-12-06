@@ -37,6 +37,12 @@ export interface ContextMenuItemSpec {
   run(api: ToolApi, selection: Selection, at: Vec2, target?: SelectionItem): boolean;
 }
 
+export interface PaletteActionSpec {
+  id: string;
+  label(snapshot: Snapshot): string;
+  run(api: ToolApi): void;
+}
+
 export interface ContextSectionSpec {
   id: string;
   order: number;
@@ -92,6 +98,7 @@ export interface UiModule {
   tools?: ToolSpec[];
   keys?: KeySpec[];
   shortcutHints?: ShortcutHint[];
+  paletteActions?: PaletteActionSpec[];
   contextMenu?: ContextMenuItemSpec[];
   schematicTools?: ToolSpec[];
   schematicKeys?: KeySpec[];
@@ -118,6 +125,7 @@ function copyModule(module: UiModule): UiModule {
     tools: module.tools?.map((item) => ({ ...item })),
     keys: module.keys?.map((item) => ({ ...item })),
     shortcutHints: module.shortcutHints?.map((item) => ({ ...item })),
+    paletteActions: module.paletteActions?.map((item) => ({ ...item })),
     contextMenu: copyMenu(module.contextMenu),
     schematicTools: module.schematicTools?.map((item) => ({ ...item })),
     schematicKeys: module.schematicKeys?.map((item) => ({ ...item })),
@@ -203,6 +211,7 @@ export class UiRegistry {
       'schematicLayers',
       'canvasHuds',
       'schematicHuds',
+      'paletteActions',
       'contextMenu',
       'schematicContextMenu',
     ] as const) {
@@ -357,6 +366,9 @@ export class UiRegistry {
   }
   shortcutHints(): ShortcutHint[] {
     return this.modules().flatMap((module) => module.shortcutHints ?? []);
+  }
+  paletteActions(): PaletteActionSpec[] {
+    return this.modules().flatMap((module) => module.paletteActions ?? []);
   }
   resetSession(): void {
     for (const module of this.registered) module.onSessionReset?.();

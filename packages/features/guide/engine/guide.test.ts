@@ -9,7 +9,8 @@ import type { LessonSpec, LessonTarget } from '../contract';
 
 const lessonId = 'photo.image';
 const retiredLessonId = 'guide.retired';
-const target = { kind: 'project' } satisfies LessonTarget;
+const targets: ReadonlyMap<string, LessonTarget> = new Map([[lessonId, { kind: 'project' }]]);
+const session = { prepared: false };
 
 function lesson(id: string, overrides: Partial<Omit<LessonSpec, 'id'>> = {}): LessonSpec {
   return {
@@ -128,7 +129,7 @@ test('guide_skips_survive_reopen_and_reject_read_only_writes', async () => {
         evidence: (snapshot) => ({ status: 'done', evidence: snapshot.doc.name }),
       }),
     ];
-    expect(guideProgress(before, steps, target).lessons).toEqual([
+    expect(guideProgress(before, steps, targets, session).lessons).toEqual([
       { id: lessonId, skipped: true, evidence: { status: 'done', evidence: name } },
     ]);
     const writes = repo.documentWrites;
@@ -169,7 +170,7 @@ test('guide_progress_reads_snapshot_and_skip_keeps_done_counts', () => {
     }),
   ];
   const initial = engine.snapshot();
-  expect(guideProgress(initial, steps, target)).toEqual({
+  expect(guideProgress(initial, steps, targets, session)).toEqual({
     lessons: [{ id: lessonId, skipped: false, evidence: pending }],
     done: 0,
     measuredNets: 0,
@@ -178,7 +179,7 @@ test('guide_progress_reads_snapshot_and_skip_keeps_done_counts', () => {
 
   expect(engine.execute('guide.skip', { id: lessonId }).ok).toBe(true);
   const skippedPending = engine.snapshot();
-  expect(guideProgress(skippedPending, steps, target)).toEqual({
+  expect(guideProgress(skippedPending, steps, targets, session)).toEqual({
     lessons: [{ id: lessonId, skipped: true, evidence: pending }],
     done: 0,
     measuredNets: 0,
@@ -188,7 +189,7 @@ test('guide_progress_reads_snapshot_and_skip_keeps_done_counts', () => {
 
   expect(engine.execute('project.rename', { name: mappedName }).ok).toBe(true);
   const mapped = engine.snapshot();
-  expect(guideProgress(mapped, steps, target)).toEqual({
+  expect(guideProgress(mapped, steps, targets, session)).toEqual({
     lessons: [{ id: lessonId, skipped: false, evidence: completed }],
     done: 1,
     measuredNets: 2,
@@ -197,7 +198,7 @@ test('guide_progress_reads_snapshot_and_skip_keeps_done_counts', () => {
 
   expect(engine.execute('guide.skip', { id: lessonId }).ok).toBe(true);
   const skipped = engine.snapshot();
-  expect(guideProgress(skipped, steps, target)).toEqual({
+  expect(guideProgress(skipped, steps, targets, session)).toEqual({
     lessons: [{ id: lessonId, skipped: true, evidence: completed }],
     done: 1,
     measuredNets: 2,

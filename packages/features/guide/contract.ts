@@ -25,6 +25,7 @@ export type LessonEvidence =
   | { status: 'done'; evidence: string; measuredNetKeys?: readonly string[] };
 
 export type LessonOpenResult = { opened: true } | { opened: false; reason: string };
+export type LessonSession = Readonly<{ prepared: boolean }>;
 
 export interface LessonSpec {
   /** A persistent, namespaced identifier independent of display text and order. */
@@ -38,7 +39,7 @@ export interface LessonSpec {
   question: { text: string; why: string };
   outcomes: Readonly<Record<string, { answer: string; next: string }>>;
   hints?: readonly { text: string; open?: LessonSpec['open'] }[];
-  evidence(snapshot: Snapshot, target: LessonTarget): LessonEvidence;
+  evidence(snapshot: Snapshot, target: LessonTarget, session: LessonSession): LessonEvidence;
   open(snapshot: Snapshot, target: LessonTarget): LessonOpenResult;
 }
 
@@ -64,13 +65,15 @@ export interface GuideProgress {
 export function guideProgress(
   snapshot: Snapshot,
   lessons: readonly LessonSpec[],
-  target: LessonTarget,
+  targets: ReadonlyMap<string, LessonTarget>,
+  session: LessonSession,
 ): GuideProgress {
   const skipped = new Set(snapshot.doc.guide.skipped);
   const measuredNets = new Set<string>();
   let done = 0;
   const results = orderLessons(lessons).map((lesson) => {
-    const evidence = lesson.evidence(snapshot, target);
+    const target = targets.get(lesson.id) ?? { kind: 'project' };
+    const evidence = lesson.evidence(snapshot, target, session);
     if (evidence.status === 'done') {
       done++;
       for (const key of evidence.measuredNetKeys ?? []) measuredNets.add(key);

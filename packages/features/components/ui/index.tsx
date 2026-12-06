@@ -116,6 +116,8 @@ const contextMenu: ContextMenuItemSpec[] = [
 ];
 
 export type { ComponentPadStyle } from './layers/ComponentsLayer';
+export { openComponentOwnPin } from './OwnPinTool';
+export { openComponentLibrary } from './PlaceTool';
 
 export function createComponentsUi(
   ids: IdGen,

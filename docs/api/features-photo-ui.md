@@ -13,3 +13,30 @@ export function addPhoto(file: File, context: PhotoContext): Promise<Result<void
 ```ts
 export function createPhotoUi(): UiModule;
 ```
+
+### `createPhotoUiWithOpeners`
+```ts
+export function createPhotoUiWithOpeners(): {
+    module: UiModule;
+    openers: PhotoOpeners;
+};
+```
+
+### `PhotoOpeners`
+```ts
+export interface PhotoOpeners {
+    openPhoto(snapshot: Snapshot): PhotoOpenResult;
+    openCalibration(snapshot: Snapshot): PhotoOpenResult;
+    importPhoto(snapshot: Snapshot, file: File): PhotoOpenResult;
+}
+```
+
+### `PhotoOpenResult`
+```ts
+export type PhotoOpenResult = {
+    opened: true;
+} | {
+    opened: false;
+    reason: string;
+};
+```

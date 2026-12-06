@@ -27,6 +27,7 @@ function BoardCanvas({ registry }: { registry: UiRegistry }) {
   const huds = useMemo(() => registry.canvasHuds(), [registry]);
   const tools = useMemo(() => registry.tools(), [registry]);
   const keys = useMemo(() => registry.keys(), [registry]);
+  const paletteActions = useMemo(() => registry.paletteActions(), [registry]);
   const contextMenu = useMemo(() => registry.contextMenu.bind(registry), [registry]);
   const moveRefs = useMemo(() => registry.moveRefs.bind(registry), [registry]);
   const itemsInFrame = useMemo(() => registry.itemsInFrame.bind(registry), [registry]);
@@ -39,6 +40,7 @@ function BoardCanvas({ registry }: { registry: UiRegistry }) {
       huds={huds}
       tools={tools}
       keys={keys}
+      paletteActions={paletteActions}
       contextMenu={contextMenu}
       moveRefs={moveRefs}
       itemsInFrame={itemsInFrame}

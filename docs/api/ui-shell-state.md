@@ -224,6 +224,15 @@ export interface KeySpec {
 export type MoveRef = ParamsOf<'items.translate'>['items'][number];
 ```
 
+### `PaletteActionSpec`
+```ts
+export interface PaletteActionSpec {
+    id: string;
+    label(snapshot: Snapshot): string;
+    run(api: ToolApi): void;
+}
+```
+
 ### `PanelSpec`
 ```ts
 export interface PanelSpec extends SlotSpec {
@@ -435,6 +444,7 @@ export interface UiModule {
     tools?: ToolSpec[];
     keys?: KeySpec[];
     shortcutHints?: ShortcutHint[];
+    paletteActions?: PaletteActionSpec[];
     contextMenu?: ContextMenuItemSpec[];
     schematicTools?: ToolSpec[];
     schematicKeys?: KeySpec[];
@@ -472,6 +482,7 @@ export class UiRegistry {
     schematicTools(): ToolSpec[];
     schematicKeys(): KeySpec[];
     shortcutHints(): ShortcutHint[];
+    paletteActions(): PaletteActionSpec[];
     resetSession(): void;
 }
 ```

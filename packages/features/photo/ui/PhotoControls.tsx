@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState } from 'react';
+import type { Ref } from 'react';
 import { useEngine, useProjects, useSnapshot } from '@pcbk/client';
+import type { Snapshot } from '@pcbk/contracts';
 import { Button, pickPhotoFile, useSessionStore, useViewStore } from '@pcbk/ui';
 import { mirrorHorizontal, rotateClockwise } from '../transform';
 import { calibrationPhotoSize, formatPhotoDimensionCm } from './calibration-preview';
@@ -11,7 +13,19 @@ import { CALIBRATE_TOOL_ID } from './CalibrateTool';
 import { queuePhotoImport, usePhotoImportStore } from './photo-import-store';
 import './photo-controls.css';
 
-export function PhotoControls() {
+export type PhotoOpenResult = { opened: true } | { opened: false; reason: string };
+
+export interface PhotoOpeners {
+  openPhoto(snapshot: Snapshot): PhotoOpenResult;
+  openCalibration(snapshot: Snapshot): PhotoOpenResult;
+  importPhoto(snapshot: Snapshot, file: File): PhotoOpenResult;
+}
+
+function startCalibration() {
+  useSessionStore.getState().setToolId(CALIBRATE_TOOL_ID);
+}
+
+export function PhotoControls({ openers }: { openers?: Ref<PhotoOpeners> }) {
   const engine = useEngine();
   const projects = useProjects();
   const { doc, sessionId } = useSnapshot((snapshot) => snapshot);
@@ -27,9 +41,62 @@ export function PhotoControls() {
       ? calibrationPhotoSize(photo, doc.scale.pxPerMm)
       : undefined;
   const input = useRef<HTMLInputElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
   const feedback = usePhotoImportStore();
   const importing = feedback.sessionId === sessionId && feedback.busy;
   const endPeek = () => setPhotoPeek(false);
+
+  function importFiles(files: Iterable<File> | ArrayLike<File>): PhotoOpenResult {
+    const file = pickPhotoFile(files);
+    queuePhotoImport(file, { engine, projects });
+    return file ? { opened: true } : { opened: false, reason: text.dropHint };
+  }
+
+  function importProblem(snapshot: Snapshot): string | undefined {
+    const current = engine.snapshot();
+    if (!snapshot.sessionId || current.sessionId !== snapshot.sessionId) return text.sessionChanged;
+    if (current.doc.photos.length) return text.photoLimit;
+    const { sessionId: pending, busy } = usePhotoImportStore.getState();
+    if (pending === current.sessionId && busy) return text.importBusy;
+  }
+
+  useImperativeHandle(openers, () => ({
+    openPhoto(snapshot) {
+      const problem = importProblem(snapshot);
+      if (problem) return { opened: false, reason: problem };
+      if (!input.current) return { opened: false, reason: text.controlsUnavailable };
+      useViewStore.getState().setActiveView('board');
+      input.current.click();
+      return { opened: true };
+    },
+    openCalibration(snapshot) {
+      if (!snapshot.sessionId || engine.snapshot().sessionId !== snapshot.sessionId) {
+        return { opened: false, reason: text.sessionChanged };
+      }
+      useViewStore.getState().setActiveView('board');
+      startCalibration();
+      requestAnimationFrame(() => {
+        if (
+          engine.snapshot().sessionId !== snapshot.sessionId ||
+          useViewStore.getState().activeView !== 'board' ||
+          useSessionStore.getState().toolId !== CALIBRATE_TOOL_ID
+        ) {
+          return;
+        }
+        const canvas = controls.current?.closest('.pcbk-app')?.querySelector('main');
+        (canvas?.querySelector<SVGSVGElement>('svg[tabindex="0"]') ?? canvas)?.focus({
+          preventScroll: true,
+        });
+      });
+      return { opened: true };
+    },
+    importPhoto(snapshot, file) {
+      const problem = importProblem(snapshot);
+      if (problem) return { opened: false, reason: problem };
+      useViewStore.getState().setActiveView('board');
+      return importFiles([file]);
+    },
+  }));
 
   function changeView(change: Partial<PhotoView>) {
     useViewStore.getState().setModuleView('photo', { ...view, ...change });
@@ -52,7 +119,7 @@ export function PhotoControls() {
   }
 
   return (
-    <div className="pcbk-photo-controls" role="group" aria-label={text.title}>
+    <div ref={controls} className="pcbk-photo-controls" role="group" aria-label={text.title}>
       {doc.photos.length === 0 && (
         <>
           <Button variant="ghost" disabled={importing} onClick={() => input.current?.click()}>
@@ -66,7 +133,7 @@ export function PhotoControls() {
             disabled={importing}
             onChange={(event) => {
               if (event.currentTarget.files?.length) {
-                queuePhotoImport(pickPhotoFile(event.currentTarget.files), { engine, projects });
+                importFiles(event.currentTarget.files);
               }
               event.currentTarget.value = '';
             }}
@@ -121,7 +188,7 @@ export function PhotoControls() {
               )
             : undefined
         }
-        onClick={() => useSessionStore.getState().setToolId(CALIBRATE_TOOL_ID)}
+        onClick={startCalibration}
       >
         {doc.scale.calibrated === false ? text.uncalibrated : text.scale(doc.scale.pxPerMm)}
       </Button>

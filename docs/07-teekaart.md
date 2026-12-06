@@ -273,6 +273,7 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta
 - Kehtetu ekraanimaatriks ei viska püüdmata viga (`pointerWorld`); kontekstimenüü ei neela süsteemiklahve; `Esc` laseb tekstiväljal ja rippmenüül oma töö lõpetada.
 - Veateade püsib kauem kui tavateade; päästekoopia korduskatse tunneb nimekonflikti `path_taken`.
 - Ringist 4: joondus ja mõõtkava on üks Undo samm; „Eemalda käänupunkt“ annab tagasisidet; `WireTool` `Backspace` uuendab eelvaadet; mõõtkava väljal ja kahjustatud ala märkuses tühistab `Esc` pooleli teksti; korpuse parameetrid on eesti keeles; mõõtenäidu juhtjoon ei saa `NaN` koordinaate; kinnitusava jalad on teegis ja dialoogis ühtmoodi.
+- Ristmoodulilised eelvaate-omanikud (`'components.scale'`, `'connections.schematicJunction'`) tulevad omaniku lepingust, mitte toorstringina; iga mooduli seansipood lähtestub projekti vahetusel ühest kohast (koondraport).
 - Ringist 4b–4c: kahjustatud ala kustub `Delete`-ga; ajaloos on kuupäev, mitte ainult kellaaeg; foto lohistamise kiht reageerib ainult failidele; foto nupud on skeemivaates peidus; CSV ekspordis ei tõlgendata `+5V`, `-12V` ega `=…` nimesid valemina; tühja projektinime korral on failinimi „Nimetu“; veebirežiimis puuduv foto ei kukuta lõuendit.
 
 **3 · Jõudlus tihedal plaadil** (rada A). Mõõdetakse enne ja pärast H-2 ja M3-15 sama 3000 jalaga plaadiga.

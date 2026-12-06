@@ -89,6 +89,15 @@ async function assertGeometry(page: Page, doc: BoardDoc, ends: Vec2[]) {
     const saved = doc.connections.find((item) => item.id === id);
     expect.soft(saved?.a).toEqual({ pin: { c: first[0], p: first[1] } });
     expect.soft(saved?.b).toEqual({ pin: { c: last[0], p: last[1] } });
+    if (id === 'con_replacement') {
+      expect.soft(saved?.schematic).toBeUndefined();
+      await expect(
+        schematicCanvas(page).locator(
+          'line[data-connection="con_replacement"][data-drawing="air"]',
+        ),
+      ).toBeVisible();
+      continue;
+    }
     const drawn = await wirePoints(page, id);
     expectPoint(drawn[0], await pinAt(page, first[0], first[1]), id + ' start');
     expectPoint(drawn.at(-1), await pinAt(page, last[0], last[1]), id + ' end');
@@ -128,7 +137,7 @@ export async function exerciseGeometry(page: Page, saved: ReadDoc): Promise<Geom
       .toBe('nmos');
   });
 
-  await test.step('Re-placement keeps orthogonal wires and is one Undo step', async () => {
+  await test.step('Re-placement does not restore the old wire and is one Undo step', async () => {
     await selectPart(page, 'R4');
     await press(page, 'Shift+F10', schematicCanvas(page));
     await page.getByRole('menuitem', { name: 'Eemalda skeemilt', exact: true }).click();

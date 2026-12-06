@@ -92,6 +92,8 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 
 **Testid.** `guide_panel_keeps_why_and_how_when_target_changes`, `guide_topbar_returns_keyboard_focus_to_current_lesson`, `guide_setup_lessons_open_owner_tools_and_follow_document_evidence`. Viimane hõlmab vaike-mõõtkava, juba paigutatud komponenti ja avamise järel muutumatut dokumendirevisjoni.
 
+**Märkused M4-2 mustandile (arhitekt 2026-12-06).** (1) Aktiivne tund on kinnitatud sektsioonis „Valitud“ kohal (K-2 otsus 4), nii et „Miks“ ja „Kuidas“ jäävad sihi valimisel nähtavale. (2) `Esc` toimib ühtmoodi kõigil paneeli vahekaartidel ja laseb tekstiväljal enne oma töö lõpetada. (3) „Mine jooksva tunni juurde“ on leitav ka käsupaletis (`Ctrl+K`), mitte ainult kiirklahviabis. (4) M4-1 ülevaatusest: `guideProgress` vajab tunnipõhist sihti ning kasutajale nähtavad käsupealkirjad on eesti keeles.
+
 ### M4-2b · Kaardistuse täpsus · rada A
 
 **Miks (Gemini ring 2, kasutaja 2026-12-06).** M4-3 GND- ja ühendustund toetub võrkudele, rollisiltidele ja ühenduste tasemetele. Nende vead peavad olema enne tundi parandatud. See on M4 hooldusvooru reeglist erand, sest blokeerib järgmist kaarti.

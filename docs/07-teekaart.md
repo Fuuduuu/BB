@@ -254,13 +254,29 @@ M4 jaguneb kolmeks osaks; iga osa võetakse eraldi vastu. **v1.0 on M4.3 lõpus.
 
 Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta kaardistus ja GND, ohutustõend, siis (v2) toide sees, komponendid ja diagnoos. Asendab M4.1 juhendi. Järjekord, piirid ja ohutusreeglid: [M4 õpetaja suund](plans/M4-opetaja-suund.md) (kasutaja 2026-12-04). Väljalasked `v0.11.0` (v1) ja `v0.12.0` (v2).
 
-**Salvestuse vastupidavus** (rada B, pärast `v0.11.0`-i ja enne v2-te; Gemini ring 1 audit, kasutaja 2026-12-06). Selle verstaposti ainus hooldusvoor.
+**Hooldusvoor pärast `v0.11.0`-i, enne v2-te** (Gemini ringide 1–3 audit, kasutaja 2026-12-06). Selle verstaposti ainus hooldusvoor, kolm kaarti. Iga väite kohta kirjutab ehitaja enne parandust kukkuva testi; mittekukkuv väide märgitakse ümberlükatuks.
+
+**1 · Salvestuse vastupidavus** (rada B).
 - Raske failitöö (avamine, salvestus, koopia, täisvarukoopia, taastamine, logi eksport) ei külmuta akent: `ipc.rs` käsud asünkroonseks nagu fotoimport, globaalne seansilukk ei ole kinni kogu `VACUUM INTO` aja.
 - Salvestus töötab mälupulgal ja võrgukettal: `pending.rs` sulgeb kinnitatud sihtfaili enne asendamist, vale „kirjutuskaitstud“ teadet ei tule.
 - Päästetee „Taaslae“ ei jäta faili lukku: Rusti seanss suletakse või orb vabastatakse uuel käivitusel.
 - Windowsis võrreldakse failiteid tõstutundetult (juba avatud projekti uuesti avamine ei anna „lukus“, Gemini ring 2 nr 6).
 - Logisse läheb `Unknown` vea tegelik OS-i või SQLite'i kood ilma failiteeta.
-- Akna miinimummõõt umbes 1024 × 600 (praegu 1100 × 700); paigutus kontrollitakse 1093 × 614 juures (1366 × 768 ekraan, 125 % skaleering).
+- Akna miinimummõõt umbes 1024 × 600 (praegu 1100 × 700 nii `tauri.conf.json`-is kui `shell.css`-i `.pcbk-app`-il); paigutus kontrollitakse 1093 × 614 juures (1366 × 768 ekraan, 125 % skaleering).
+
+**2 · Lõuendi ja kesta vead** (rada A, Gemini ring 3).
+- Foto piilumine (`S`) lohistamise ajal: nupu vabastamisel tühistatakse ka algse tööriista žest, eelvaade ei jää kursori külge (`Canvas.tsx`, `photo-peek.ts`).
+- Klõps mitmikvaliku ühel objektil ilma lohistamata kitsendab valiku sellele objektile (`SelectTool.ts`).
+- Faili avamise või salvestamise ajal ei käivitu üldised kiirklahvid ega avalehe foto lohistamine/kleepimine.
+- Krahhi põhjus jõuab logisse (`ErrorBoundary` `componentDidCatch`, `onInternalError` koos lühikese sõnumiga).
+- Kehtetu ekraanimaatriks ei viska püüdmata viga (`pointerWorld`); kontekstimenüü ei neela süsteemiklahve; `Esc` laseb tekstiväljal ja rippmenüül oma töö lõpetada.
+- Veateade püsib kauem kui tavateade; päästekoopia korduskatse tunneb nimekonflikti `path_taken`.
+
+**3 · Jõudlus tihedal plaadil** (rada A). Mõõdetakse enne ja pärast H-2 ja M3-15 sama 3000 jalaga plaadiga.
+- Näidusiltide paigutus (H-2: 101 ms nähtavate tekstidega, käsust kaadrini 220 ms; piir 100 ms).
+- Dokumendi täisvalideerimine ja kloonimine iga käsu järel (Gemini ring 2 nr 3).
+- Tabamisindeksi ümberehitus suumi lõpus ja tühisel dokumendimuudatusel; rajad lahtritesse joonealgoritmiga (ring 3 nr 3).
+- Mooduliregistri kloonimine renderdusel ja vaateoleku kopeerimine igal liigutuskaadril (ring 3 nr 2–3).
 
 ### M4.1 · Mõõtjooned, juhend ja automaatpaigutus
 **Sisu:**

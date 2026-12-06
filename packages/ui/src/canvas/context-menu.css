@@ -33,11 +33,11 @@
 
 .bb-canvas-menu > button:hover,
 .bb-canvas-menu > button:focus {
-  background: var(--accent-soft);
+  background: var(--well);
 }
 
 .bb-canvas-menu > button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 

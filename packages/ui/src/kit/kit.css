@@ -23,7 +23,7 @@ textarea {
   color: inherit;
 }
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .bb-mono {
@@ -38,7 +38,7 @@ textarea {
   gap: 7px;
   padding: 5px 12px;
   border: 1px solid var(--control-border);
-  border-radius: 7px;
+  border-radius: 4px;
   background: var(--panel);
   color: var(--ink);
   font-size: 13px;
@@ -89,7 +89,7 @@ textarea {
   min-width: 0;
   min-height: 34px;
   border: 1px solid var(--control-border);
-  border-radius: 7px;
+  border-radius: 4px;
   padding: 6px 10px;
   background: var(--panel);
   color: var(--ink);
@@ -99,7 +99,7 @@ textarea {
   opacity: 1;
 }
 .bb-input:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--focus);
 }
 .bb-input[aria-invalid='true'] {
   border-color: var(--danger);
@@ -146,7 +146,7 @@ textarea {
   max-height: calc(100vh - 48px);
   padding: 0;
   border: 1px solid var(--line-2);
-  border-radius: 12px;
+  border-radius: 4px;
   background: var(--panel);
   color: var(--ink);
   box-shadow: var(--shadow);
@@ -160,6 +160,7 @@ textarea {
   justify-content: space-between;
   gap: 16px;
   padding: 18px 20px 12px;
+  border-bottom: 1px solid var(--line);
 }
 .bb-dialog__header h2 {
   margin: 2px 0 0;

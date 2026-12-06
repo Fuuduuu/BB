@@ -12,10 +12,8 @@
 
 .pcbk-measure-block h2 {
   margin: 0;
-}
-
-.pcbk-measure-block h2 {
-  font-size: 14px;
+  font-size: 24px;
+  line-height: 1.2;
 }
 
 .pcbk-board-reading {
@@ -25,10 +23,17 @@
   overflow-wrap: anywhere;
 }
 
-.pcbk-measure-value {
+.pcbk-measure-block .pcbk-measure-value {
+  background: var(--lcd);
+  color: var(--lcd-ink);
   font-family: var(--f-mono);
   font-size: 20px;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.pcbk-measure-block .pcbk-measure-value::placeholder {
+  color: var(--lcd-ink);
+  opacity: 0.8;
 }
 
 .pcbk-last-saved-live:empty {
@@ -91,7 +96,7 @@
 }
 
 .pcbk-probe-row[data-picking='true'] {
-  border-color: var(--accent);
+  border-color: var(--sel);
 }
 
 .pcbk-probe-label {

@@ -35,8 +35,8 @@
 }
 
 .bb-command-palette__body [aria-selected='true'] {
-  background: var(--accent-soft);
-  box-shadow: inset 2px 0 var(--accent);
+  background: var(--well);
+  box-shadow: inset 2px 0 var(--ink-2);
 }
 
 .bb-command-palette__label {

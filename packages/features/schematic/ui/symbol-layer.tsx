@@ -144,7 +144,7 @@ const SchematicSymbol = memo(function SchematicSymbol({
       data-selected={selected ? 'true' : undefined}
       transform={dx || dy ? `translate(${dx} ${dy})` : undefined}
       opacity={component.dnp ? 0.4 : undefined}
-      color={selected ? 'var(--accent)' : 'var(--ink)'}
+      color={selected ? 'var(--sel)' : 'var(--ink)'}
     >
       {symbol.prims.map((shape, index) => (
         <SymbolPrimitive key={index} shape={shape} textRotation={symbol.textRotation} />

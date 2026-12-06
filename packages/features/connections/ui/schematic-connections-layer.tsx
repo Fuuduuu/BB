@@ -257,7 +257,7 @@ function SchematicConnections({
       const style = {
         level,
         stroke: selected.has(id)
-          ? 'var(--accent)'
+          ? 'var(--sel)'
           : (color ?? (kind === 'wire' ? ink : 'var(--wire)')),
         conflict: Boolean(conflict),
       };

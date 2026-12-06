@@ -20,6 +20,7 @@ function GridLines({ id, step, stroke }: { id: string; step: number; stroke: str
             d={`M ${step} 0 H 0 V ${step}`}
             fill="none"
             stroke={stroke}
+            strokeOpacity={0.3}
             vectorEffect="non-scaling-stroke"
           />
         </pattern>
@@ -34,10 +35,15 @@ const grid: LayerSpec = {
   z: 0,
   render: ({ zoom }) => (
     <g pointerEvents="none" aria-hidden="true">
+      <rect width={surface.width} height={surface.height} fill="var(--schematic-paper)" />
       {gridStepMm * zoom >= 6 && (
-        <GridLines id="pcbk-schematic-grid-fine" step={gridStepMm} stroke="var(--line)" />
+        <GridLines
+          id="pcbk-schematic-grid-fine"
+          step={gridStepMm}
+          stroke="var(--schematic-grid-fine)"
+        />
       )}
-      <GridLines id="pcbk-schematic-grid-major" step={25.4} stroke="var(--line-2)" />
+      <GridLines id="pcbk-schematic-grid-major" step={25.4} stroke="var(--schematic-grid-major)" />
     </g>
   ),
 };

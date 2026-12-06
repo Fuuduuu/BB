@@ -251,7 +251,7 @@ test('schematic_wire_click_selects_connection_in_both_views', async () => {
   const selection = { items: [{ kind: 'connection', id: 'con_selected' }] };
   expect(useSessionStore.getState().selection).toEqual(selection);
   const wire = () => container.querySelector('[data-connection="con_selected"]');
-  expect(wire()?.getAttribute('stroke')).toBe('var(--accent)');
+  expect(wire()?.getAttribute('stroke')).toBe('var(--sel)');
 
   fireEvent.click(screen.getByRole('button', { name: /^Plaat$/ }));
   expect(useSessionStore.getState().selection).toEqual(selection);
@@ -259,7 +259,7 @@ test('schematic_wire_click_selects_connection_in_both_views', async () => {
   expect(container.querySelector('[data-waypoint-handle="con_selected:0"]')).not.toBeNull();
 
   fireEvent.click(schematicButton);
-  expect(wire()?.getAttribute('stroke')).toBe('var(--accent)');
+  expect(wire()?.getAttribute('stroke')).toBe('var(--sel)');
 });
 
 test('selected_connection_is_highlighted_in_both_views', () => {
@@ -313,14 +313,14 @@ test('selected_connection_is_highlighted_in_both_views', () => {
   // The 4-unit trace is 8 px on screen at zoom 2. A 2 px margin on either side adds 2 units.
   expect.soft(traceUnderlay()?.getAttribute('stroke-width')).toBe('6');
   expect.soft(airUnderlay()).toBeNull();
-  expect(schematicStroke('con_drawn')).toBe('var(--accent)');
+  expect(schematicStroke('con_drawn')).toBe('var(--sel)');
 
   select('con_air');
   expect.soft(traceUnderlay()).toBeNull();
   // The air line's stroke does not scale, so 1.5 px + 2 px on each side is 5.5 px.
   expect.soft(airUnderlay()?.getAttribute('stroke-width')).toBe('5.5');
   expect.soft(airUnderlay()?.getAttribute('vector-effect')).toBe('non-scaling-stroke');
-  expect(schematicStroke('con_air')).toBe('var(--accent)');
+  expect(schematicStroke('con_air')).toBe('var(--sel)');
 
   const conflictingRole = () => ({ conflict: true });
   rerender(

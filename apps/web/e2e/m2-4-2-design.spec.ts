@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { BoardDoc, Component, Vec2 } from '@pcbk/domain';
+import { clickBoardPin } from './full-flow-drawing';
 import { canvas, createBoard, dropPhoto, photo } from './photo-flow-helpers';
 
 const name = 'Sünteetiline plaat · komponendid v2';
@@ -220,6 +221,10 @@ test('component_design_v2_screenshots', async ({ page }, testInfo) => {
     await page.getByRole('button', { name: `Ava ${name}`, exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await views.getByRole('button', { name: 'Skeem', exact: true }).click();
+    if (theme === 'light') {
+      const sheet = page.locator('.pcbk-schematic-canvas rect[fill="var(--schematic-paper)"]');
+      await expect(sheet).toHaveCSS('fill', 'rgb(244, 241, 231)');
+    }
     const schematic = page.locator('[data-layer="schematic.symbols"] [data-component="cmp_u1"]');
     await expect(schematic.locator('line[data-pin="4"]')).toHaveCount(1);
     await expect(
@@ -242,6 +247,22 @@ test('component_design_v2_screenshots', async ({ page }, testInfo) => {
     await expect(pads.locator('[data-pin]')).toHaveCount(8);
     const board = page.locator('[data-layer="components.labels"] [data-component="cmp_u1"]');
     await expect(board.locator('[data-nc-cross="4"]'), 'NC cross in board view').toBeVisible();
+    for (const [pinId, fillToken] of [
+      ['1', '--role-gnd'],
+      ['2', '--pad'],
+    ] as const) {
+      const pin = pads.locator(`[data-pin="${pinId}"]`);
+      const pad = pin.locator(`[fill="var(${fillToken})"]`);
+      await expect(pad).toBeVisible();
+      const fill = await pad.evaluate((element) => getComputedStyle(element).fill);
+      await clickBoardPin(page, 'cmp_u1', pinId);
+      const outline = pin.locator('[stroke="var(--sel)"]');
+      await expect(outline).toHaveCSS(
+        'stroke',
+        theme === 'light' ? 'rgb(0, 125, 120)' : 'rgb(112, 225, 212)',
+      );
+      await expect(pad).toHaveCSS('fill', fill);
+    }
     await expect(saved).toBeVisible();
     await page.mouse.move(0, 0);
     await page.evaluate(() => document.fonts.ready);

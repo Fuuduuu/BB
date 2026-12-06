@@ -92,7 +92,7 @@ function HoverLayer({ snapshot, zoom }: Parameters<LayerSpec['render']>[0]) {
       <polygon
         points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
         fill="none"
-        stroke="var(--accent)"
+        stroke="var(--ink-2)"
         strokeWidth={2}
         strokeDasharray="5 4"
         vectorEffect="non-scaling-stroke"

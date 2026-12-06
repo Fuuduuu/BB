@@ -14,7 +14,9 @@
 }
 
 .pcbk-photo-controls .bb-button[aria-pressed='true'] {
-  background: var(--accent-soft);
+  background: var(--well);
+  border-color: var(--control-border);
+  color: var(--ink);
 }
 
 .pcbk-photo-settings {

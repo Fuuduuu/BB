@@ -26,12 +26,12 @@
   cursor: pointer;
 }
 .pcbk-component-filters__option[aria-checked='true'] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--control-border);
+  background: var(--panel);
   color: var(--ink);
 }
 .pcbk-component-filters__option:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .pcbk-component-filters__dot {
@@ -41,7 +41,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--ink-2);
 }
 .pcbk-components__toolbar {
   display: flex;
@@ -75,8 +75,9 @@
 }
 .pcbk-component-row[aria-pressed='true'],
 .pcbk-component-row[aria-expanded='true'] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+  background: var(--sel-fill);
+  border-color: var(--line-2);
+  box-shadow: inset 2px 0 var(--sel);
 }
 .pcbk-component-row__ref {
   flex: 0 0 40px;
@@ -163,7 +164,7 @@
   }
 }
 .pcbk-library__row:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .pcbk-library__anchor-actions {
@@ -238,7 +239,7 @@
   cursor: pointer;
 }
 .pcbk-component-footprint > summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .pcbk-component-details__header {
@@ -280,7 +281,7 @@
   gap: 5px;
 }
 .pcbk-component-details input[type='checkbox'] {
-  accent-color: var(--accent);
+  accent-color: var(--ink-2);
 }
 .pcbk-component-pins {
   border-top: 1px solid var(--line);

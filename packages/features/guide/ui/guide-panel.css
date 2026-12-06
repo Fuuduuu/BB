@@ -1,0 +1,247 @@
+.pcbk-guide {
+  display: grid;
+  gap: 6px;
+  margin-block-end: 16px;
+  padding: 12px;
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pcbk-guide :is(p, dd, dl, h2, h3) {
+  margin: 0;
+}
+
+.pcbk-guide:has(.pcbk-guide__safety) {
+  row-gap: 4px;
+}
+
+.pcbk-guide__header {
+  display: grid;
+  gap: 3px;
+  padding-block-end: 4px;
+  border-block-end: 1px solid var(--line);
+}
+
+.pcbk-guide__heading-row,
+.pcbk-guide__statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.pcbk-guide__heading-row:first-child {
+  flex-wrap: nowrap;
+}
+
+.pcbk-guide__name,
+.pcbk-guide__step,
+.pcbk-guide .pcbk-guide__label {
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pcbk-guide__name {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pcbk-guide__step {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pcbk-guide__statuses {
+  margin-inline-start: auto;
+}
+
+.pcbk-guide__status {
+  padding: 0 5px;
+  border: 1px solid var(--warn);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pcbk-guide__status[data-status='done'] {
+  border-color: var(--ok);
+}
+
+.pcbk-guide__status[data-status='skipped'] {
+  border-color: var(--ink-3);
+}
+
+.pcbk-guide__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.pcbk-guide__dot {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+}
+
+.pcbk-guide__dot[data-status='skipped'] {
+  border-width: 2px;
+}
+
+.pcbk-guide__dot[data-status='done'] {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.pcbk-guide__dot[data-current='true'] {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.pcbk-guide__dot[data-current='true'][data-status='pending'] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.pcbk-guide__title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pcbk-guide__lead {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.pcbk-guide__details {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+
+.pcbk-guide__detail {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 7px;
+}
+
+.pcbk-guide__safety {
+  padding: 4px 5px;
+  border: 1px solid var(--warn);
+  border-radius: 4px;
+}
+
+.pcbk-guide__safety :is(dt, dd) {
+  display: inline;
+}
+
+.pcbk-guide__details dt {
+  white-space: nowrap;
+}
+
+.pcbk-guide__warning {
+  margin-inline-end: 4px;
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.pcbk-guide__settings,
+.pcbk-guide__settings fieldset,
+.pcbk-guide__footer {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pcbk-guide__settings {
+  gap: 8px;
+}
+
+.pcbk-guide__settings fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pcbk-guide__settings legend {
+  padding: 0 0 5px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pcbk-guide__choice {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.pcbk-guide__choice input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.pcbk-guide__actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.pcbk-guide__actions .bb-button {
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 6px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.pcbk-guide .bb-button--secondary {
+  border-color: var(--ink-3);
+  background: transparent;
+  color: inherit;
+}
+
+.pcbk-guide .bb-button--secondary:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: transparent;
+}
+
+.pcbk-guide__footer {
+  padding-block-start: 3px;
+  border-block-start: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.pcbk-guide .pcbk-guide__settings-link {
+  justify-self: start;
+  justify-content: start;
+  min-height: 18px;
+  padding: 1px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: 12px;
+}
+
+.pcbk-guide .pcbk-guide__settings-link:hover:not(:disabled) {
+  background: transparent;
+  color: inherit;
+}
+
+.pcbk-topbar .bb-button.pcbk-guide-progress {
+  color: var(--accent);
+}

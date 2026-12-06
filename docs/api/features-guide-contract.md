@@ -18,7 +18,7 @@ export const GuideLessonParamsSchema: ZodType<GuideLessonParams>;
 
 ### `guideProgress`
 ```ts
-export function guideProgress(snapshot: Snapshot, lessons: readonly LessonSpec[], target: LessonTarget): GuideProgress;
+export function guideProgress(snapshot: Snapshot, lessons: readonly LessonSpec[], targets: ReadonlyMap<string, LessonTarget>, session: LessonSession): GuideProgress;
 ```
 
 ### `GuideProgress`
@@ -56,6 +56,13 @@ export type LessonOpenResult = {
 };
 ```
 
+### `LessonSession`
+```ts
+export type LessonSession = Readonly<{
+    prepared: boolean;
+}>;
+```
+
 ### `LessonSpec`
 ```ts
 export interface LessonSpec {
@@ -78,7 +85,7 @@ export interface LessonSpec {
         text: string;
         open?: LessonSpec['open'];
     }[];
-    evidence(snapshot: Snapshot, target: LessonTarget): LessonEvidence;
+    evidence(snapshot: Snapshot, target: LessonTarget, session: LessonSession): LessonEvidence;
     open(snapshot: Snapshot, target: LessonTarget): LessonOpenResult;
 }
 ```

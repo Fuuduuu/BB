@@ -1,5 +1,5 @@
-import type { IdGen } from '@pcbk/contracts';
-import type { Vec2 } from '@pcbk/domain';
+import type { IdGen, Snapshot } from '@pcbk/contracts';
+import type { MeasuredPin, Vec2 } from '@pcbk/domain';
 import { boardToPad } from '@pcbk/domain/geometry';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import type { CanvasTool, ToolApi, ToolSpec } from '@pcbk/ui';
@@ -18,6 +18,43 @@ export const useOwnPinError = create<{
   error: null,
   setError: (error) => set({ error }),
 }));
+
+export function openComponentOwnPin(
+  snapshot: Snapshot,
+  componentId: string,
+  pin?: Pick<MeasuredPin, 'p' | 'uid'>,
+): boolean {
+  const session = useSessionStore.getState();
+  if (!snapshot.sessionId || snapshot.sessionId !== session.sessionId) return false;
+  const selection = { items: [{ kind: 'component', id: componentId }] };
+  const target = ownPinTarget(snapshot, selection);
+  if (!target || (pin && !target.pins.some(({ id, uid }) => id === pin.p && uid === pin.uid))) {
+    return false;
+  }
+  const origin = document.activeElement;
+  useViewStore.getState().setActiveView('board');
+  session.setSelection(selection);
+  session.setToolId(OWN_PIN_TOOL_ID);
+  useOwnPinError.getState().setError(null);
+  const selected = useSessionStore.getState().selection;
+  requestAnimationFrame(() => {
+    const current = useSessionStore.getState();
+    const focused = document.activeElement;
+    if (
+      current.sessionId !== snapshot.sessionId ||
+      current.toolId !== OWN_PIN_TOOL_ID ||
+      current.selection !== selected ||
+      useViewStore.getState().activeView !== 'board' ||
+      (focused !== origin && focused !== document.body)
+    )
+      return;
+    const canvas = document.querySelector<HTMLElement>('main.pcbk-canvas');
+    (canvas?.querySelector<SVGSVGElement>('svg[tabindex="0"]') ?? canvas)?.focus({
+      preventScroll: true,
+    });
+  });
+  return true;
+}
 
 function addOwnPinAt(world: Vec2, api: ToolApi, ids: IdGen) {
   const snapshot = api.snapshot();

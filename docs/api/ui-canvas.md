@@ -6,7 +6,7 @@ Sisenemispunkt: `packages/ui/src/canvas/index.ts`
 
 ### `Canvas`
 ```ts
-export function Canvas({ layers, huds, tools, keys, contextMenu, moveRefs, itemsInFrame, deleteIds, space: coordinateSpace, sceneTransform, view, onViewChange, snapshot, execute, surface, fitInsets, }: CanvasProps): import("react").JSX.Element;
+export function Canvas({ layers, huds, tools, keys, paletteActions, contextMenu, moveRefs, itemsInFrame, deleteIds, space: coordinateSpace, sceneTransform, view, onViewChange, snapshot, execute, surface, fitInsets, }: CanvasProps): import("react").JSX.Element;
 ```
 
 ### `CanvasHudAnchor`
@@ -38,6 +38,7 @@ export interface CanvasProps {
     huds?: readonly HudSpec[];
     tools: readonly ToolSpec[];
     keys?: readonly KeySpec[];
+    paletteActions?: readonly PaletteActionSpec[];
     contextMenu?: (kind: string) => ContextMenuItemSpec[];
     moveRefs?: UiRegistry['moveRefs'];
     itemsInFrame?: UiRegistry['itemsInFrame'];

@@ -138,8 +138,10 @@ function useUnreadSelection(selection: Selection, reading: boolean) {
 function returnToCanvas(event: KeyboardEvent<HTMLElement>) {
   if (
     event.key !== 'Escape' ||
+    event.defaultPrevented ||
     event.nativeEvent.isComposing ||
     !(event.target instanceof Element) ||
+    !event.currentTarget.contains(event.target) ||
     event.target.closest('dialog, [aria-modal="true"]')
   )
     return;
@@ -174,7 +176,12 @@ function Panel({ registry, selection, pinned }: PanelProps) {
     </>
   );
   return (
-    <aside className="pcbk-navigator" id="pcbk-navigator" aria-label={et.shell.navigator}>
+    <aside
+      className="pcbk-navigator"
+      id="pcbk-navigator"
+      aria-label={et.shell.navigator}
+      onKeyDown={returnToCanvas}
+    >
       <Tabs
         tabs={groups}
         active={active}
@@ -191,7 +198,6 @@ function Panel({ registry, selection, pinned }: PanelProps) {
         role="tabpanel"
         id={`pcbk-tab-panel-${active}`}
         aria-labelledby={`pcbk-tab-${active}`}
-        onKeyDown={active === 'selected' ? returnToCanvas : undefined}
       >
         {active === 'selected' ? (
           <SelectedContent registry={registry} selection={selection} pinned={pinned} />

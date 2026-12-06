@@ -5,7 +5,12 @@ import type { Vec2 } from '@pcbk/domain';
 import { et } from '../shell/i18n/et';
 import { useSessionStore } from '../shell/session-store';
 import type { Preview } from '../shell/session-store';
-import type { ContextMenuItemSpec, KeySpec, UiRegistry } from '../shell/UiRegistry';
+import type {
+  ContextMenuItemSpec,
+  KeySpec,
+  PaletteActionSpec,
+  UiRegistry,
+} from '../shell/UiRegistry';
 import { clearCanvasHover, trackCanvasHover } from './canvas-hover-store';
 import { CanvasHud } from './CanvasHud';
 import type { HudSpec } from './CanvasHud';
@@ -34,6 +39,7 @@ export interface CanvasProps {
   huds?: readonly HudSpec[];
   tools: readonly ToolSpec[];
   keys?: readonly KeySpec[];
+  paletteActions?: readonly PaletteActionSpec[];
   contextMenu?: (kind: string) => ContextMenuItemSpec[];
   moveRefs?: UiRegistry['moveRefs'];
   itemsInFrame?: UiRegistry['itemsInFrame'];
@@ -83,6 +89,7 @@ export function Canvas({
   huds,
   tools,
   keys,
+  paletteActions,
   contextMenu,
   moveRefs = emptyMoveRefs,
   itemsInFrame,
@@ -96,6 +103,7 @@ export function Canvas({
   surface,
   fitInsets,
 }: CanvasProps) {
+  const { sessionId } = snapshot;
   const viewport = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const viewGroup = useRef<SVGGElement>(null);
@@ -228,7 +236,7 @@ export function Canvas({
     toolId,
     viewport,
   });
-  const palette = useCommandPalette(toolset.specs, menu, api, svg, snapshot.sessionId);
+  const palette = useCommandPalette(toolset.specs, menu, api, svg, sessionId, paletteActions);
   useCanvasKeys({
     board: coordinateSpace === 'board',
     active,

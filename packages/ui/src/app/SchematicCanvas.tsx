@@ -56,6 +56,7 @@ export function SchematicCanvas({ registry }: { registry: UiRegistry }) {
   const huds = useMemo(() => registry.schematicHuds(), [registry]);
   const tools = useMemo(() => registry.schematicTools(), [registry]);
   const keys = useMemo(() => registry.schematicKeys(), [registry]);
+  const paletteActions = useMemo(() => registry.paletteActions(), [registry]);
   const contextMenu = useMemo(() => registry.schematicContextMenu.bind(registry), [registry]);
   const moveRefs = useMemo(() => registry.schematicMoveRefs.bind(registry), [registry]);
   const itemsInFrame = useMemo(() => registry.schematicItemsInFrame.bind(registry), [registry]);
@@ -75,6 +76,7 @@ export function SchematicCanvas({ registry }: { registry: UiRegistry }) {
         huds={huds}
         tools={tools}
         keys={keys}
+        paletteActions={paletteActions}
         contextMenu={contextMenu}
         moveRefs={moveRefs}
         itemsInFrame={itemsInFrame}

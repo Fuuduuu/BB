@@ -16,3 +16,13 @@ export function createComponentsUi(ids: IdGen, { padStyle, pinReading }?: {
     pinReading?: ComponentPinReading;
 }): UiModule;
 ```
+
+### `openComponentLibrary`
+```ts
+export function openComponentLibrary(snapshot: Snapshot): boolean;
+```
+
+### `openComponentOwnPin`
+```ts
+export function openComponentOwnPin(snapshot: Snapshot, componentId: string, pin?: Pick<MeasuredPin, 'p' | 'uid'>): boolean;
+```

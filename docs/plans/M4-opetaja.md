@@ -122,6 +122,8 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 
 ### M4-3 · Toiteta kaardistus ja GND · rada A
 
+**Enne mustandit: tunni kujundusreeglid (kasutaja 2026-12-06).** Pärast M4-2 inimkatset kirjutab arhitekt siia plaani jaotise „Tunni kujundusreeglid“. Selles on kolmeastmeline vihjeredel (küsimus → koht → täpne vastus), „Kuidas“ juhise kahanemine taseme kaupa ja tunni lõpu põhjendamisküsimus. Abiks on Claude Education Skills Library oskused `progressive-hint-ladder`, `worked-example-fading-designer`, `cognitive-tutoring-architecture-designer`, `cognitive-load-analyser` ja `self-explanation-prompt-designer`. Alus on katse takerdumiskohad. Reeglid kehtivad M4-3, M4-4 ja v2 tunnitekstidele. Tekstid kinnitab kasutaja remonditehnikuna. Lisanduvad ainult tekst ja tunni kirjelduse väljad, uut mootorit ega punktisüsteemi ei tule. Codexi M4-3 mustand järgib neid reegleid.
+
 **Eesmärk.** Tehnik alustab enda tuvastatud maandusest ning uurib võrke ükshaaval. Iga võrgu kohta näidatakse salvestatud läbivusi, dokumenteeritud ühendusi ja fotol joonistatud radu. Tehnik saab jätkata teise võrguga ka siis, kui eelmise võrgu mõni rada on sisekihis.
 
 **Failid.** Muuda `packages/features/{measurements,nets,connections}/ui/index.tsx` ja vastavate moodulite `ui/i18n/et.ts` faile. Loo kolmes moodulis `ui/guide-steps.ts` ning `measurements/ui/ground-candidates.ts`. Ühenda valija `measurements/ui/ProbeRows.tsx`-iga. Omanike avamiste lähtekohad on `nets/ui/NetsTab.tsx`, `nets/ui/NetLabelPopover.tsx`, `measurements/ui/beep-store.ts` ja `connections/ui/TraceTool.ts`.
@@ -142,6 +144,8 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 **Otsus (arhitekt 2026-12-04): üks rida maandusvõrgu kohta, valikuga „Teine jalg“.** Iga maandusrolliga võrk on valijas oma real ühe soovitatud jalaga; „Teine jalg“ avab sama võrgu ülejäänud ligipääsetavad jalad. Valija jääb lühikeseks ka suure plaadi korral (lõuend ees). Eraldi maandusvõrke ei koondata kunagi üheks reaks. Ükski jalg ei saa musta sondi automaatselt, valiku teeb tehnik.
 
 ### M4-4 · Ohutustõend toiterööpa ja võrdlusmaa kaupa · rada B
+
+**Tekstide kontroll (kasutaja 2026-12-06).** Arhitekt kontrollib mustandi ohutustekstid oskustega `cognitive-load-analyser` ja `checking-for-understanding-protocol-designer`. Iga rida peab olema lühike ja üheselt mõistetav, sest väärarusaamise hind on kahjustatud plaat.
 
 **Eesmärk ja liides.** `guide.safety` on taseme 3 tund. Selle puhas lugeja `safetyRows(snapshot, targets)` tagastab rööpa ja maa, sondide UID-d, režiimi, kellaaja, mõõtmise ID, näidu, hinnangu ja kõik asjakohased puudujäägid. „Ava mõõtmine“ kasutab kaardi M4-3 `measurements`-omaniku avamisteed valitud paarile. Tõend kuvatakse ka siis, kui valik, roll või näit on puudulik.
 
@@ -197,6 +201,8 @@ Kuva lõpus „Pingestamise otsustab tehnik.“ Tundmatu toiteallika või võrgu
 
 **Kasutaja katse.** Tehnik läbib oma eraldatud madalpingega plaadil samad toiteta sammud. Märgib, milline GND valiti, mille põhjal ühendus kinnitati, milline rada oli nähtav ning milline tõend jäi ohutusreas puudu. Kasutaja annab eraldi hinnangu teksti arusaadavusele ja sellele, kas õpetaja peatus õiges kohas. Töövoo automaatkatsetes on ainult sünteetilised projektid ja fotod.
 
+Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-understanding-protocol-designer` ja `teach-back-evaluator`. Küsimused näitavad, kas tehnik sai aru, mitte ainult seda, kas ta vajutas õigeid nuppe (kasutaja 2026-12-06).
+
 **Väline ülevaatus enne silti (kasutaja 2026-12-06).** Pärast M4-4 liitmist ja enne `v0.11.0` silti teeb Gemini kolm sihitud ringi. Arhitekt annab PowerShelli käsud, mis koguvad failid töölauale, ja kirjutab iga ringi küsimused. Arhitekt kontrollib leiud koodist. Väljalaset blokeerib ainult kinnitatud ohutus- või andmeviga, muu läheb hooldusvooru.
 
 1. **Ohutustõend (M4-4).** Kas õpetaja võib suunata pingestama plaati, kus rööbaste vahel on lühis, mõõtmata koht, rollikonflikt või ainult `none`-hinnang? Kas vahelejätt, remont või sama jala kaks vastasjalga annavad vale tõendi?
@@ -209,7 +215,7 @@ Kolm sisukaarti ja vastuvõtt. Pingestatud õpe vajab tehniku seansikinnitust. S
 
 Järjekord (kasutaja 2026-12-05): **toiteta komponendid → toide sees → toitega komponendid → diagnoos.** **„Jätka remonti“** (kasutaja 2026-12-05): projekti avamisel näeb tehnik fotol, mida viimati mõõtis, mida vahepeal parandas ja millised paarid vajavad uut mõõtmist (olemasolev „Mõõda uuesti“). See seob õppimise tema enda plaadi ajalooga ja on BB eripära. Diagnoos algab sümptomist ja sellest, mida tehnik on juba välistanud; viga ei pruugi olla plaadil (nt kaabel). Õpetaja õpetab kahtlema ühe küsimusega („Kas see väljund pidi mõõtmise hetkel juba sisse lülitatud olema?“) ja muutunud sümptomi korral küsib „Kas see juhtus ka enne viimast tööd?“. „Jätkan hiljem“ jätab alles uuritud koha ja lahtise küsimuse (mudelikaart vajadusel). „Jätkamiseks on vaja selle plaadiversiooni skeemi“ on aus ja lubatud tulemus. Toiteta komponenditunnid tulevad enne pingestamist: kaitsme läbivus, diood mõlemas suunas koos OL-iga (vastupidise polaarsusega rööpakontroll on „Täpsemaks“ rida). Toitega komponenditunnis kinnitab tehnik regulaatori IN, OUT, GND ja oodatava pinge andmelehe järgi. Enne passiivkatset või remonti tuleb uuesti kontrollida pingetust ja salvestatud energiat.
 
-Diagnoos on lihtne ring: sümptom → mida ootad → mõõda → kas vastas ootusele? Jah: remont ja korduskatse (sama paar ja algne sümptom). Ei: oletus jääb logisse „ümber lükatud“ ja tehnik proovib järgmist. Uus näit üksi diagnoosi ei lõpeta. Rakendus ei ütle kunagi „vigane“ ega „remont õnnestus“, ainult näit ja võrdlus (O7). Rajapunkti mõõteankur, tüübitud jalafunktsioonid ja hüpoteesi seos tõendiga saavad vajadusel eraldi mudelikaardid.
+Diagnoositunnid kujundatakse oskustega `elaborative-interrogation-generator` ja `productive-failure-protocol` (kasutaja 2026-12-06). Diagnoos on lihtne ring: sümptom → mida ootad → mõõda → kas vastas ootusele? Jah: remont ja korduskatse (sama paar ja algne sümptom). Ei: oletus jääb logisse „ümber lükatud“ ja tehnik proovib järgmist. Uus näit üksi diagnoosi ei lõpeta. Rakendus ei ütle kunagi „vigane“ ega „remont õnnestus“, ainult näit ja võrdlus (O7). Rajapunkti mõõteankur, tüübitud jalafunktsioonid ja hüpoteesi seos tõendiga saavad vajadusel eraldi mudelikaardid.
 
 **Foorumiuuringu lisandused (kasutaja 2026-12-05).** Kõik on „Täpsemaks“ read või mitteblokeerivad vihjed, mis loevad olemasolevaid võrke, rolle ja remondimärkeid; uut mudelit ei lisata.
 

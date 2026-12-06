@@ -39,7 +39,7 @@ const focusMeasurement: KeySpec['run'] = (api, selection) => {
   const at = contactFromSelection(api.snapshot(), selection);
   if (at) store.setMeasureAt(at);
   else if (!store.measureAt) return false;
-  useViewStore.getState().setContextOpen(true);
+  useViewStore.getState().openSelected();
   store.requestFocus();
   return true;
 };

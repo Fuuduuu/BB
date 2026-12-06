@@ -1,7 +1,15 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { BoardDoc, Component, Vec2 } from '@pcbk/domain';
-import { canvas, createBoard, dropPhoto, photo, syntheticPhoto } from './photo-flow-helpers';
+import {
+  canvas,
+  createBoard,
+  dropPhoto,
+  openBoardList,
+  openSelected,
+  photo,
+  syntheticPhoto,
+} from './photo-flow-helpers';
 
 const name = 'Sünteetiline skeemi vastuvõtt';
 const r2 = 'cmp_acceptance_r2';
@@ -156,7 +164,6 @@ test('schematic_acceptance_end_to_end', async ({ page }) => {
   const views = page.getByRole('group', { name: 'Vaade', exact: true });
   const schematic = views.getByRole('button', { name: 'Skeem', exact: true });
   const board = views.getByRole('button', { name: 'Plaat', exact: true });
-  const context = page.getByRole('complementary', { name: 'Omadused', exact: true });
   const symbol = (id: string) => page.locator(`svg [data-symbol][data-component="${id}"]`);
   const readComponent = async (ref: string) =>
     (await storedBoard(page)).components.find((component) => component.ref === ref);
@@ -175,7 +182,7 @@ test('schematic_acceptance_end_to_end', async ({ page }) => {
   const schematicAt = fromSchematic.schematic!.at;
 
   await board.click();
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   await page.getByRole('radio', { name: 'Paigutamata (1)', exact: true }).click();
   const r1Row = page.getByRole('listitem').filter({
     has: page.getByRole('button', { name: 'Vali R1', exact: true }),
@@ -193,6 +200,7 @@ test('schematic_acceptance_end_to_end', async ({ page }) => {
   });
 
   await clickScene(page, existing.components[0]!.board!.center);
+  const context = await openSelected(page);
   await expect(context.getByRole('heading', { name: 'R2', exact: true })).toBeVisible();
   const reference = context.getByRole('textbox', { name: 'Tähis', exact: true });
   await reference.fill('R5');

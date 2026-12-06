@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef } from '../__tests__/workspace';
+import { mountMeasurements, openSelected, pinRef } from '../__tests__/workspace';
 
 function block() {
   return within(screen.getByRole('region', { name: 'Mõõda' }));
@@ -19,6 +19,7 @@ function enterValue(label: string, value: string) {
 
 test('measure_block_saves_resistance_and_diode_with_overload', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('4');
   fireEvent.click(block().getByRole('button', { name: 'Vali musta sondi jalg' }));
   clickPin('3');
@@ -41,6 +42,7 @@ test('measure_block_saves_resistance_and_diode_with_overload', () => {
 
 test('measure_block_resistance_and_diode_errors', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('4');
   for (const [key, label] of [
     ['2', 'Takistus'],

@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { fixture, placeSymbols, positions, schematicCanvas, view } from './full-flow-drawing';
-import { canvas, canvasViewport, center, createBoard } from './photo-flow-helpers';
+import {
+  canvas,
+  canvasViewport,
+  center,
+  createBoard,
+  openBoardList,
+  openSelected,
+} from './photo-flow-helpers';
 
 test('shortcut_help_closes_and_returns_focus', async ({ page }) => {
   const name = 'Kiirklahvide katseplaat';
@@ -15,6 +22,7 @@ test('shortcut_help_closes_and_returns_focus', async ({ page }) => {
   await placeSymbols(page, [['U1', positions.u1]]);
   await page.keyboard.press('Escape');
   await view(page, 'Plaat');
+  await openBoardList(page, 'Komponendid');
   await page.getByRole('radio', { name: /^Plaadil \(/ }).click();
   const select = page.getByRole('button', { name: 'Vali U1', exact: true });
   await select.click();
@@ -23,6 +31,7 @@ test('shortcut_help_closes_and_returns_focus', async ({ page }) => {
   const before = await saved();
   expect(before.components.find(({ ref }) => ref === 'U1')?.schematic).toBeDefined();
 
+  await openSelected(page);
   const help = page.getByRole('dialog', { name: 'Kiirklahvid', exact: true });
   for (const active of ['Plaat', 'Skeem'] as const) {
     await view(page, active);

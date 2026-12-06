@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { BoardDoc, Component } from '@pcbk/domain';
-import { bounds, canvasViewport, center, createBoard } from './photo-flow-helpers';
+import { bounds, canvasViewport, center, createBoard, openSelected } from './photo-flow-helpers';
 
 const name = 'Sünteetiline sümbolite plaat';
 const twoPins = ['', ''];
@@ -174,7 +174,7 @@ test('schematic_symbols_render_every_kind', async ({ page }, testInfo) => {
 
     const { x, y } = await center(q1);
     await page.mouse.click(x, y);
-    const properties = page.getByRole('complementary', { name: 'Omadused', exact: true });
+    const properties = await openSelected(page);
     await expect(properties.getByRole('heading', { name: 'Q1', exact: true })).toBeVisible();
     await expect(q1).toHaveAttribute('data-selected', 'true');
     await home.click();

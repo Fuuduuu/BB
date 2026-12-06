@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { useSessionStore, useViewStore } from '@pcbk/ui';
+import { et, useSessionStore, useViewStore } from '@pcbk/ui';
 import { measurementDoc, mountMeasurements } from '../__tests__/workspace';
 import { commandError } from './i18n/et';
 
@@ -16,12 +16,20 @@ const block = () => within(screen.getByRole('region', { name: 'Mõõda' }));
 const pickRef = () =>
   fireEvent.click(block().getByRole('button', { name: 'Vali musta sondi jalg' }));
 
+const selectedTab = () => screen.getByRole('tab', { name: 'Valitud' });
+const openSelected = () => fireEvent.click(selectedTab());
+const hiddenMeasure = () => expect(screen.queryByRole('region', { name: 'Mõõda' })).toBeNull();
+
 test('blank_click_and_tab_change_keep_location_and_draft', () => {
   const { clickPin, clickBlank } = mountMeasurements();
   clickPin('1');
+  openSelected();
   fireEvent.change(value(), { target: { value: '4,98' } });
   clickBlank();
+  fireEvent.click(screen.getByRole('tab', { name: 'Plaat' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Mõõtmised' }));
+  hiddenMeasure();
+  openSelected();
   expect(block().getByText('U1.1')).toBeTruthy();
   expect(value().value).toBe('4,98');
 });
@@ -29,6 +37,7 @@ test('blank_click_and_tab_change_keep_location_and_draft', () => {
 test('measure_block_stays_visible_after_selection_cleared', () => {
   const { clickPin, clickBlank } = mountMeasurements();
   clickPin('1');
+  openSelected();
   clickBlank();
   expect(useSessionStore.getState().selection.items).toEqual([]);
   expect(screen.getByRole('heading', { name: 'Mõõda' })).toBeTruthy();
@@ -38,6 +47,7 @@ test('measure_block_stays_visible_after_selection_cleared', () => {
 test('pick_ref_tool_sets_black_probe_and_esc_cancels', () => {
   const { clickPin, svg, engine } = mountMeasurements();
   clickPin('1');
+  openSelected();
   pickRef();
   expect(useSessionStore.getState().toolId).toBe('measurements.pickRef');
   clickPin('4');
@@ -52,59 +62,65 @@ test('pick_ref_tool_sets_black_probe_and_esc_cancels', () => {
 });
 
 test('m_key_focuses_value_field', () => {
-  const { clickPin, clickBlank, svg } = mountMeasurements();
+  const { clickPin, clickBlank, pinPoint, svg } = mountMeasurements();
   clickPin('2');
+  openSelected();
   clickBlank();
   expect(document.activeElement).not.toBe(value());
-  fireEvent.click(
-    within(document.querySelector<HTMLElement>('.pcbk-topbar')!).getByRole('button', {
-      name: 'Peida omadused',
-    }),
-  );
-  expect(screen.queryByRole('complementary', { name: 'Omadused' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: et.shell.hideNavigator }));
+  expect(screen.queryByRole('complementary', { name: et.shell.navigator })).toBeNull();
   fireEvent.keyDown(svg, { key: 'm' });
-  expect(screen.getByRole('complementary', { name: 'Omadused' }).contains(value())).toBe(true);
+  expect(selectedTab().getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('complementary', { name: et.shell.navigator }).contains(value())).toBe(
+    true,
+  );
+  expect(document.activeElement).toBe(value());
+  expect(fireEvent.keyDown(value(), { key: 'm' })).toBe(true);
+
+  fireEvent.click(screen.getByRole('button', { name: et.shell.hideNavigator }));
+  const at = pinPoint('3');
+  fireEvent.contextMenu(svg, { button: 2, clientX: at.x, clientY: at.y });
+  fireEvent.click(screen.getByRole('menuitem', { name: /Mõõda/ }));
+  expect(selectedTab().getAttribute('aria-selected')).toBe('true');
+  expect(block().getByText('U1.3')).toBeTruthy();
   expect(document.activeElement).toBe(value());
 });
 
 test('o_key_topbar_and_m_on_pin_open_context', () => {
   const { clickPin, svg, engine } = mountMeasurements();
-  act(() => useViewStore.getState().setContextOpen(false));
+  act(() => useViewStore.getState().setNavigatorOpen(false));
   clickPin('2');
-  expect(screen.queryByRole('complementary', { name: 'Omadused' })).toBeNull();
+  hiddenMeasure();
   fireEvent.keyDown(svg, { key: 'o' });
   expect(screen.getByRole('heading', { name: 'Mõõda' })).toBeTruthy();
-  const toggle = within(document.querySelector<HTMLElement>('.pcbk-topbar')!).getByRole('button', {
-    name: 'Peida omadused',
-  });
-  fireEvent.click(toggle);
-  expect(screen.queryByRole('complementary', { name: 'Omadused' })).toBeNull();
-  fireEvent.click(toggle);
-  expect(screen.getByRole('complementary', { name: 'Omadused' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: et.shell.hideNavigator }));
+  hiddenMeasure();
+  fireEvent.click(screen.getByRole('button', { name: et.shell.showNavigator }));
+  expect(screen.getByRole('complementary', { name: et.shell.navigator })).toBeTruthy();
   fireEvent.keyDown(svg, { key: 'o' });
+  expect(selectedTab().getAttribute('aria-selected')).toBe('true');
   fireEvent.keyDown(svg, { key: 'm' });
-  expect(screen.getByRole('complementary', { name: 'Omadused' })).toBeTruthy();
+  expect(selectedTab().getAttribute('aria-selected')).toBe('true');
   expect(document.activeElement).toBe(value());
   expect(engine.snapshot().rev).toBe(0);
 });
 
 test('pinned_measure_section_does_not_reopen_hidden_context', () => {
   const { clickPin, clickBlank, svg } = mountMeasurements();
-  act(() => useViewStore.getState().setContextOpen(false));
+  act(() => useViewStore.getState().setNavigatorOpen(false));
   clickPin('1');
-  expect(screen.queryByRole('complementary', { name: 'Omadused' })).toBeNull();
+  hiddenMeasure();
   clickBlank();
   expect(useSessionStore.getState().selection.items).toEqual([]);
-  const toggle = within(
-    document.querySelector<HTMLElement>('.pcbk-topbar')!,
-  ).getByRole<HTMLButtonElement>('button', { name: 'Näita omadusi' });
-  expect(toggle.disabled).toBe(false);
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: et.shell.showNavigator }).disabled,
+  ).toBe(false);
   fireEvent.keyDown(svg, { key: 'o' });
   expect(block().getByText('U1.1')).toBeTruthy();
   fireEvent.change(value(), { target: { value: '4,98' } });
-  fireEvent.keyDown(svg, { key: 'o' });
+  fireEvent.keyDown(svg, { key: 'n' });
   clickPin('2');
-  expect(screen.queryByRole('complementary', { name: 'Omadused' })).toBeNull();
+  hiddenMeasure();
   fireEvent.keyDown(svg, { key: 'm' });
   expect(block().getByText('U1.2')).toBeTruthy();
   expect(document.activeElement).toBe(value());
@@ -113,12 +129,14 @@ test('pinned_measure_section_does_not_reopen_hidden_context', () => {
 test('session_reset_clears_measure_store', () => {
   const { clickPin, host } = mountMeasurements();
   clickPin('1');
+  openSelected();
   pickRef();
   clickPin('4');
   fireEvent.change(value(), { target: { value: '4,98' } });
   act(() => host.load('next-project', measurementDoc(), false));
   expect(screen.queryByRole('heading', { name: 'Mõõda' })).toBeNull();
   clickPin('1');
+  openSelected();
   expect(value().value).toBe('');
   expect(screen.getByText('määramata')).toBeTruthy();
   pickRef();

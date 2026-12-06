@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { bounds, canvasViewport, center, createBoard } from './photo-flow-helpers';
+import {
+  bounds,
+  canvasViewport,
+  center,
+  createBoard,
+  openBoardList,
+  openSelected,
+} from './photo-flow-helpers';
 
 test('library_places_qfp44_and_testpoint', async ({ page }) => {
   await createBoard(page, 'QFP ja testpunkt teegist');
@@ -31,9 +38,10 @@ test('library_places_qfp44_and_testpoint', async ({ page }) => {
   await page.keyboard.press('Escape');
   const testpointAt = await center(testpoint.locator('[data-pin="1"]'));
   await page.mouse.click(testpointAt.x, testpointAt.y);
+  await openSelected(page);
   await expect(
     page.getByRole('region', { name: 'Mõõda', exact: true }).getByText('TP1.1', { exact: true }),
   ).toBeVisible();
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   await expect(page.getByRole('button', { name: 'Vali TP1', exact: true })).toBeVisible();
 });

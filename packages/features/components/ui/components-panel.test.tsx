@@ -86,7 +86,8 @@ test('properties_header_shows_selected_ref', () => {
       },
     ]),
   );
-  const pane = within(screen.getByRole('complementary', { name: 'Omadused' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
+  const pane = within(screen.getByRole('tabpanel', { name: 'Valitud' }));
   const component = { kind: 'component', id: 'cmp_j29' };
   const pin = { kind: 'pin', componentId: 'cmp_j29', id: '15' };
   const namedPin = { ...pin, id: '16' };
@@ -110,7 +111,6 @@ test('properties_header_shows_selected_ref', () => {
   });
   const longTitle = `Omadused · J29.${longName}`;
   expect(pane.getByText(longTitle).title).toBe(longTitle);
-  expect(pane.getByRole('button', { name: 'Peida omadused' })).toBeTruthy();
   act(() => useSessionStore.getState().setSelection({ items: [component, pin] }));
   expect(pane.getByText('Omadused · 2 valitud')).toBeTruthy();
   act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'net', id: 'net_1' }] }));
@@ -121,7 +121,14 @@ test('component_filters_switch_placed_and_unplaced', () => {
   const { engine, host } = fixture();
   const before = engine.snapshot();
   mount(engine);
-  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Teek', 'Komponendid']);
+  const groups = within(screen.getByRole('tablist', { name: 'Navigaator' }));
+  expect(groups.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    'Teek',
+    'Plaat',
+    'Valitud',
+  ]);
+  const lists = within(screen.getByRole('tablist', { name: 'Plaadi loendid' }));
+  expect(lists.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Komponendid']);
   const filters = within(screen.getByRole('radiogroup', { name: 'Filter' }));
   const placed = filters.getByRole('radio', { name: 'Plaadil (1)', checked: true });
   const unplaced = filters.getByRole('radio', { name: 'Paigutamata (1)', checked: false });
@@ -178,6 +185,7 @@ test('component_filter_survives_reopen_without_rev', () => {
   const first = mount(engine);
   fireEvent.click(screen.getByRole('radio', { name: 'Paigutamata (1)' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Teek' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Plaat' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Komponendid' }));
   expect(screen.getByRole('radio', { name: 'Paigutamata (1)', checked: true })).toBeTruthy();
   const persisted = JSON.stringify(useViewStore.getState().getView());

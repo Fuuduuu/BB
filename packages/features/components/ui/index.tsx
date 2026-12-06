@@ -88,7 +88,7 @@ const contextMenu: ContextMenuItemSpec[] = [
       if (current[0] !== item || current.some(({ kind }) => kind !== 'pin')) {
         api.select({ items: [item] });
       }
-      useViewStore.getState().setContextOpen(true);
+      useViewStore.getState().openSelected();
       usePinNameFocus.setState({ requestedUid: pin.uid });
       return true;
     },

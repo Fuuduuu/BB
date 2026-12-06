@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { mountMeasurements } from '../__tests__/workspace';
+import { mountMeasurements, openSelected } from '../__tests__/workspace';
 
 const block = () => screen.getByRole('region', { name: 'Mõõda' });
 const voltage = () => within(block()).getByRole<HTMLInputElement>('textbox', { name: 'Pinge' });
@@ -28,6 +28,7 @@ function save(value = '4,73') {
 
 test('measure_input_uses_large_mono_value', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('4');
   fireEvent.change(voltage(), { target: { value: '4,68' } });
   const inputStyle = getComputedStyle(voltage());
@@ -40,6 +41,7 @@ test('measure_input_uses_large_mono_value', () => {
 
 test('last_saved_row_shows_value_and_probe_pair', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('4');
   fireEvent.click(within(block()).getByRole('button', { name: 'Vali musta sondi jalg' }));
   clickPin('3');
@@ -68,6 +70,7 @@ test('last_saved_row_shows_value_and_probe_pair', () => {
 
 test('last_saved_block_announces_politely', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('4');
   const live = block().querySelector<HTMLElement>('[aria-live="polite"]');
   expect(live).not.toBeNull();
@@ -102,6 +105,7 @@ test('last_saved_block_announces_politely', () => {
 
 test('last_saved_large_value_wraps_without_changing_numeric_reading', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('4');
   const largeReading = '100000000000000000000000000000';
   save(largeReading);

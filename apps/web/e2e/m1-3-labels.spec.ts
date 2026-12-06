@@ -10,6 +10,8 @@ import {
   dropPhoto,
   photo,
   syntheticPhoto,
+  openBoardList,
+  openSelected,
 } from './photo-flow-helpers';
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -86,8 +88,9 @@ test('j29_reading_does_not_overlap_ref_label', async ({ page }) => {
   await page.mouse.click(area.x + 320, area.y + 320);
   await expect(page.locator('[data-layer="components.pins"] [data-pin]')).toHaveCount(15);
   await page.keyboard.press('Escape');
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   await page.getByRole('button', { name: 'Vali J1', exact: true }).click();
+  await openSelected(page);
   const ref = page.getByRole('textbox', { name: 'Tähis', exact: true });
   await ref.fill('J29');
   await ref.press('Enter');

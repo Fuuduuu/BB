@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { EngineProvider } from '@pcbk/client';
 import { DEFAULT_VIEW_STATE, ok } from '@pcbk/contracts';
@@ -15,25 +15,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('workbench_fit_tracks_overlay_open_closed_wide_and_resized_panel', async () => {
-  let wide = false;
-  const listeners = new Set<() => void>();
-  const media = {
-    get matches() {
-      return wide;
-    },
-    addEventListener: (_: string, notify: () => void) => listeners.add(notify),
-    removeEventListener: (_: string, notify: () => void) => listeners.delete(notify),
-  };
-  vi.stubGlobal('matchMedia', (query: string) =>
-    query === '(min-width: 1280px)'
-      ? media
-      : {
-          matches: false,
-          addEventListener() {},
-          removeEventListener() {},
-        },
-  );
+test('board_and_schematic_fit_use_full_width_beside_single_panel', async () => {
   const engine = new FakeEngine(snapshot());
   const projects: ProjectService = new FakeProjects();
   vi.spyOn(projects, 'open').mockResolvedValue(
@@ -63,52 +45,54 @@ test('workbench_fit_tracks_overlay_open_closed_wide_and_resized_panel', async ()
     </EngineProvider>,
   );
   await act(async () => host.onOpenPath.mock.lastCall![0]('test'));
-  const svg = app.container.querySelector('svg[tabindex]')!;
-  Object.defineProperties(svg, {
-    getBoundingClientRect: {
-      value: () => ({ left: 304, top: 60, right: 1100, bottom: 660, width: 796, height: 600 }),
-    },
-    getScreenCTM: {
-      value: () => ({ inverse: () => ({ a: 0.5, b: 0, c: 0, d: 0.5, e: -152, f: -30 }) }),
-    },
-  });
-  Object.defineProperties(svg.parentElement!, {
-    getBoundingClientRect: { value: () => svg.getBoundingClientRect() },
-    clientWidth: { value: 398 },
-    clientHeight: { value: 300 },
-  });
-  fireEvent(window, new Event('resize'));
-  function expectFit(right: number) {
-    fireEvent.click(screen.getByRole('button', { name: 'Sobita' }));
-    const zoom = Math.min(((796 - right) * 0.9) / 4000, (600 * 0.9) / 2800);
-    expect(useViewStore.getState().boardView.zoom).toBeCloseTo(zoom, 8);
-    expect(useViewStore.getState().boardView.pan.x).toBeCloseTo((796 - right) / 4 - 1000 * zoom, 8);
-  }
-  expectFit(0);
   act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'net', id: 'net_fit' }] }));
-  expectFit(340);
-  fireEvent.keyDown(screen.getByRole('separator', { name: 'Omaduste paneeli laius' }), {
-    key: 'ArrowLeft',
-  });
-  expect(useViewStore.getState().contextWidth).toBe(350);
-  expectFit(350);
-  fireEvent.click(
-    within(screen.getByRole('banner')).getByRole('button', { name: 'Peida omadused' }),
-  );
-  expectFit(0);
-  fireEvent.click(screen.getByRole('button', { name: 'Näita omadusi' }));
-  expectFit(350);
-  act(() => {
-    wide = true;
-    for (const notify of listeners) notify();
-  });
-  expectFit(350);
-  act(() => {
-    wide = false;
-    for (const notify of listeners) notify();
-  });
-  expectFit(350);
-  act(() => useSessionStore.getState().setSelection({ items: [] }));
-  expectFit(0);
+  for (const space of ['board', 'schematic'] as const) {
+    act(() => useViewStore.getState().setActiveView(space));
+    const svg = app.container.querySelector('svg[tabindex]')!;
+    const viewport = svg.parentElement!;
+    const width = () => {
+      const { navigatorOpen, navigatorWidth } = useViewStore.getState();
+      return 1100 - (navigatorOpen ? navigatorWidth + 4 : 0);
+    };
+    Object.defineProperties(viewport, {
+      getBoundingClientRect: {
+        value: () => ({
+          left: 1100 - width(),
+          right: 1100,
+          top: 60,
+          bottom: 660,
+          width: width(),
+          height: 600,
+        }),
+      },
+      clientWidth: { get: () => width() / 2 },
+      clientHeight: { value: 300 },
+    });
+    function expectFit() {
+      fireEvent(window, new Event('resize'));
+      fireEvent.click(screen.getByRole('button', { name: 'Sobita' }));
+      const state = useViewStore.getState();
+      const view = space === 'board' ? state.boardView : state.schematicView!;
+      const surface =
+        space === 'board' ? { width: 2000, height: 1400 } : { width: 420, height: 297 };
+      const zoom =
+        0.9 *
+        Math.min(viewport.clientWidth / surface.width, viewport.clientHeight / surface.height);
+      expect(view.zoom).toBeCloseTo(zoom, 8);
+      expect(view.pan.x + (surface.width * zoom) / 2).toBeCloseTo(viewport.clientWidth / 2, 8);
+      expect(view.pan.y + (surface.height * zoom) / 2).toBeCloseTo(viewport.clientHeight / 2, 8);
+    }
+    act(() => {
+      useViewStore.getState().setNavigatorOpen(true);
+      useViewStore.getState().setNavigatorWidth(300);
+    });
+    expectFit();
+    fireEvent.keyDown(screen.getByRole('separator'), { key: 'End' });
+    expect(useViewStore.getState().navigatorWidth).toBe(420);
+    expectFit();
+    fireEvent.keyDown(svg, { key: 'n' });
+    expect(useViewStore.getState().navigatorOpen).toBe(false);
+    expectFit();
+  }
   expect(engine.snapshot().rev).toBe(0);
 });

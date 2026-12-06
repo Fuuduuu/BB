@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { SAVE_MAX_WAIT_MS } from '../../../packages/domain/src/constants';
+import { fixture } from './full-flow-drawing';
 
 async function createBoard(page: Page, name: string) {
   await page.goto('/');
@@ -24,10 +25,12 @@ async function addResistor(page: Page) {
 test('M0 journey survives reload', async ({ page }) => {
   await createBoard(page, 'Minu toiteplaat');
   await addResistor(page);
+  await page.getByRole('tab', { name: 'Valitud', exact: true }).click();
   const ref = page.getByRole('textbox', { name: 'Tähis', exact: true });
   await ref.fill('R7');
   await ref.press('Enter');
   await ref.press('Tab');
+  await page.getByRole('tab', { name: 'Plaat', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Vali R7', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Võta tagasi', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Vali R1', exact: true })).toBeVisible();
@@ -41,6 +44,7 @@ test('M0 journey survives reload', async ({ page }) => {
 test('new component has empty value and marking', async ({ page }) => {
   await createBoard(page, 'Tühi väärtus');
   await addResistor(page);
+  await page.getByRole('tab', { name: 'Valitud', exact: true }).click();
   await expect(page.getByRole('textbox', { name: 'Väärtus või mudel', exact: true })).toHaveValue(
     '',
   );
@@ -53,7 +57,10 @@ test('new component has empty value and marking', async ({ page }) => {
 });
 test('navigator width survives reload without any document command', async ({ page }) => {
   await createBoard(page, 'Vaate laius');
+  const project = await fixture(page, 'Vaate laius');
+  const original = await project.saved();
   const handle = page.getByRole('separator', { name: 'Navigaatori laius' });
+  await expect(handle).toHaveAttribute('aria-valuenow', '300');
   const box = await handle.boundingBox();
   if (!box) throw new Error('Resize handle is missing');
   await page.mouse.move(box.x + box.width / 2, box.y + 100);
@@ -70,6 +77,29 @@ test('navigator width survives reload without any document command', async ({ pa
     '360',
   );
   await expect(page.getByRole('button', { name: 'Võta tagasi', exact: true })).toBeDisabled();
+  await handle.press('Home');
+  await expect(handle).toHaveAttribute('aria-valuenow', '240');
+  await handle.press('ArrowLeft');
+  await expect(handle).toHaveAttribute('aria-valuenow', '240');
+  await handle.press('End');
+  await handle.press('ArrowRight');
+  await expect(handle).toHaveAttribute('aria-valuenow', '420');
+  const grip = await handle.boundingBox();
+  if (!grip) throw new Error('Resize handle is missing after reopening');
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 - 155, grip.y + 100);
+  await page.mouse.up();
+  await expect(handle).toHaveAttribute('aria-valuenow', '265');
+  await page.keyboard.press('n');
+  await expect(handle).toHaveCount(0);
+  await page.keyboard.press('n');
+  await expect(handle).toHaveAttribute('aria-valuenow', '265');
+  await page.getByRole('button', { name: 'Tagasi avalehele' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Ava Vaate laius', exact: true }).click();
+  await expect(handle).toHaveAttribute('aria-valuenow', '265');
+  expect((await project.saved()).rev).toBe(original.rev);
 });
 test('explicit discard after a storage error does not ask twice or silently save', async ({
   page,
@@ -146,16 +176,19 @@ test('theme survives a full reload as a UI preference', async ({ page }) => {
 test('context panel width and collapsed state survive reopening', async ({ page }) => {
   await createBoard(page, 'Paneeli mälu');
   await addResistor(page);
-  const handle = page.getByRole('separator', { name: 'Omaduste paneeli laius' });
+  const selected = page.getByRole('tab', { name: 'Valitud', exact: true });
+  await selected.click();
+  await expect(page.getByRole('textbox', { name: 'Tähis', exact: true })).toHaveValue('R1');
+  const handle = page.getByRole('separator', { name: 'Navigaatori laius' });
   await handle.focus();
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('ArrowLeft');
-  await expect(handle).toHaveAttribute('aria-valuenow', '360');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(handle).toHaveAttribute('aria-valuenow', '320');
   await page
     .getByRole('banner')
-    .getByRole('button', { name: 'Peida omadused', exact: true })
+    .getByRole('button', { name: 'Peida navigaator', exact: true })
     .click();
-  await expect(page.getByRole('button', { name: 'Näita omadusi', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Näita navigaatorit', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tagasi avalehele', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Uus plaat', exact: true })).toBeVisible();
   const savedViews = await page.evaluate(async () => {
@@ -177,11 +210,11 @@ test('context panel width and collapsed state survive reopening', async ({ page 
   });
   expect(savedViews).toEqual([
     {
-      navigatorWidth: 300,
-      navigatorOpen: true,
+      navigatorWidth: 320,
+      navigatorOpen: false,
       navigatorTab: 'components',
-      contextWidth: 360,
-      contextOpen: false,
+      contextWidth: 340,
+      contextOpen: true,
       boardView: { zoom: 1, pan: { x: 0, y: 0 } },
       modules: { components: { filter: 'unplaced' } },
     },
@@ -189,14 +222,20 @@ test('context panel width and collapsed state survive reopening', async ({ page 
   await page.reload();
   await page.getByRole('button', { name: 'Ava Paneeli mälu', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Paneeli mälu', exact: true })).toBeVisible();
-  await expect(page.getByRole('complementary', { name: 'Omadused', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Näita omadusi', exact: true })).toBeDisabled();
-  await expect(page.getByRole('complementary', { name: 'Omadused', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Vali R1', exact: true }).click();
-  await expect(page.getByRole('complementary', { name: 'Omadused', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Näita omadusi', exact: true }).click();
-  await expect(page.getByRole('separator', { name: 'Omaduste paneeli laius' })).toHaveAttribute(
-    'aria-valuenow',
-    '360',
+  await expect(handle).toHaveCount(0);
+  await page.getByRole('button', { name: 'Näita navigaatorit', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Plaat', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
   );
+  await expect(page.getByRole('tab', { name: 'Komponendid', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Vali R1', exact: true }).click();
+  await expect(selected).toHaveAttribute('aria-selected', 'false');
+  await page.keyboard.press('o');
+  await expect(selected).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('textbox', { name: 'Tähis', exact: true })).toHaveValue('R1');
+  await expect(handle).toHaveAttribute('aria-valuenow', '320');
 });

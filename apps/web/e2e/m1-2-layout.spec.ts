@@ -5,6 +5,7 @@ import {
   canvasViewport,
   createBoard,
   dropPhoto,
+  openSelected,
   photo,
   syntheticPhoto,
 } from './photo-flow-helpers';
@@ -24,12 +25,13 @@ test('bottom_bar_controls_fit_at_minimum_window_size', async ({ page }) => {
     await library.getByRole('button', { name: 'Takisti SMD', exact: true }).click();
     await library.getByRole('button', { name: 'Paiguta', exact: true }).click();
     await canvasViewport(page).click({ position: { x: 100, y: 100 } });
+    await openSelected(page);
     await page.evaluate(() => document.fonts.ready);
 
     const header = await bounds(page.getByRole('banner'));
     const footer = page.getByRole('contentinfo', { name: 'Plaadi olek', exact: true });
     const bar = await bounds(footer);
-    const pane = await bounds(page.getByRole('complementary', { name: 'Omadused', exact: true }));
+    const pane = await bounds(page.getByRole('complementary', { name: 'Navigaator', exact: true }));
     const viewport = await page.evaluate(() => ({
       width: document.documentElement.clientWidth,
       height: document.documentElement.clientHeight,

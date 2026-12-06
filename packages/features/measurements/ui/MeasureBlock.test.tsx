@@ -2,7 +2,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { useSessionStore } from '@pcbk/ui';
-import { mountMeasurements, pinRef, seedRemovablePins } from '../__tests__/workspace';
+import { mountMeasurements, openSelected, pinRef, seedRemovablePins } from '../__tests__/workspace';
 import { MeasureBlock } from './MeasureBlock';
 
 function measureBlock() {
@@ -71,6 +71,7 @@ test('reading_reveals_probe_pair_and_power', () => {
       );
     },
   });
+  openSelected();
   clickPin('1');
   expect(measureBlock().getByText('Plaadil: -7 V · must 12V siin · toide sees')).toBeTruthy();
   clickBlank();
@@ -83,6 +84,7 @@ test('reading_reveals_probe_pair_and_power', () => {
 
 test('black_probe_is_never_chosen_automatically', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   expect(screen.queryByRole('region', { name: 'Mõõda' })).toBeNull();
   clickPin('1');
   expect(measureBlock().getByText('U1.1')).toBeTruthy();
@@ -97,6 +99,7 @@ test('suggestion_sets_reference_only_after_click', () => {
   const { clickPin, engine } = mountMeasurements({
     pinnedRender: (ids) => <MeasureBlock ids={ids} suggestions={[pinRef('4')]} />,
   });
+  openSelected();
   clickPin('1');
   const suggestion = measureBlock().getByRole('button', { name: 'U1.4' });
   expect(measureBlock().getByText('määramata')).toBeTruthy();
@@ -109,6 +112,7 @@ test('suggestion_sets_reference_only_after_click', () => {
 
 test('draft_belongs_to_probe_pair', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('1');
   typeVoltage('4,98');
   fireEvent.change(power(), { target: { value: 'on' } });
@@ -130,6 +134,7 @@ test('draft_belongs_to_probe_pair', () => {
 
 test('alt_down_does_not_carry_value_to_next_pin', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('1');
   typeVoltage('4,98');
   fireEvent.keyDown(voltage(), { key: 'ArrowDown', altKey: true });
@@ -146,6 +151,7 @@ test('alt_down_does_not_carry_value_to_next_pin', () => {
 
 test('tab_does_not_change_location', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('1');
   typeVoltage('4,98');
   expect(fireEvent.keyDown(voltage(), { key: 'Tab' })).toBe(true);
@@ -156,6 +162,7 @@ test('tab_does_not_change_location', () => {
 
 test('pin_keys_hint_shown_only_for_multi_pin_component', () => {
   const { clickPin, engine } = mountMeasurements({ seed: seedRemovablePins });
+  openSelected();
   const hintText = 'Alt+↓ järgmine jalg · Alt+↑ eelmine';
   expect(screen.queryByText(hintText)).toBeNull();
   clickPin('1');
@@ -174,6 +181,7 @@ test('pin_keys_hint_shown_only_for_multi_pin_component', () => {
 
 test('alt_down_stops_at_last_pin_no_wrap', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('4');
   typeVoltage('4,98');
   fireEvent.keyDown(voltage(), { key: 'ArrowDown', altKey: true });
@@ -186,6 +194,7 @@ test('alt_down_stops_at_last_pin_no_wrap', () => {
 
 test('enter_saves_and_clears_draft_and_keeps_focus', () => {
   const { clickPin, engine, host } = mountMeasurements();
+  openSelected();
   clickPin('1');
   chooseReference(clickPin, '4');
   typeVoltage('4,98');
@@ -210,6 +219,7 @@ test('enter_saves_and_clears_draft_and_keeps_focus', () => {
 
 test('failed_save_retains_draft', () => {
   const { clickPin, engine } = mountMeasurements({ readOnly: true });
+  openSelected();
   clickPin('1');
   typeVoltage('4,98');
   fireEvent.change(power(), { target: { value: 'on' } });
@@ -224,6 +234,7 @@ test('failed_save_retains_draft', () => {
 
 test('invalid_voltage_blocks_save_and_shows_reason', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('1');
   const execute = vi.spyOn(engine, 'execute');
   fireEvent.click(save());
@@ -245,6 +256,7 @@ test('invalid_voltage_blocks_save_and_shows_reason', () => {
 
 test('deleted_probe_keeps_visible_draft_but_blocks_save', () => {
   const { clickPin, engine, host } = mountMeasurements({ seed: seedRemovablePins });
+  openSelected();
   clickPin('1');
   typeVoltage('2');
   chooseReference(clickPin, '4');
@@ -281,6 +293,7 @@ test('deleted_probe_keeps_visible_draft_but_blocks_save', () => {
 
 test('both_deleted_contacts_are_reported', () => {
   const { clickPin, engine } = mountMeasurements({ seed: seedRemovablePins });
+  openSelected();
   clickPin('1');
   chooseReference(clickPin, '4');
   typeVoltage('4,98');
@@ -296,6 +309,7 @@ test('both_deleted_contacts_are_reported', () => {
 
 test('no_canvas_hotkeys_fire_inside_input', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('1');
   typeVoltage('4,98');
   for (const key of ['h', 'm', ' ']) expect(fireEvent.keyDown(voltage(), { key })).toBe(true);
@@ -311,6 +325,7 @@ test('no_canvas_hotkeys_fire_inside_input', () => {
 
 test('alt_p_cycles_power', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('1');
   expect(power().value).toBe('unknown');
   for (const expected of ['on', 'off', 'unknown']) {

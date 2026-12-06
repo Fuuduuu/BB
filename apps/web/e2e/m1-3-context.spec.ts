@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { bounds, canvas, canvasViewport, center, createBoard } from './photo-flow-helpers';
+import {
+  bounds,
+  canvas,
+  canvasViewport,
+  center,
+  createBoard,
+  openSelected,
+} from './photo-flow-helpers';
 
 test.use({ viewport: { width: 1100, height: 700 } });
 
@@ -24,19 +31,32 @@ test('second_pin_at_right_edge_is_selectable_with_context_hidden', async ({ page
   expect(at3.x).toBeGreaterThan(area.x + area.width - 280);
   expect(at4.x).toBeGreaterThan(area.x + area.width - 280);
 
-  const context = page.getByRole('complementary', { name: 'Omadused', exact: true });
+  const context = await openSelected(page);
+  const panel = page.getByRole('complementary', { name: 'Navigaator', exact: true });
   await expect(context).toBeVisible();
   await page
     .locator('.pcbk-topbar')
-    .getByRole('button', { name: 'Peida omadused', exact: true })
+    .getByRole('button', { name: 'Peida navigaator', exact: true })
     .click();
-  await expect(context).toHaveCount(0);
+  await expect(panel).toHaveCount(0);
+
+  // Hiding the left pane moves the canvas origin; keep the pins at the same right edge.
+  const expanded = await bounds(canvasViewport(page));
+  await page.mouse.move(expanded.x + 30, expanded.y + 30);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(area.x + 30, expanded.y + 30, { steps: 4 });
+  await page.mouse.up({ button: 'middle' });
+  await expect.poll(async () => (await center(pin3)).x).toBeCloseTo(at3.x, 0);
+  const hiddenAt3 = await center(pin3);
+  const hiddenAt4 = await center(pin4);
+  expect(hiddenAt3.x).toBeGreaterThan(expanded.x + expanded.width - 280);
+  expect(hiddenAt4.x).toBeGreaterThan(expanded.x + expanded.width - 280);
 
   // Real pointer coordinates exercise canvas hit testing, including any overlay obstruction.
-  await page.mouse.click(at3.x, at3.y);
+  await page.mouse.click(hiddenAt3.x, hiddenAt3.y);
   await expect(pin3.locator('[stroke="var(--sel)"]')).toHaveCount(1);
-  await page.mouse.click(at4.x, at4.y);
-  await expect(context).toHaveCount(0);
+  await page.mouse.click(hiddenAt4.x, hiddenAt4.y);
+  await expect(panel).toHaveCount(0);
   await expect(pin4.locator('[stroke="var(--sel)"]')).toHaveCount(1);
   await expect(pin3.locator('[stroke="var(--sel)"]')).toHaveCount(0);
 

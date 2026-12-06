@@ -21,37 +21,40 @@ test('navigator visibility round trip preserves stored width', () => {
 test('old view restore opens navigator and resets transient context visibility', () => {
   const store = useViewStore.getState();
   store.setNavigatorOpen(false);
-  store.setContextShown(true);
-  store.restore(parseViewState({ navigatorWidth: 375 }));
+  store.openSelected();
+  store.restore(parseViewState({ navigatorWidth: 375, contextOpen: true }));
   expect(useViewStore.getState()).toMatchObject({
     navigatorOpen: true,
     navigatorWidth: 375,
-    contextShown: false,
+    panelTab: 'board',
+    boardTab: 'components',
   });
 });
 
 test('computed context visibility is transient and does not change saved panel preference', () => {
   const store = useViewStore.getState();
-  expect(useViewStore.getState().contextShown).toBe(false);
-  store.setContextOpen(false);
-  store.setContextShown(true);
-  expect(useViewStore.getState().contextShown).toBe(true);
-  expect(store.getView().contextOpen).toBe(false);
-  expect(store.getView()).not.toHaveProperty('contextShown');
-  store.setContextShown(false);
-  expect(useViewStore.getState().contextShown).toBe(false);
-  store.setContextShown(true);
+  store.restore({ ...store.getView(), contextOpen: false, navigatorTab: 'nets' });
+  store.setPanelTab('library');
+  expect(store.getView().navigatorTab).toBe('library');
+  store.setNavigatorOpen(false);
+  store.openSelected();
+  expect(useViewStore.getState()).toMatchObject({ panelTab: 'selected', navigatorOpen: true });
+  expect(store.getView()).toMatchObject({ navigatorTab: 'nets', contextOpen: false });
+  expect(store.getView()).not.toHaveProperty('panelTab');
   store.restore(store.getView());
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(useViewStore.getState()).toMatchObject({ panelTab: 'board', boardTab: 'nets' });
+  store.setNavigatorTab('library');
+  store.restore(store.getView());
+  expect(useViewStore.getState().panelTab).toBe('library');
 });
 
 test('reset restores navigator preference and clears computed context visibility', () => {
   const store = useViewStore.getState();
   store.setNavigatorOpen(false);
-  store.setContextShown(true);
+  store.setPanelTab('selected');
   store.reset();
-  expect(useViewStore.getState()).toMatchObject({ navigatorOpen: true, contextShown: false });
-  store.setContextShown(true);
+  expect(useViewStore.getState()).toMatchObject({ navigatorOpen: true, panelTab: 'board' });
+  store.openSelected();
   store.restore(null);
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(useViewStore.getState().panelTab).toBe('board');
 });

@@ -1,15 +1,21 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { canvasViewport, center, createBoard } from './photo-flow-helpers';
+import {
+  canvasViewport,
+  center,
+  createBoard,
+  openBoardList,
+  openSelected,
+} from './photo-flow-helpers';
 
 const pins = (page: Page) => page.locator('[data-layer="components.pins"] [data-pin]');
 const readings = (page: Page) => page.locator('[data-layer="measurements.readings"]');
-const properties = (page: Page) =>
-  page.getByRole('complementary', { name: 'Omadused', exact: true });
+const properties = (page: Page) => page.getByRole('tabpanel', { name: 'Valitud', exact: true });
 
 async function saveVoltage(page: Page, pinId: string, value: string) {
   const at = await center(page.locator(`[data-layer="components.pins"] [data-pin="${pinId}"]`));
   await page.mouse.click(at.x, at.y);
+  await openSelected(page);
   const measure = page.getByRole('region', { name: 'Mõõda', exact: true });
   await expect(measure.getByText(`U1.${pinId}`, { exact: true })).toBeVisible();
   const input = measure.getByRole('textbox', { name: 'Pinge', exact: true });
@@ -22,6 +28,7 @@ async function choosePackage(page: Page, count: string) {
   const body = page.locator('[data-layer="components.bodies"] [data-component]');
   const at = await center(body);
   await page.mouse.click(at.x, at.y);
+  await openSelected(page);
   const summary = properties(page).locator('summary').filter({ hasText: 'Korpus' });
   if ((await summary.locator('..').getAttribute('open')) === null) await summary.click();
   await properties(page).getByRole('button', { name: 'Muuda', exact: true }).click();
@@ -60,7 +67,7 @@ test('soic8_14_8_swap_keeps_and_historizes_measurements', async ({ page }) => {
   await expect(readings(page).getByText('4,98 V', { exact: true })).toBeVisible();
   await expect(readings(page).getByText('3,3 V', { exact: true })).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  await openBoardList(page, 'Mõõtmised');
   const rows = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true }).getByRole('listitem');
   const pin3 = rows.filter({ has: page.getByText('U1.3', { exact: true }) });
   const pin12 = rows.filter({ has: page.getByText('U1.12', { exact: true }) });

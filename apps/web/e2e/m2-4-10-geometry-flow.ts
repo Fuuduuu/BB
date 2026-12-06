@@ -10,15 +10,17 @@ import {
   traces,
   view,
 } from './full-flow-drawing';
+import { openBoardList, openSelected } from './photo-flow-helpers';
 
 type ReadDoc = () => Promise<BoardDoc>;
 const released = (page: Page) => page.getByRole('status').filter({ hasText: 'Salvestatud' });
 const point = (x: number, y: number) => ({ x, y });
 
 async function selectPart(page: Page, ref: string) {
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   await page.getByRole('radio', { name: /^(?:Plaadil|Skeemil) \(/u }).click();
   await page.getByRole('button', { name: `Vali ${ref}`, exact: true }).click();
+  await openSelected(page);
   await expect(properties(page).getByRole('heading', { name: ref, exact: true })).toBeVisible();
 }
 

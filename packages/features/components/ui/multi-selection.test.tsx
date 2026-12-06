@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import { useSessionStore, useViewStore } from '@pcbk/ui';
+import { useSessionStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pointer } from '../../measurements/__tests__/workspace';
+import { mountMeasurements, openSelected, pointer } from '../../measurements/__tests__/workspace';
 
 const ids = ['cmp_u2', 'cmp_u3', 'cmp_u4'];
 const start = { x: 280, y: 140 };
@@ -44,8 +44,8 @@ test('multi_selection_action_is_one_undo_step', () => {
   function action(commandId: string, run: () => void, verify: () => void) {
     act(() => {
       useSessionStore.getState().setSelection(selection);
-      useViewStore.getState().setContextOpen(true);
     });
+    openSelected();
     run();
     expect(host.drainJournal().map((entry) => entry.commandId)).toEqual([commandId]);
     verify();
@@ -70,7 +70,7 @@ test('multi_selection_action_is_one_undo_step', () => {
       expect(boards().map((board) => board?.rotationDeg)).toEqual([90, 90, 90]);
       expect(screen.getByText('Omadused · 4 valitud')).toBeTruthy();
       expect(screen.getByText('Mitu objekti on valitud.')).toBeTruthy();
-      const pane = screen.getByRole('complementary', { name: 'Omadused' });
+      const pane = screen.getByRole('tabpanel', { name: 'Valitud' });
       expect(pane.querySelectorAll('section')).toHaveLength(0);
     },
   );

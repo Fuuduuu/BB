@@ -4,7 +4,13 @@ import type { BoardDoc } from '@pcbk/domain';
 import { bodyOutline } from '@pcbk/domain/geometry';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef } from '../../measurements/__tests__/workspace';
+import {
+  mountMeasurements,
+  openBoardList,
+  openSelected,
+  pinRef,
+} from '../../measurements/__tests__/workspace';
+import { useMeasureStore } from '../../measurements/ui/measure-store';
 
 function seedConnector(doc: BoardDoc) {
   const source = doc.components[0]!;
@@ -19,7 +25,7 @@ function seedConnector(doc: BoardDoc) {
 
 function setupList() {
   const app = mountMeasurements({ seed: seedConnector });
-  fireEvent.click(screen.getByRole('tab', { name: 'Komponendid' }));
+  openBoardList('Komponendid');
   const row = screen.getByRole<HTMLButtonElement>('button', { name: 'Vali J29' });
   return {
     ...app,
@@ -74,23 +80,35 @@ test('keyboard_row_focus_previews_component', () => {
 });
 
 test('preview_keeps_measure_draft_and_view', () => {
-  const { row, outline, clickPin, engine } = setupList();
+  const { clickPin, engine, svg } = mountMeasurements({ seed: seedConnector });
+  const outline = () => svg.querySelector('[data-layer="components.hover"] polygon');
   const view = { zoom: 1.5, pan: { x: 35, y: 60 } };
   act(() => useViewStore.getState().setBoardView(view));
   clickPin('2');
-  const measure = within(screen.getByRole('region', { name: 'Mõõda' }));
-  const voltage = measure.getByRole<HTMLInputElement>('textbox', { name: 'Pinge' });
-  act(() => voltage.focus());
-  fireEvent.change(voltage, { target: { value: '4,98' } });
+  openSelected();
+  const measure = () => within(screen.getByRole('region', { name: 'Mõõda' }));
+  const voltage = () => measure().getByRole<HTMLInputElement>('textbox', { name: 'Pinge' });
+  fireEvent.click(measure().getByRole('button', { name: 'Vali musta sondi jalg' }));
+  clickPin('4');
+  fireEvent.change(voltage(), { target: { value: '4,98' } });
+  openBoardList('Komponendid');
+  const row = screen.getByRole<HTMLButtonElement>('button', { name: 'Vali J29' });
   fireEvent.pointerEnter(row);
   expect(outline()).toBeTruthy();
-  expect(document.activeElement).toBe(voltage);
-  expect(voltage.value).toBe('4,98');
   expect(useViewStore.getState().boardView).toEqual(view);
   fireEvent.pointerLeave(row);
   expect(outline()).toBeNull();
-  fireEvent.keyDown(voltage, { key: 'Enter' });
-  expect(engine.snapshot().doc.measurements).toMatchObject([{ at: pinRef('2'), value: 4.98 }]);
+  openSelected();
+  expect(voltage().value).toBe('4,98');
+  expect(useMeasureStore.getState()).toMatchObject({
+    measureAt: pinRef('2'),
+    blackProbe: pinRef('4'),
+  });
+  expect(useViewStore.getState().boardView).toEqual(view);
+  fireEvent.keyDown(voltage(), { key: 'Enter' });
+  expect(engine.snapshot().doc.measurements).toMatchObject([
+    { at: pinRef('2'), ref: pinRef('4'), value: 4.98 },
+  ]);
   expect(useViewStore.getState().boardView).toEqual(view);
 });
 

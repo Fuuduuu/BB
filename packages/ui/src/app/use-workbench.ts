@@ -215,8 +215,11 @@ export function useWorkbench(
         try {
           const imported = await addPhoto(file);
           if (!mounted.current || engine.snapshot().sessionId !== sessionId) return;
-          if (imported.ok) useViewStore.getState().setNavigatorTab('library');
-          else setPhotoError(et.project.photoFailed(errorText(imported.error)));
+          if (imported.ok) {
+            const view = useViewStore.getState();
+            view.setNavigatorTab('library');
+            view.setNavigatorOpen(true);
+          } else setPhotoError(et.project.photoFailed(errorText(imported.error)));
         } catch {
           if (mounted.current && engine.snapshot().sessionId === sessionId)
             setPhotoError(et.project.photoFailed(et.reason.unknown));

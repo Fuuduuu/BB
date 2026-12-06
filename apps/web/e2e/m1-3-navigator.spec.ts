@@ -1,7 +1,43 @@
 import { expect, test } from '@playwright/test';
-import { bounds, canvas, center, createBoard } from './photo-flow-helpers';
+import type { Locator } from '@playwright/test';
+import {
+  bounds,
+  canvas,
+  center,
+  createBoard,
+  openBoardList,
+  openSelected,
+} from './photo-flow-helpers';
 
 test.use({ viewport: { width: 1280, height: 800 } });
+
+async function expectTabRow(tabs: Locator, titles: string[], width: number) {
+  for (const title of titles) {
+    await expect(tabs.getByRole('tab', { name: title, exact: true })).toBeVisible();
+  }
+  const layout = await tabs.evaluate((bar) => ({
+    height: bar.getBoundingClientRect().height,
+    buttons: Array.from(bar.querySelectorAll('button')).map((button) => ({
+      label: button.textContent,
+      y: button.getBoundingClientRect().y,
+      scrollWidth: button.scrollWidth,
+      clientWidth: button.clientWidth,
+    })),
+  }));
+  expect.soft(layout.height, `${width}px: tab bar height`).toBeLessThanOrEqual(45);
+  expect.soft(new Set(layout.buttons.map((button) => button.y)).size, `${width}px: rows`).toBe(1);
+  expect
+    .soft(
+      layout.buttons.map((button) => button.label),
+      `${width}px: full labels`,
+    )
+    .toEqual(titles);
+  for (const button of layout.buttons) {
+    expect
+      .soft(button.scrollWidth, `${width}px: ${button.label}`)
+      .toBeLessThanOrEqual(button.clientWidth);
+  }
+}
 
 test('navigator_tabs_fit_one_row_at_240_and_300px', async ({ page }) => {
   await createBoard(page, 'Navigaatori paigutuse katse');
@@ -16,6 +52,7 @@ test('navigator_tabs_fit_one_row_at_240_and_300px', async ({ page }) => {
   const pin = page.locator('[data-layer="components.pins"] [data-pin="3"]');
   const pinAt = await center(pin);
   await page.mouse.click(pinAt.x, pinAt.y);
+  await openSelected(page);
   const voltage = page
     .getByRole('region', { name: 'Mõõda', exact: true })
     .getByRole('textbox', { name: 'Pinge', exact: true });
@@ -25,7 +62,7 @@ test('navigator_tabs_fit_one_row_at_240_and_300px', async ({ page }) => {
     page.locator('[data-layer="measurements.readings"]').getByText('4,98 V', { exact: true }),
   ).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   const filters = page.getByRole('radiogroup', { name: 'Filter', exact: true });
   await filters.getByRole('radio', { name: 'Paigutamata (0)', exact: true }).click();
   await page.getByRole('button', { name: 'Lisa komponent', exact: true }).click();
@@ -48,34 +85,18 @@ test('navigator_tabs_fit_one_row_at_240_and_300px', async ({ page }) => {
     }
     await expect(handle).toHaveAttribute('aria-valuenow', `${width}`);
     expect((await bounds(page.locator('.pcbk-navigator'))).width).toBe(width);
-    const tabs = page.getByRole('tablist', { name: 'Navigaator', exact: true });
-    for (const title of ['Teek', 'Komponendid', 'Võrgud', 'Mõõtmised', 'Logi']) {
-      await expect(tabs.getByRole('tab', { name: title, exact: true })).toBeVisible();
-    }
+    await expectTabRow(
+      page.getByRole('tablist', { name: 'Navigaator', exact: true }),
+      ['Teek', 'Plaat', 'Valitud'],
+      width,
+    );
+    await expectTabRow(
+      page.getByRole('tablist', { name: 'Plaadi loendid', exact: true }),
+      ['Komponendid', 'Võrgud', 'Mõõtmised', 'Logi'],
+      width,
+    );
     await expect(filters).toBeVisible();
     await expect(page.locator('.pcbk-pane-summary')).toBeVisible();
     await expect(filters.locator('.pcbk-component-filters__dot')).toBeVisible();
-    const layout = await tabs.evaluate((bar) => ({
-      height: bar.getBoundingClientRect().height,
-      buttons: Array.from(bar.querySelectorAll('button')).map((button) => ({
-        label: button.textContent,
-        y: button.getBoundingClientRect().y,
-        scrollWidth: button.scrollWidth,
-        clientWidth: button.clientWidth,
-      })),
-    }));
-    expect.soft(layout.height, `${width}px: tab bar height`).toBeLessThanOrEqual(45);
-    expect.soft(new Set(layout.buttons.map((button) => button.y)).size, `${width}px: rows`).toBe(1);
-    expect
-      .soft(
-        layout.buttons.map((button) => button.label),
-        `${width}px: full labels`,
-      )
-      .toEqual(['Teek', 'Komponendid', 'Võrgud', 'Mõõtmised', 'Logi']);
-    for (const button of layout.buttons) {
-      expect
-        .soft(button.scrollWidth, `${width}px: ${button.label}`)
-        .toBeLessThanOrEqual(button.clientWidth);
-    }
   }
 });

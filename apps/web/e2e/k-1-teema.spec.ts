@@ -1,7 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { BoardDoc, Component, Vec2 } from '@pcbk/domain';
 import { boardPin, clickBoardPin, schematicCanvas, symbol, view } from './full-flow-drawing';
-import { bounds, canvas, center, dropPhoto, photo } from './photo-flow-helpers';
+import {
+  bounds,
+  canvas,
+  center,
+  dropPhoto,
+  openBoardList,
+  openSelected,
+  photo,
+} from './photo-flow-helpers';
 
 const name = 'Helipult A4';
 const point = (x: number, y: number): Vec2 => ({ x, y });
@@ -274,7 +282,7 @@ test('helipult_a4_graphite_theme_five_views', async ({ page }) => {
   await shot('01-avaleht');
 
   await open.click();
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   await page.getByRole('button', { name: 'Sobita', exact: true }).click();
   await expect(photo(page)).toBeVisible();
   await expect(canvas(page).locator('[data-reading-pill]')).toHaveCount(3);
@@ -287,7 +295,8 @@ test('helipult_a4_graphite_theme_five_views', async ({ page }) => {
   await meter.getByRole('button', { name: 'Vali musta sondi jalg' }).click();
   await clickBoardPin(page, 'cmp_u1', '4');
   await meter.getByRole('combobox', { name: 'Toide' }).selectOption('on');
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  await openBoardList(page, 'Mõõtmised');
+  await openSelected(page);
   await meter.getByRole('textbox', { name: 'Pinge', exact: true }).fill('4,98');
   await expect(meter.getByText('U1.8', { exact: true })).toBeVisible();
   await expect(meter.getByText('U1.4', { exact: true })).toBeVisible();
@@ -298,7 +307,7 @@ test('helipult_a4_graphite_theme_five_views', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Välimus' }).selectOption('light');
   await open.click();
   await view(page, 'Skeem');
-  await page.getByRole('tab', { name: 'Võrgud', exact: true }).click();
+  await openBoardList(page, 'Võrgud');
   await page.getByRole('button', { name: 'Sobita', exact: true }).click();
   const chip = await center(symbol(page, 'cmp_u1'));
   const viewport = await bounds(schematicCanvas(page).locator('..'));
@@ -331,7 +340,7 @@ test('helipult_a4_graphite_theme_five_views', async ({ page }) => {
   await shot('04-skeem');
 
   await view(page, 'Plaat');
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  await openBoardList(page, 'Mõõtmised');
   await page.getByRole('button', { name: 'Sobita', exact: true }).click();
   const cap = await center(
     canvas(page).locator('[data-layer="components.bodies"] [data-component="cmp_c1"]'),

@@ -52,6 +52,7 @@ function mount(readOnly = false) {
     </EngineProvider>,
   );
   selectPin();
+  fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
   return { engine, host };
 }
 

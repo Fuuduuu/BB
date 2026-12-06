@@ -64,7 +64,7 @@ export function MeasurementList() {
     store.setMeasureAt(at);
     store.setBlackProbe(ref ?? null);
     store.setMode(mode);
-    useViewStore.getState().setContextOpen(true);
+    useViewStore.getState().openSelected();
     store.requestFocus();
   }
 

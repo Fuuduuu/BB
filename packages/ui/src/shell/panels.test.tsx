@@ -15,7 +15,7 @@ afterEach(() => {
   useViewStore.getState().reset();
 });
 
-function setup(initial = snapshot()) {
+function setup(initial = snapshot(), registry = new UiRegistry()) {
   vi.stubGlobal('matchMedia', () => ({
     matches: true,
     addEventListener() {},
@@ -25,6 +25,7 @@ function setup(initial = snapshot()) {
   const result = render(
     <EngineProvider engine={engine} projects={new FakeProjects()}>
       <AppShell
+        registry={registry}
         canvas={<input aria-label="Märkus" />}
         onRetrySave={() => {}}
         onSaveElsewhere={() => {}}
@@ -38,9 +39,12 @@ function setup(initial = snapshot()) {
 function select(id: string) {
   act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'net', id }] }));
 }
-const contextToggle = () =>
-  within(screen.getByRole('banner')).getByRole<HTMLButtonElement>('button', {
-    name: /^(Näita omadusi|Peida omadused)$/,
+const pane = () => screen.queryByRole('complementary', { name: et.shell.navigator });
+const selected = () => screen.getByRole('tab', { name: et.shell.selectedTab });
+const selectedContent = () => screen.queryByRole('tabpanel', { name: et.shell.selectedTab });
+const panelToggle = () =>
+  within(screen.getByRole('banner')).getByRole('button', {
+    name: /^(Näita navigaatorit|Peida navigaator)$/,
   });
 
 test('old_unplaced_tab_value_opens_first_tab', () => {
@@ -104,7 +108,7 @@ test('context_hidden_without_selection_on_wide_window', () => {
   expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
   expect(screen.queryByRole('separator', { name: et.shell.resizeContext })).toBeNull();
   expect(screen.queryByText(et.shell.contextEmpty)).toBeNull();
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(selected().getAttribute('aria-selected')).toBe('false');
 });
 
 test('zoom_buttons_show_signs_with_names', () => {
@@ -121,62 +125,59 @@ test('zoom_buttons_show_signs_with_names', () => {
   expect(useViewStore.getState().zoomRequest).toEqual({ sequence: 2, factor: 1.25 });
 });
 
-test('context_overlays_canvas_without_resizing_it', () => {
+test('selected_tab_reuses_left_panel_without_resizing_canvas', () => {
   setup();
   const canvas = screen.getByRole('main');
   const workspace = canvas.parentElement!;
   const initialColumns = Array.from(workspace.children);
-  const width = document
-    .querySelector<HTMLElement>('.pcbk-app')!
-    .style.getPropertyValue('--navigator-width');
+  const width = useViewStore.getState().navigatorWidth;
   select('net_1');
-  const pane = screen.getByRole('complementary', { name: et.shell.context });
-  expect(pane.classList.contains('pcbk-context')).toBe(true);
-  expect(pane.parentElement).toBe(workspace);
+  expect(selected().getAttribute('aria-description')).toBe(et.shell.newSelection);
+  expect(selectedContent()).toBeNull();
+  fireEvent.click(selected());
+  expect(selected().hasAttribute('aria-description')).toBe(false);
+  expect(selectedContent()?.closest('aside')).toBe(pane());
   expect(screen.getByRole('main')).toBe(canvas);
-  expect(Array.from(workspace.children).slice(0, initialColumns.length)).toEqual(initialColumns);
-  expect(
-    document.querySelector<HTMLElement>('.pcbk-app')!.style.getPropertyValue('--navigator-width'),
-  ).toBe(width);
-  expect(workspace.getAttribute('data-context-open')).toBeNull();
-  expect(useViewStore.getState().contextShown).toBe(true);
+  expect(Array.from(workspace.children)).toEqual(initialColumns);
+  expect(useViewStore.getState().navigatorWidth).toBe(width);
 });
 
-test('hidden_context_preference_survives_snapshot_and_session_changes', () => {
+test('hidden_panel_preference_survives_snapshot_and_session_changes', () => {
   const { engine, unmount } = setup();
-  act(() => useViewStore.getState().setContextOpen(false));
+  fireEvent.click(panelToggle());
   select('net_1');
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+  expect(pane()).toBeNull();
   act(() => engine.replace(snapshot('session-a', 1)));
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(pane()).toBeNull();
   select('net_2');
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(pane()).toBeNull();
   act(() => engine.replace(snapshot('session-b')));
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(pane()).toBeNull();
   select('net_3');
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(pane()).toBeNull();
   unmount();
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(useViewStore.getState().navigatorOpen).toBe(false);
 });
 
-test('n_and_o_keys_toggle_panels_but_not_in_text_field', () => {
+test('n_toggles_panel_and_o_opens_selected_except_in_a_text_field', () => {
   setup();
   select('net_1');
   fireEvent.keyDown(window, { key: 'n' });
-  fireEvent.keyDown(window, { key: 'o' });
-  expect(screen.queryByRole('complementary', { name: et.shell.navigator })).toBeNull();
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+  expect(pane()).toBeNull();
   for (const key of ['n', 'o']) fireEvent.keyDown(screen.getByRole('textbox'), { key });
   expect(useViewStore.getState().navigatorOpen).toBe(false);
-  expect(useViewStore.getState().contextOpen).toBe(false);
-  fireEvent.keyDown(window, { key: 'N' });
   fireEvent.keyDown(window, { key: 'O' });
-  expect(screen.getByRole('complementary', { name: et.shell.navigator })).toBeTruthy();
-  expect(screen.getByRole('complementary', { name: et.shell.context })).toBeTruthy();
+  expect(pane()).toBeTruthy();
+  expect(selectedContent()).toBeTruthy();
+  fireEvent.keyDown(window, { key: 'o' });
+  expect(selectedContent()).toBeTruthy();
+  fireEvent.keyDown(window, { key: 'N' });
+  expect(pane()).toBeNull();
+  fireEvent.keyDown(window, { key: 'N' });
+  expect(pane()).toBeTruthy();
 });
 
-test('hidden_context_stays_hidden_on_new_component_and_pin_selection', () => {
+test('hidden_panel_stays_hidden_on_new_component_and_pin_selection', () => {
   const initial = snapshot();
   const components = ['cmp_1', 'cmp_2'].map((id) => ({
     id,
@@ -193,86 +194,102 @@ test('hidden_context_stays_hidden_on_new_component_and_pin_selection', () => {
   const choose = (kind: string, id: string, componentId?: string) =>
     act(() => useSessionStore.getState().setSelection({ items: [{ kind, id, componentId }] }));
   choose('component', 'cmp_1');
-  fireEvent.click(contextToggle());
+  fireEvent.click(panelToggle());
   choose('component', 'cmp_1');
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
-  expect(useViewStore.getState().contextOpen).toBe(false);
+  expect(pane()).toBeNull();
+  expect(useViewStore.getState().navigatorOpen).toBe(false);
   choose('component', 'cmp_2');
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+  expect(pane()).toBeNull();
   choose('pin', '1', 'cmp_2');
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+  expect(pane()).toBeNull();
   choose('pin', '1', 'cmp_2');
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+  expect(pane()).toBeNull();
   choose('pin', '2', 'cmp_2');
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+  expect(pane()).toBeNull();
   choose('pin', '2', 'cmp_1');
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+  expect(pane()).toBeNull();
   act(() => useSessionStore.getState().setSelection({ items: [] }));
   choose('pin', '2', 'cmp_1');
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
-  expect(useViewStore.getState().contextOpen).toBe(false);
+  expect(pane()).toBeNull();
+  expect(useViewStore.getState().navigatorOpen).toBe(false);
 });
 
-test('reordering_the_same_selected_items_preserves_the_hidden_context_choice', () => {
+test('reordering_the_same_selected_items_keeps_the_list_without_a_new_dot', () => {
   setup();
   const items = [
     { kind: 'net', id: 'net_1' },
     { kind: 'net', id: 'net_2' },
   ];
   act(() => useSessionStore.getState().setSelection({ items }));
-  fireEvent.click(contextToggle());
+  fireEvent.click(selected());
+  fireEvent.click(screen.getByRole('tab', { name: et.shell.viewBoard }));
   act(() => useSessionStore.getState().setSelection({ items: [...items].reverse() }));
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
-  expect(useViewStore.getState().contextOpen).toBe(false);
+  expect(selectedContent()).toBeNull();
+  expect(selected().hasAttribute('aria-description')).toBe(false);
 });
 
-test('context_button_label_follows_visibility', () => {
+test('panel_toggle_label_follows_visibility', () => {
   setup();
-  const toggle = contextToggle;
-  expect(useViewStore.getState().contextOpen).toBe(true);
-  expect(toggle().getAttribute('aria-label')).toBe('Näita omadusi');
-  expect(toggle().getAttribute('aria-expanded')).toBe('false');
+  expect(panelToggle().getAttribute('aria-label')).toBe('Peida navigaator');
+  expect(panelToggle().getAttribute('aria-expanded')).toBe('true');
   select('net_1');
-  expect(toggle().getAttribute('aria-label')).toBe('Peida omadused');
-  expect(toggle().getAttribute('aria-expanded')).toBe('true');
-  fireEvent.click(toggle());
-  expect(toggle().getAttribute('aria-label')).toBe('Näita omadusi');
-  expect(toggle().getAttribute('aria-expanded')).toBe('false');
-  fireEvent.click(toggle());
-  expect(toggle().getAttribute('aria-expanded')).toBe('true');
+  expect(panelToggle().getAttribute('aria-expanded')).toBe('true');
+  fireEvent.click(panelToggle());
+  expect(panelToggle().getAttribute('aria-label')).toBe('Näita navigaatorit');
+  expect(panelToggle().getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(panelToggle());
+  expect(panelToggle().getAttribute('aria-expanded')).toBe('true');
   act(() => useSessionStore.getState().setSelection({ items: [] }));
-  expect(useViewStore.getState().contextOpen).toBe(true);
-  expect(toggle().getAttribute('aria-label')).toBe('Näita omadusi');
-  expect(toggle().getAttribute('aria-expanded')).toBe('false');
+  expect(panelToggle().getAttribute('aria-expanded')).toBe('true');
 });
 
-test('context_toggle_disabled_when_nothing_to_show', () => {
+test('selected_tab_opens_even_with_an_empty_selection', () => {
   setup();
   for (const open of [true, false]) {
-    act(() => useViewStore.getState().setContextOpen(open));
-    expect(contextToggle().disabled).toBe(true);
-    expect(contextToggle().title).toBe('Omadused · vali komponent või jalg');
-    fireEvent.click(contextToggle());
+    act(() => useViewStore.getState().setNavigatorOpen(open));
     fireEvent.keyDown(window, { key: 'o' });
-    expect(useViewStore.getState().contextOpen).toBe(open);
+    expect(selectedContent()).toBeTruthy();
+    expect(screen.getByText(et.shell.contextEmpty)).toBeTruthy();
   }
   select('net_1');
-  expect(contextToggle().disabled).toBe(false);
-  fireEvent.keyDown(window, { key: 'o' });
-  expect(useViewStore.getState().contextShown).toBe(true);
+  expect(screen.queryByText(et.shell.contextEmpty)).toBeNull();
 });
 
-test('pane_close_button_hides_and_returns_focus_to_topbar', () => {
-  const { engine } = setup();
+test('escape_from_a_selected_field_returns_focus_to_the_canvas', () => {
+  const registry = new UiRegistry([
+    {
+      id: 'net',
+      title: 'Võrk',
+      contextSections: [
+        {
+          id: 'edit',
+          order: 0,
+          appliesTo: ['net'],
+          render: () => (
+            <>
+              <input aria-label="Võrgu nimi" />
+              <dialog open aria-label="Testidialoog">
+                <input aria-label="Dialoogi väli" />
+              </dialog>
+            </>
+          ),
+        },
+      ],
+    },
+  ]);
+  const { engine } = setup(snapshot(), registry);
   select('net_1');
-  const pane = screen.getByRole('complementary', { name: et.shell.context });
-  const close = within(pane).getByRole('button', { name: 'Peida omadused' });
-  expect(close.title).toBe('Peida omadused · O');
-  close.focus();
-  fireEvent.click(close);
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
-  expect(document.activeElement).toBe(contextToggle());
-  expect(useViewStore.getState().getView().contextOpen).toBe(false);
+  fireEvent.click(selected());
+  const modalField = screen.getByRole('textbox', { name: 'Dialoogi väli' });
+  modalField.focus();
+  fireEvent.keyDown(modalField, { key: 'Escape' });
+  expect(document.activeElement).toBe(modalField);
+  const field = screen.getByRole('textbox', { name: 'Võrgu nimi' });
+  field.focus();
+  fireEvent.keyDown(field, { key: 'Escape' });
+  expect(document.activeElement).toBe(screen.getByRole('main'));
+  expect(selectedContent()).toBeTruthy();
+  expect(screen.queryByRole('button', { name: et.shell.hideContext })).toBeNull();
   expect(engine.snapshot().rev).toBe(0);
   const saved = useViewStore.getState().getView();
   act(() => {
@@ -280,5 +297,6 @@ test('pane_close_button_hides_and_returns_focus_to_topbar', () => {
     useViewStore.getState().restore(saved);
   });
   select('net_2');
-  expect(useViewStore.getState().contextShown).toBe(false);
+  expect(selectedContent()).toBeNull();
+  expect(pane()).toBeTruthy();
 });

@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import type { Measurement } from '@pcbk/domain';
 import { useSessionStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef } from '../__tests__/workspace';
+import { mountMeasurements, openSelected, pinRef } from '../__tests__/workspace';
 
 const timestamp = '2026-11-21T10:00:00.000Z';
 
@@ -36,6 +36,7 @@ test('measure_again_button_opens_beep_with_both_probes', () => {
       doc.connections.push({ id: 'con_probe', a: pinEnd('4'), b: pinEnd('3'), basis: 'visual' });
     },
   });
+  openSelected();
   selectConnection('con_probe');
   const start = screen.getByRole('button', { name: 'Mõõda piiksuga' });
   start.focus();
@@ -99,6 +100,7 @@ test('measure_again_label_after_stale_or_lost_contact', () => {
       );
     },
   });
+  openSelected();
 
   for (const id of ['con_stale', 'con_historical']) {
     selectConnection(id);
@@ -116,6 +118,7 @@ test('measure_again_focuses_beep_buttons', () => {
       doc.connections.push({ id: 'con_probe', a: pinEnd('4'), b: pinEnd('3'), basis: 'visual' });
     },
   });
+  openSelected();
   selectConnection('con_probe');
   const start = screen.getByRole('button', { name: 'Mõõda piiksuga' });
   expect(document.querySelector('#pcbk-navigator')).not.toBeNull();

@@ -6,6 +6,8 @@ import {
   center,
   createBoard,
   dropPhoto,
+  openBoardList,
+  openSelected,
   photo,
   syntheticPhoto,
 } from './photo-flow-helpers';
@@ -291,8 +293,7 @@ test('beep_flow_end_to_end', async ({ page }) => {
   });
 
   await test.step('Delete the evidence and restore it through the ordinary Measure block', async () => {
-    await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
-    const measurements = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
+    const measurements = await openBoardList(page, 'Mõõtmised');
     await measurements
       .getByRole('button', { name: 'Kustuta mõõtmine piiksub U1.1 → U2.1', exact: true })
       .click();
@@ -300,6 +301,7 @@ test('beep_flow_end_to_end', async ({ page }) => {
     await expect(traceMarks(page)).toHaveCount(0);
 
     await clickPin(page, left, '1');
+    await openSelected(page);
     const measure = page.getByRole('region', { name: 'Mõõda', exact: true });
     await measure.getByRole('combobox', { name: 'Režiim' }).selectOption('continuity');
     await measure.getByRole('button', { name: 'Vali musta sondi jalg', exact: true }).click();

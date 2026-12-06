@@ -5,7 +5,7 @@ import { SaveStatus } from './SaveStatus';
 import { et } from './i18n/et';
 import { useViewStore } from './view-store';
 
-function PanelIcon({ side }: { side: 'left' | 'right' }) {
+function PanelIcon() {
   return (
     <svg
       width="18"
@@ -16,7 +16,7 @@ function PanelIcon({ side }: { side: 'left' | 'right' }) {
       aria-hidden="true"
     >
       <rect x="2" y="3" width="14" height="12" rx="1" />
-      <path d={side === 'left' ? 'M7 3v12' : 'M11 3v12'} />
+      <path d="M7 3v12" />
     </svg>
   );
 }
@@ -34,22 +34,17 @@ export function TopBar({
   canRedo,
   onUndo,
   onRedo,
-  contextAvailable,
   children,
 }: HistoryActions & {
   name: string;
   status: Status;
-  contextAvailable: boolean;
   children?: ReactNode;
 }) {
-  const contextShown = useViewStore((s) => s.contextShown);
-  const setContextOpen = useViewStore((s) => s.setContextOpen);
   const navigatorOpen = useViewStore((s) => s.navigatorOpen);
   const setNavigatorOpen = useViewStore((s) => s.setNavigatorOpen);
   const activeView = useViewStore((s) => s.activeView);
   const setActiveView = useViewStore((s) => s.setActiveView);
   const navigatorLabel = navigatorOpen ? et.shell.hideNavigator : et.shell.showNavigator;
-  const contextLabel = contextShown ? et.shell.hideContext : et.shell.showContext;
   return (
     <header className="pcbk-topbar">
       <a className="pcbk-brand" href="#workspace" aria-label={et.appName}>
@@ -119,20 +114,7 @@ export function TopBar({
           aria-controls="pcbk-navigator"
           title={`${navigatorLabel} · N`}
         >
-          <PanelIcon side="left" />
-        </Button>
-        <Button
-          variant="ghost"
-          className="pcbk-panel-toggle"
-          id="pcbk-context-toggle"
-          disabled={!contextAvailable}
-          onClick={() => setContextOpen(!contextShown)}
-          aria-label={contextLabel}
-          aria-expanded={contextShown}
-          aria-controls="pcbk-context"
-          title={contextAvailable ? `${contextLabel} · O` : et.shell.contextEmpty}
-        >
-          <PanelIcon side="right" />
+          <PanelIcon />
         </Button>
       </div>
     </header>

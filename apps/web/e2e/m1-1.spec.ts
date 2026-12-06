@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
+import { openBoardList, openSelected } from './photo-flow-helpers';
 
 const canvas = (page: Page) =>
   page.getByRole('main', { name: 'Plaat', exact: true }).getByLabel('Plaat', { exact: true });
@@ -50,6 +51,7 @@ async function placeSoic(page: Page) {
 async function clickPin(page: Page, id: string) {
   const { x, y } = await center(pin(page, id));
   await page.mouse.click(x, y);
+  await openSelected(page);
   await expect(measure(page).getByText(`U1.${id}`, { exact: true })).toBeVisible();
 }
 
@@ -75,7 +77,7 @@ test('first_through_flow_measurement_survives_reopen', async ({ page }) => {
   expect(border.y).toBeCloseTo(measuredPin.y, 1);
   await expect(reading).toBeVisible();
 
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  await openBoardList(page, 'Mõõtmised');
   await expect(page.locator('.pcbk-pane-summary')).toHaveText('1 mõõtmine');
   const row = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true }).getByRole('listitem');
   await expect(row.getByText('U1.3', { exact: true })).toBeVisible();
@@ -96,6 +98,7 @@ test('unsaved_text_does_not_follow_alt_down', async ({ page }) => {
   await page.keyboard.press('Alt+ArrowUp');
   await expect(measure(page).getByText('U1.3', { exact: true })).toBeVisible();
   await expect(voltage(page)).toHaveValue('5');
+  await openBoardList(page, 'Mõõtmised');
   await expect(page.getByRole('tab', { name: 'Mõõtmised', exact: true })).toBeVisible();
 });
 
@@ -106,7 +109,7 @@ test('blank_click_and_tab_keep_measure_location', async ({ page }) => {
   await voltage(page).fill('4,98');
 
   const pinHeading = page
-    .getByRole('complementary', { name: 'Omadused', exact: true })
+    .getByRole('tabpanel', { name: 'Valitud', exact: true })
     .getByRole('heading', { name: 'U1.3', exact: true });
   await expect(pinHeading).toBeVisible();
   await canvas(page)
@@ -116,9 +119,10 @@ test('blank_click_and_tab_keep_measure_location', async ({ page }) => {
   await expect(measure(page).getByText('U1.3', { exact: true })).toBeVisible();
   await expect(voltage(page)).toHaveValue('4,98');
 
+  await openBoardList(page, 'Mõõtmised');
   const measurementsTab = page.getByRole('tab', { name: 'Mõõtmised', exact: true });
-  await measurementsTab.click();
   await expect(measurementsTab).toHaveAttribute('aria-selected', 'true');
+  await openSelected(page);
   await expect(measure(page).getByText('U1.3', { exact: true })).toBeVisible();
   await expect(voltage(page)).toHaveValue('4,98');
 });
@@ -181,7 +185,7 @@ test('undo_redo_of_placement_and_measurement', async ({ page }) => {
   await expect(readings(page).getByText('4,98 V', { exact: true })).toHaveCount(0);
   await redo.click();
   await expect(readings(page).getByText('4,98 V', { exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  await openBoardList(page, 'Mõõtmised');
   await expect(page.locator('.pcbk-pane-summary')).toHaveText('1 mõõtmine');
   await expect(
     page

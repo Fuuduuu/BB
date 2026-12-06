@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { mountMeasurements } from '../__tests__/workspace';
+import { mountMeasurements, openSelected } from '../__tests__/workspace';
 import { useMeasureStore } from './measure-store';
 
 const block = () => within(screen.getByRole('region', { name: 'Mõõda' }));
@@ -23,6 +23,7 @@ test('probe_rows_name_red_and_black_pins', () => {
       doc.components[0]!.pins[2]!.name = 'GND';
     },
   });
+  openSelected();
   clickPin('4');
   const red = block().getByRole('group', { name: 'Punane sond' });
   expect(red.textContent).toContain('Punane sond · U1.4');
@@ -39,6 +40,7 @@ test('probe_rows_name_red_and_black_pins', () => {
 
 test('black_probe_row_highlights_while_picking', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('4');
   const black = block().getByRole('group', { name: 'Must sond' });
   fireEvent.click(within(black).getByRole('button', { name: 'Vali musta sondi jalg' }));
@@ -52,6 +54,7 @@ test('black_probe_row_highlights_while_picking', () => {
 
 test('last_saved_reading_follows_undo', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('4');
   pickBlack(clickPin, '3');
   expect(block().getByText('nt 4,98')).toBeTruthy();
@@ -77,6 +80,7 @@ test('last_saved_reading_follows_undo', () => {
 
 test('last_saved_reading_shows_saved_pair_not_current_probes', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('4');
   pickBlack(clickPin, '3');
   save();
@@ -91,6 +95,7 @@ test('last_saved_reading_shows_saved_pair_not_current_probes', () => {
 
 test('last_saved_without_black_probe_is_cleared_on_session_reset', () => {
   const { clickPin } = mountMeasurements();
+  openSelected();
   clickPin('4');
   save('3m3');
   const saved = block().getByText('Viimati salvestatud').closest<HTMLElement>('.pcbk-last-saved')!;
@@ -103,6 +108,7 @@ test('last_saved_without_black_probe_is_cleared_on_session_reset', () => {
 
 test('failed_save_does_not_set_last_saved_id', () => {
   const { clickPin } = mountMeasurements({ readOnly: true });
+  openSelected();
   clickPin('4');
   save();
   expect(useMeasureStore.getState().lastSavedId).toBeNull();

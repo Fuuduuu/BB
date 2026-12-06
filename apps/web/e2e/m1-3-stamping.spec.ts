@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { bounds, canvasViewport, createBoard } from './photo-flow-helpers';
+import { bounds, canvasViewport, createBoard, openBoardList } from './photo-flow-helpers';
 
 test('stamp_three_resistors_then_escape', async ({ page }) => {
   await createBoard(page, 'Kolm takistit templiga');
@@ -16,7 +16,7 @@ test('stamp_three_resistors_then_escape', async ({ page }) => {
   await page.mouse.click(area.x + 400, area.y + 150);
   await expect(bodies).toHaveCount(3);
 
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   for (const ref of ['R1', 'R2', 'R3']) {
     await expect(page.getByRole('button', { name: `Vali ${ref}`, exact: true })).toBeVisible();
   }

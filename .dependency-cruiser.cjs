@@ -123,6 +123,7 @@ module.exports = {
         ],
       },
     },
+    forbid('workflow-no-guide', '^packages/features/(?!guide/)[^/]+/', '^packages/features/guide/'),
     {
       name: 'shared-code-no-node',
       severity: 'error',

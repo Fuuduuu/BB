@@ -62,7 +62,7 @@ test('product pair validation runs before registering shell home feedback', () =
   const validateModules = vi.fn((modules: readonly UiModule[]) => {
     expect(register).not.toHaveBeenCalled();
     assertModulePairs(
-      ['components'],
+      ['components', 'guide'],
       modules.map(({ id }) => id),
       UI_ONLY_MODULES,
     );

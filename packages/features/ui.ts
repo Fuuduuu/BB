@@ -1,6 +1,7 @@
 import type { AppHost, IdGen } from '@pcbk/contracts';
 import { createComponentsUi } from './components/ui';
 import { connectionPoints, createConnectionsUi } from './connections/ui';
+import { createGuideUi } from './guide/ui';
 import { pinReadingText } from './measurements/contract';
 import { createMeasurementsUi } from './measurements/ui';
 import { netInfo, netPadStyle, netRoleColor } from './nets/contract';
@@ -24,4 +25,5 @@ export const uiFeatures = (
   createMeasurementsUi(ids),
   createSchematicUi(),
   createRepairUi(ids, affectedMeasurementIds),
+  createGuideUi(),
 ];

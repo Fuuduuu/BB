@@ -1,5 +1,5 @@
 /** UI-only product modules; shell contributions are added after this check. */
-export const UI_ONLY_MODULES = ['guide', 'export'] as const;
+export const UI_ONLY_MODULES = ['export'] as const;
 
 export function assertModulePairs(
   engineIds: readonly string[],

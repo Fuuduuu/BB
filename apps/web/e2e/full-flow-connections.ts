@@ -21,7 +21,7 @@ import {
   wires,
 } from './full-flow-drawing';
 import type { Fixture } from './full-flow-drawing';
-import { center } from './photo-flow-helpers';
+import { center, openBoardList, openSelected } from './photo-flow-helpers';
 
 type Drawing = BoardDoc['connections'][number];
 
@@ -97,6 +97,7 @@ async function addResistor(page: Page, f: Fixture, clickPhoto: (at: Vec2) => Pro
   const resistor = (await readResistor())!;
   expect(resistor.board).toBeUndefined();
   await clickScene(page, resistor.schematic!.at);
+  await openSelected(page);
   const reference = properties(page).getByRole('textbox', { name: 'Tähis', exact: true });
   await reference.fill('R5');
   await reference.press('Enter');
@@ -119,7 +120,7 @@ async function addResistor(page: Page, f: Fixture, clickPhoto: (at: Vec2) => Pro
   await page.keyboard.press('Escape');
   await view(page, 'Plaat');
   await expect(airLines(page)).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   await page.getByRole('radio', { name: 'Paigutamata (1)', exact: true }).click();
   const item = row(page, 'R5');
   await item.getByRole('button', { name: 'Paiguta plaadile', exact: true }).click();
@@ -232,7 +233,7 @@ async function joinAndUndo(page: Page, f: Fixture) {
   await expect
     .poll(async () => (await f.saved()).connections.length)
     .toBe(baseline.connections.length + 1);
-  await page.getByRole('tab', { name: 'Võrgud', exact: true }).click();
+  await openBoardList(page, 'Võrgud');
   const nets = page.getByRole('tabpanel', { name: 'Võrgud', exact: true });
   await nets.getByRole('button', { name: /^(?:VBUS|GND) ·/ }).click();
   const alert = nets.getByRole('alert').filter({ hasText: 'Võimalik lühis või vale ühendus' });
@@ -242,9 +243,10 @@ async function joinAndUndo(page: Page, f: Fixture) {
   await expect.poll(async () => (await f.saved()).connections).toEqual(baseline.connections);
   await expect(page.locator('[data-net-symbol="ground"]').first()).toBeVisible();
   await view(page, 'Plaat');
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   await page.getByRole('radio', { name: /^Plaadil \(/ }).click();
   await row(page, 'U1').getByRole('button', { name: 'Vali U1', exact: true }).click();
+  await openSelected(page);
   await expect(properties(page).getByRole('heading', { name: 'U1', exact: true })).toBeVisible();
   await view(page, 'Skeem');
   await expect(symbol(page, f.id('U1'))).toHaveAttribute('data-selected', 'true');

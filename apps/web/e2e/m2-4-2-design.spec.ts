@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { BoardDoc, Component, Vec2 } from '@pcbk/domain';
 import { clickBoardPin } from './full-flow-drawing';
-import { canvas, createBoard, dropPhoto, photo } from './photo-flow-helpers';
+import { canvas, createBoard, dropPhoto, openBoardList, photo } from './photo-flow-helpers';
 
 const name = 'Sünteetiline plaat · komponendid v2';
 
@@ -292,14 +292,14 @@ test('navigator_is_compact', async ({ page }, testInfo) => {
   await home.click();
   await seedBoard(page);
 
-  const tabs = page.locator('.pcbk-tabs').filter({ hasText: 'Komponendid' });
+  const tabs = page.getByRole('tablist', { name: 'Plaadi loendid', exact: true });
   const saved = page.getByRole('status').filter({ hasText: 'Salvestatud' });
   for (const theme of ['light', 'dark'] as const) {
     await page.getByRole('combobox', { name: 'Välimus', exact: true }).selectOption(theme);
     await page.getByRole('button', { name: `Ava ${name}`, exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await page.getByRole('button', { name: 'Sobita', exact: true }).click();
-    await tabs.getByText('Komponendid', { exact: true }).click();
+    await openBoardList(page, 'Komponendid');
     await page.evaluate(() => document.fonts.ready);
     const tabWidth = await tabs.evaluate((element) => element.getBoundingClientRect().width);
     expect(Math.abs(tabWidth - 300)).toBeLessThanOrEqual(1);
@@ -336,7 +336,7 @@ test('navigator_is_compact', async ({ page }, testInfo) => {
       animations: 'disabled',
     });
 
-    await tabs.getByText('Teek', { exact: true }).click();
+    await page.getByRole('tab', { name: 'Teek', exact: true }).click();
     const libraryRows = page.locator('.pcbk-library__row');
     await expect(libraryRows.first()).toBeVisible();
     await expectHeightsAtMost(libraryRows, 36);

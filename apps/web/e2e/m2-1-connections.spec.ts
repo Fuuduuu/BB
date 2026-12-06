@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { bounds, canvas, canvasViewport, center, createBoard } from './photo-flow-helpers';
+import {
+  bounds,
+  canvas,
+  canvasViewport,
+  center,
+  createBoard,
+  openBoardList,
+} from './photo-flow-helpers';
 
 const pin = (page: Page, componentId: string, number: string) =>
   page.locator(
@@ -100,8 +107,7 @@ test('connections_flow_end_to_end', async ({ page }) => {
     await expect(lines).toHaveCount(2);
   });
 
-  await page.getByRole('tab', { name: 'Võrgud', exact: true }).click();
-  const networks = page.getByRole('tabpanel', { name: 'Võrgud', exact: true });
+  const networks = await openBoardList(page, 'Võrgud');
   const ground = networks.getByRole('button', { name: / · 4 liiget(?: · GND)?$/ });
   const power = networks.getByRole('button', { name: / · 3 liiget(?: · 5V)?$/ });
   const back = networks.getByRole('button', { name: '← Võrgud', exact: true });

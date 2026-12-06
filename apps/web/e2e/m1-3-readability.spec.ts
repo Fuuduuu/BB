@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Locator } from '@playwright/test';
-import { bounds, canvasViewport, center, createBoard } from './photo-flow-helpers';
+import {
+  bounds,
+  canvasViewport,
+  center,
+  createBoard,
+  openBoardList,
+  openSelected,
+} from './photo-flow-helpers';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -28,7 +35,8 @@ test('measure_panel_fits_280px_and_history_fits_240px', async ({ page }) => {
     center(page.locator(`[data-layer="components.pins"] [data-pin="${id}"]`));
   const red = await pin('4');
   await page.mouse.click(red.x, red.y);
-  const measure = page.getByRole('region', { name: 'Mõõda', exact: true });
+  const selected = await openSelected(page);
+  const measure = selected.getByRole('region', { name: 'Mõõda', exact: true });
   const input = measure.getByRole('textbox', { name: 'Pinge', exact: true });
   await expect(input).toHaveCSS('font-size', '20px');
   await expect(input).toHaveCSS('font-variant-numeric', 'tabular-nums');
@@ -59,20 +67,25 @@ test('measure_panel_fits_280px_and_history_fits_240px', async ({ page }) => {
   await expect(measure.getByRole('group', { name: 'Punane sond', exact: true })).toContainText(
     'U1.5',
   );
-  const context = page.getByRole('complementary', { name: 'Omadused', exact: true });
-  const contextHandle = page.getByRole('separator', {
-    name: 'Omaduste paneeli laius',
-    exact: true,
-  });
-  await contextHandle.press('Home');
-  await expect(contextHandle).toHaveAttribute('aria-valuenow', '280');
-  const historyTab = page.getByRole('tab', { name: 'Mõõtmised', exact: true });
-  await historyTab.click();
-  const history = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
-  const rows = history.getByRole('listitem');
-  await expect(rows).toHaveCount(5);
   const navHandle = page.getByRole('separator', { name: 'Navigaatori laius', exact: true });
   const navigator = page.getByRole('complementary', { name: 'Navigaator', exact: true });
+  async function setPanelWidth(width: number) {
+    await navHandle.press('Home');
+    for (let step = 240; step < width; step += 10) await navHandle.press('ArrowRight');
+    await expect(navHandle).toHaveAttribute('aria-valuenow', String(width));
+    expect((await bounds(navigator)).width).toBe(width);
+  }
+  async function checkMeasureWidth() {
+    await openSelected(page);
+    await setPanelWidth(280);
+    for (const target of [selected, measure, measure.locator('form'), lastSaved])
+      await fits(target);
+  }
+
+  const history = await openBoardList(page, 'Mõõtmised');
+  const historyTab = page.getByRole('tab', { name: 'Mõõtmised', exact: true });
+  const rows = history.getByRole('listitem');
+  await expect(rows).toHaveCount(5);
   for (const viewport of [
     { width: 1100, height: 700 },
     { width: 1280, height: 800 },
@@ -80,14 +93,11 @@ test('measure_panel_fits_280px_and_history_fits_240px', async ({ page }) => {
     await page.setViewportSize(viewport);
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme });
+      await checkMeasureWidth();
+      await openBoardList(page, 'Mõõtmised');
       for (const width of [240, 300]) {
-        await navHandle.press('Home');
-        for (let step = 240; step < width; step += 10) await navHandle.press('ArrowRight');
-        await expect(navHandle).toHaveAttribute('aria-valuenow', String(width));
-        expect((await bounds(context)).width).toBe(280);
-        expect((await bounds(navigator)).width).toBe(width);
-        for (const target of [context, measure, measure.locator('form'), lastSaved, history])
-          await fits(target);
+        await setPanelWidth(width);
+        await fits(history);
         for (const row of await rows.all()) {
           await fits(row);
           await fits(row.locator('.pcbk-measurement-row__details'));
@@ -119,22 +129,21 @@ test('measure_panel_fits_280px_and_history_fits_240px', async ({ page }) => {
   await expect(firstDelete).toHaveCSS('outline-style', 'solid');
   await expect(firstDelete).toHaveCSS('outline-width', '2px');
 
-  // A long but supported voltage must keep its complete value inside both narrow panes.
+  // A long but supported voltage must keep its complete value inside both narrow views.
   const longValue = `1${'0'.repeat(29)}`;
+  await openSelected(page);
   await input.fill(longValue);
   await input.press('Enter');
-  await expect(rows).toHaveCount(6);
   await expect(lastSaved.locator('.pcbk-last-saved__value')).toHaveText(`${longValue} V`);
+  await openBoardList(page, 'Mõõtmised');
+  await expect(rows).toHaveCount(6);
   await expect(rows.first().locator('.pcbk-measurement-row__value')).toHaveText(`${longValue} V`);
   await page.setViewportSize({ width: 1100, height: 700 });
+  await checkMeasureWidth();
+  await openBoardList(page, 'Mõõtmised');
   for (const width of [240, 300]) {
-    await navHandle.press('Home');
-    for (let step = 240; step < width; step += 10) await navHandle.press('ArrowRight');
+    await setPanelWidth(width);
     for (const target of [
-      context,
-      measure,
-      measure.locator('form'),
-      lastSaved,
       history,
       rows.first(),
       rows.first().locator('.pcbk-measurement-row__details'),

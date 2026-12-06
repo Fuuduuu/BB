@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { bounds, canvas, center, createBoard } from './photo-flow-helpers';
+import { bounds, canvas, center, createBoard, openSelected } from './photo-flow-helpers';
 
 type Point = { x: number; y: number };
 type Frame = {
@@ -198,11 +198,12 @@ test('pointer_hits_correct_pin_during_gesture', async ({ page }) => {
     expect(pointer).toBeDefined();
     active(pointer!, expected);
     expect(captured).toBe(true);
+    await openSelected(page);
     await expect(
       page.getByRole('region', { name: 'Mõõda', exact: true }).getByText('U1.3', { exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole('complementary', { name: 'Omadused', exact: true }).getByRole('heading', {
+      page.getByRole('tabpanel', { name: 'Valitud', exact: true }).getByRole('heading', {
         name: 'U1.3',
         exact: true,
       }),

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { BoardDoc, Component } from '@pcbk/domain';
-import { createBoard } from './photo-flow-helpers';
+import { createBoard, openSelected } from './photo-flow-helpers';
 
 const name = 'Sünteetiline Q1 kontaktide määramine';
 const q1: Component = {
@@ -111,7 +111,7 @@ test('schematic_pin_function_and_show_on_board', async ({ page }, testInfo) => {
 
   const { x, y } = await schematicScreenPoint(page);
   await page.mouse.click(x, y);
-  const context = page.getByRole('complementary', { name: 'Omadused', exact: true });
+  const context = await openSelected(page);
   const sectionTitle = context.getByRole('heading', { name: 'Jalgade funktsioon', exact: true });
   await expect(sectionTitle).toBeVisible();
   await expect(

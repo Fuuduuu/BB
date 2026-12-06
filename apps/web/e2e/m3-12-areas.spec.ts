@@ -1,6 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { press } from './full-flow-drawing';
-import { bounds, canvas, createBoard, dropPhoto, photo } from './photo-flow-helpers';
+import {
+  bounds,
+  canvas,
+  createBoard,
+  dropPhoto,
+  openBoardList,
+  openSelected,
+  photo,
+} from './photo-flow-helpers';
 
 async function damagedBoardPhoto(page: Page) {
   const png = await page.evaluate(() => {
@@ -74,7 +82,7 @@ test('damage_area_and_log_flow', async ({ page }) => {
   await page.mouse.up();
   const area = canvas(page).locator('[data-layer="repair.areas"]');
   await expect(area.locator('rect[data-area]')).toBeVisible();
-  const properties = page.getByRole('complementary', { name: 'Omadused', exact: true });
+  const properties = await openSelected(page);
   const note = properties.getByRole('textbox', { name: 'Märkus', exact: true });
   await note.fill('põlenud');
   await note.press('Enter');
@@ -83,16 +91,16 @@ test('damage_area_and_log_flow', async ({ page }) => {
   await page.mouse.click(clear.x, clear.y);
   await expect(note).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Logi', exact: true }).click();
-  const log = page.getByRole('tabpanel', { name: 'Logi' });
+  const log = await openBoardList(page, 'Logi');
   await expect(page.getByText('1 remonti · 1 ala', { exact: true })).toBeVisible();
   await expect(log.getByText('Puhastatud', { exact: true })).toBeVisible();
   await expect(log.getByText('Eemaldatud tahm', { exact: true })).toBeVisible();
   await expect(log.getByText('Kogu plaat', { exact: true })).toBeVisible();
   await log.getByRole('button', { name: /põlenud/i }).click();
+  await expect(log.getByText('Ristkülik', { exact: true })).toBeVisible();
+  await openSelected(page);
   await expect(note).toHaveValue('põlenud');
   await expect(properties.getByRole('button', { name: 'Eemalda ala' })).toBeVisible();
-  await expect(log.getByText('Ristkülik', { exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('status').filter({ hasText: 'Salvestatud' })).toBeVisible();
   await page.mouse.move(8, 8);

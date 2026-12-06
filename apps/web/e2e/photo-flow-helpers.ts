@@ -9,6 +9,26 @@ export const canvasViewport = (page: Page) => canvas(page).locator('..');
 export const photo = (page: Page) => page.locator('image[data-layer="photo.image"]');
 export const undo = (page: Page) => page.getByRole('button', { name: 'Võta tagasi', exact: true });
 
+async function openNavigatorTab(page: Page, name: 'Valitud' | 'Plaat') {
+  const show = page.getByRole('button', { name: 'Näita navigaatorit', exact: true });
+  if (await show.isVisible()) await show.click();
+  await page.getByRole('tab', { name, exact: true }).click();
+}
+
+export async function openSelected(page: Page) {
+  await openNavigatorTab(page, 'Valitud');
+  return page.getByRole('tabpanel', { name: 'Valitud', exact: true });
+}
+
+export async function openBoardList(
+  page: Page,
+  name: 'Komponendid' | 'Võrgud' | 'Mõõtmised' | 'Logi',
+) {
+  await openNavigatorTab(page, 'Plaat');
+  await page.getByRole('tab', { name, exact: true }).click();
+  return page.getByRole('tabpanel', { name, exact: true });
+}
+
 export async function bounds(target: Locator) {
   await expect(target).toBeVisible();
   const box = await target.boundingBox();

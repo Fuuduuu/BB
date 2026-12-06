@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
-import { bounds, canvas, center, dropPhoto, photo } from './photo-flow-helpers';
+import {
+  bounds,
+  canvas,
+  center,
+  dropPhoto,
+  openBoardList,
+  openSelected,
+  photo,
+} from './photo-flow-helpers';
 
 type Point = { x: number; y: number };
 
@@ -174,7 +182,7 @@ test('scale_from_footprint_end_to_end', async ({ page }) => {
     await expectPhotoPoint(page, pin8, targetB);
     await dialog.getByRole('button', { name: 'Kasuta mõõtkavaks', exact: true }).click();
 
-    const properties = page.getByRole('complementary', { name: 'Omadused', exact: true });
+    const properties = await openSelected(page);
     await expect(properties.getByRole('textbox', { name: 'Mõõtkava X', exact: true })).toHaveValue(
       '1',
     );
@@ -240,6 +248,7 @@ test('align_enter_on_other_button_keeps_scale', async ({ page }) => {
   });
   await expect(question).toBeVisible();
 
+  await openBoardList(page, 'Võrgud');
   const components = page.getByRole('tab', { name: 'Komponendid', exact: true });
   await expect(components).toHaveAttribute('aria-selected', 'false');
   await components.focus();

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { BoardDoc, EndRef, Vec2 } from '@pcbk/domain';
-import { canvas, center } from './photo-flow-helpers';
+import { canvas, center, openBoardList } from './photo-flow-helpers';
 
 export type Fixture = Awaited<ReturnType<typeof fixture>>;
 
@@ -44,7 +44,7 @@ export const jumpers = (page: Page) => page.locator('[data-layer="connections.tr
 export const wires = (page: Page) =>
   page.locator('[data-layer="connections.schematic"] [data-drawing="wire"]');
 export const properties = (page: Page) =>
-  page.getByRole('complementary', { name: 'Omadused', exact: true });
+  page.getByRole('tabpanel', { name: 'Valitud', exact: true });
 
 export const row = (page: Page, ref: string) =>
   page.getByRole('listitem').filter({
@@ -107,7 +107,7 @@ export async function clickSchematicPin(page: Page, id: string, pin: string) {
 
 export async function placeSymbols(page: Page, refs: readonly [string, Vec2][]) {
   await view(page, 'Skeem');
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   await page.getByRole('radio', { name: /^Paigutamata \(/ }).click();
   for (const [ref, at] of refs) {
     await row(page, ref).getByRole('button', { name: 'Paiguta skeemile', exact: true }).click();

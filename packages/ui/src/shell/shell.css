@@ -122,6 +122,9 @@
 .pcbk-canvas {
   grid-column: 3;
 }
+.pcbk-navigator {
+  position: relative;
+}
 .pcbk-navigator,
 .pcbk-tabpanel {
   display: flex;

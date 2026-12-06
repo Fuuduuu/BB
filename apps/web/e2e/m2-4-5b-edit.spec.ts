@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { BoardDoc, Component, Vec2 } from '@pcbk/domain';
 import {
+  bounds,
   canvas,
   center,
   createBoard,
@@ -172,11 +173,16 @@ test('edit_schematic_wire', async ({ page }, testInfo) => {
   await expect(handle).toBeVisible();
   await page.getByRole('button', { name: 'Sobita', exact: true }).click();
   const zoom = page.locator('.pcbk-view-controls').getByText(/^\d+ %$/);
-  await expect.poll(async () => Number.parseInt(await zoom.innerText(), 10)).toBeLessThan(55);
+  const { width } = await bounds(schematicCanvas(page).locator('..'));
+  // Fit uses 90% of the visible width, about 1136 px with the left panel and no right inset.
+  // At 96 dpi the 420 mm sheet is 100% at 420 × 96 / 25.4 px, so fit is about 64%.
+  const fitLimit = Math.ceil(((0.9 * width) / (420 * (96 / 25.4))) * 100);
+  const zoomPercent = async () => Number.parseInt(await zoom.innerText(), 10);
+  await expect.poll(zoomPercent).toBeLessThanOrEqual(fitLimit);
   await expect(schematicCanvas(page)).toHaveCSS('transform', 'none');
   const anchor = await center(handle);
   await page.mouse.move(anchor.x, anchor.y);
-  await page.mouse.wheel(0, -440);
+  await page.mouse.wheel(0, Math.round(Math.log((await zoomPercent()) / 100) / 0.002));
   await expect(zoom).toHaveText(/^(?:9\d|10\d|11\d) %$/);
   await expect(schematicCanvas(page)).toHaveCSS('transform', 'none');
   const symbols = page.locator('[data-layer="schematic.symbols"] [data-symbol]');

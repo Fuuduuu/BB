@@ -6,14 +6,15 @@ import {
   canvasViewport,
   center,
   dropPhoto,
+  openBoardList,
+  openSelected,
   photo,
   reopen,
   screenshotMarks,
   syntheticPhoto,
 } from './photo-flow-helpers';
 
-const properties = (page: Page) =>
-  page.getByRole('complementary', { name: 'Omadused', exact: true });
+const properties = (page: Page) => page.getByRole('tabpanel', { name: 'Valitud', exact: true });
 const readings = (page: Page) => page.locator('[data-layer="measurements.readings"]');
 const pins = (page: Page, componentId: string) =>
   page.locator(`[data-layer="components.pins"] [data-component="${componentId}"] [data-pin]`);
@@ -53,6 +54,7 @@ async function choosePackage(page: Page, id: string, count: string) {
   const body = page.locator(`[data-layer="components.bodies"] [data-component="${id}"]`);
   const at = await center(body);
   await page.mouse.click(at.x, at.y);
+  await openSelected(page);
   const summary = properties(page).locator('summary').filter({ hasText: 'Korpus' });
   if ((await summary.locator('..').getAttribute('open')) === null) await summary.click();
   await properties(page).getByRole('button', { name: 'Muuda', exact: true }).click();
@@ -93,14 +95,16 @@ test('m1_3_technician_flow', async ({ page }) => {
     page.locator(`[data-layer="components.bodies"] [data-component="${u1}"]`),
   );
   await page.mouse.click(u1At.x, u1At.y);
+  await openSelected(page);
   await expect(properties(page)).toBeVisible();
+  const navigator = page.getByRole('complementary', { name: 'Navigaator', exact: true });
   const topbar = page.locator('.pcbk-topbar');
-  await topbar.getByRole('button', { name: 'Peida omadused', exact: true }).click();
+  await topbar.getByRole('button', { name: 'Peida navigaator', exact: true }).click();
   await clickPin(page, u1, '3');
-  await expect(properties(page)).toHaveCount(0);
+  await expect(navigator).toHaveCount(0);
   await expect(pin(page, u1, '3').locator('[stroke="var(--sel)"]')).toHaveCount(1);
   await clickPin(page, u2, '4');
-  await expect(properties(page)).toHaveCount(0);
+  await expect(navigator).toHaveCount(0);
   await expect(pin(page, u2, '4').locator('[stroke="var(--sel)"]')).toHaveCount(1);
   await expect(pins(page, u1).locator('[stroke="var(--sel)"]')).toHaveCount(0);
 
@@ -140,7 +144,7 @@ test('m1_3_technician_flow', async ({ page }) => {
   await expect(readings(page).getByText('4,73 V', { exact: true })).toBeVisible();
   await expect(readings(page).getByText('3,3 V', { exact: true })).toHaveCount(0);
 
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  await openBoardList(page, 'Mõõtmised');
   const rows = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true }).getByRole('listitem');
   const original = rows.filter({ has: page.getByText('U2.4', { exact: true }) });
   const added = rows.filter({ has: page.getByText('U1.12', { exact: true }) });
@@ -158,7 +162,6 @@ test('m1_3_technician_flow', async ({ page }) => {
   await expect(readings(page).getByText('3,3 V', { exact: true })).toBeVisible();
   await expect(readings(page).getByText('4,73 V', { exact: true })).toBeVisible();
 
-  await topbar.getByRole('button', { name: 'Peida omadused', exact: true }).click();
   await topbar.getByRole('button', { name: 'Peida navigaator', exact: true }).click();
   await page.getByRole('button', { name: 'Vähenda', exact: true }).click();
   await expect
@@ -169,7 +172,7 @@ test('m1_3_technician_flow', async ({ page }) => {
   const marks = await screenshotMarks(page);
   await reopen(page, 'orientiirid');
   await expect(properties(page)).toHaveCount(0);
-  await expect(page.getByRole('complementary', { name: 'Navigaator', exact: true })).toHaveCount(0);
+  await expect(navigator).toHaveCount(0);
   await expect(canvas(page).locator('[data-view]')).toHaveAttribute('transform', view!);
   await expect(photo(page)).toHaveAttribute('width', '800');
   await expect(photo(page)).toHaveAttribute('height', '600');

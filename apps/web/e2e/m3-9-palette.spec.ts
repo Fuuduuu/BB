@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fixture, press, schematicCanvas } from './full-flow-drawing';
-import { canvas, canvasViewport, center, createBoard } from './photo-flow-helpers';
+import { canvas, canvasViewport, center, createBoard, openBoardList } from './photo-flow-helpers';
 
 test('command_palette_finds_and_runs_command', async ({ page }) => {
   const name = 'Käsupaleti katseplaat';
@@ -16,7 +16,7 @@ test('command_palette_finds_and_runs_command', async ({ page }) => {
   const at = await center(canvasViewport(page));
   await page.mouse.click(at.x, at.y);
   await page.keyboard.press('Escape');
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
   const selectU1 = page.getByRole('button', { name: 'Vali U1', exact: true });
   await selectU1.click();
   await expect(selectU1).toHaveAttribute('aria-pressed', 'true');

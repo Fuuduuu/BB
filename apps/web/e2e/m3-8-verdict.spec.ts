@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { clickBoardPin } from './full-flow-drawing';
-import { canvas, canvasViewport, center, createBoard } from './photo-flow-helpers';
+import { canvas, canvasViewport, center, createBoard, openBoardList } from './photo-flow-helpers';
 
 async function assignPair(page: Page, component: string, a: string, b: string, role: string) {
   await clickBoardPin(page, component, a);
@@ -9,8 +9,7 @@ async function assignPair(page: Page, component: string, a: string, b: string, r
   await clickBoardPin(page, component, b);
   await page.keyboard.up('Shift');
   await page.keyboard.press('c');
-  await page.getByRole('tab', { name: 'Võrgud', exact: true }).click();
-  const nets = page.getByRole('tabpanel', { name: 'Võrgud', exact: true });
+  const nets = await openBoardList(page, 'Võrgud');
   await nets.getByRole('button', { name: / · 2 liiget$/ }).click();
   const chip = nets.getByRole('button', { name: role, exact: true });
   await chip.click();
@@ -61,8 +60,7 @@ test('measure_verdict_colours_pill_on_board', async ({ page }) => {
   await expect(low).toBeVisible();
   await expect(low).toHaveAttribute('stroke', 'var(--danger)');
   await expect(ok).toBeVisible();
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
-  const list = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
+  const list = await openBoardList(page, 'Mõõtmised');
   await expect(list.getByRole('listitem').getByText('OK', { exact: true })).toBeVisible();
   await expect(list.getByText('Madal', { exact: true })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Salvestatud' })).toBeVisible();

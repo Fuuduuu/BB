@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { clickBoardPin, fixture, press, view } from './full-flow-drawing';
-import { canvasViewport, center, createBoard } from './photo-flow-helpers';
+import {
+  canvasViewport,
+  center,
+  createBoard,
+  openBoardList,
+  openSelected,
+} from './photo-flow-helpers';
 
 async function prepareMeasurement(page: Page, name: string) {
   await createBoard(page, name);
@@ -21,8 +27,7 @@ async function prepareMeasurement(page: Page, name: string) {
   await clickBoardPin(page, id, '44');
   await page.keyboard.up('Shift');
   await page.keyboard.press('c');
-  await page.getByRole('tab', { name: 'Võrgud', exact: true }).click();
-  const nets = page.getByRole('tabpanel', { name: 'Võrgud', exact: true });
+  const nets = await openBoardList(page, 'Võrgud');
   await nets.getByRole('button', { name: / · 2 liiget$/ }).click();
   const ground = nets.getByRole('button', { name: 'GND', exact: true });
   await ground.click();
@@ -81,16 +86,18 @@ test('measure_state_survives_tool_tab_and_view_switch', async ({ page }) => {
   await expect(page.getByText('Klõpsa jalal, kus on must sond', { exact: true })).toBeVisible();
   await expectDraft();
   await page.keyboard.press('Escape');
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
-  const measurements = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
+  const measurements = await openBoardList(page, 'Mõõtmised');
   const filter = measurements.getByRole('combobox', { name: 'Hinnang', exact: true });
   await filter.selectOption({ label: 'Kahtlased' });
   await expect(measurements.getByText('Filtrile vastavaid mõõtmisi pole.')).toBeVisible();
+  await openSelected(page);
   await expectDraft();
-  await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+  await openBoardList(page, 'Komponendid');
+  await openSelected(page);
   await expectDraft();
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  await openBoardList(page, 'Mõõtmised');
   await expect(filter.locator('option:checked')).toHaveText('Kahtlased');
+  await openSelected(page);
   await view(page, 'Skeem');
   await expectDraft();
   await view(page, 'Plaat');

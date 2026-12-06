@@ -8,11 +8,21 @@ import {
   placeSymbols,
   positions,
   press,
+  properties,
   schematicCanvas,
   traces,
   view,
 } from './full-flow-drawing';
-import { bounds, canvas, center, dropPhoto, photo, reopen } from './photo-flow-helpers';
+import {
+  bounds,
+  canvas,
+  center,
+  dropPhoto,
+  openBoardList,
+  openSelected,
+  photo,
+  reopen,
+} from './photo-flow-helpers';
 
 type Point = { x: number; y: number };
 
@@ -36,8 +46,6 @@ const placements = {
 } as const;
 
 const library = (page: Page) => page.getByRole('tabpanel', { name: 'Teek', exact: true });
-const properties = (page: Page) =>
-  page.getByRole('complementary', { name: 'Omadused', exact: true });
 const field = (page: Page, name: string) =>
   properties(page).getByRole('textbox', { name, exact: true });
 const bodies = (page: Page) => page.locator('[data-layer="components.bodies"] [data-component]');
@@ -104,6 +112,7 @@ async function clickMarker(page: Page, marker: Locator) {
 
 async function selectComponent(page: Page, id: string, ref: string) {
   await clickMarker(page, body(page, id).locator('polygon').first());
+  await openSelected(page);
   await expect(field(page, 'Tähis')).toHaveValue(ref);
 }
 
@@ -331,7 +340,7 @@ test('full_flow_steps_10_to_11', async ({ page }) => {
     await expect(dialog).toHaveCount(0);
   }
   await view(page, 'Plaat');
-  await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+  await openBoardList(page, 'Mõõtmised');
   const list = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
   const rows = (at: string) =>
     list.getByRole('listitem').filter({ has: page.getByText(at, { exact: true }) });
@@ -352,18 +361,21 @@ test('full_flow_steps_10_to_11', async ({ page }) => {
     await block.getByRole('combobox', { name: 'Toide' }).selectOption('on');
     await voltage.fill('4,98');
     await voltage.press('Enter');
+    await openBoardList(page, 'Mõõtmised');
     await expect(vcc).toContainText('→ J2.4');
     await expect(vcc.locator('[data-verdict]')).toHaveText('OK');
     await clickPin('U2', '3');
+    await openSelected(page);
     await expect(red).toContainText('U2.3');
     await block.getByRole('combobox', { name: 'Toide' }).selectOption('on');
     await voltage.fill('4,2');
     await voltage.press('Enter');
+    await openBoardList(page, 'Mõõtmised');
     await expect(vbus).toContainText('→ J2.4');
     await expect(vbus.locator('[data-verdict]')).toHaveText('Madal');
   });
   await test.step('11: C1 vahetus, kordusmõõtmine ja VBUS-i rajaparandus', async () => {
-    await page.getByRole('tab', { name: 'Komponendid', exact: true }).click();
+    await openBoardList(page, 'Komponendid');
     await page.getByRole('radio', { name: /^Plaadil \(/ }).click();
     await page.getByRole('button', { name: 'Vali C1', exact: true }).click();
     await press(page, 'Shift+F10');
@@ -372,13 +384,14 @@ test('full_flow_steps_10_to_11', async ({ page }) => {
     const action = dialog.getByRole('combobox', { name: 'Toiming' }).locator('option:checked');
     await expect(action).toHaveText('Vahetatud');
     await dialog.getByRole('button', { name: 'Salvesta' }).click();
-    await page.getByRole('tab', { name: 'Mõõtmised', exact: true }).click();
+    await openBoardList(page, 'Mõõtmised');
     await expect(vcc.locator('[data-stale]')).toHaveText('Enne remonti');
     await expect(vbus.locator('[data-verdict]')).toHaveText('Madal');
     await vcc.getByRole('button', { name: 'Mõõda uuesti' }).click();
     await expect(red).toContainText('U1.8');
     await voltage.fill('4,99');
     await voltage.press('Enter');
+    await openBoardList(page, 'Mõõtmised');
     await expect(vcc.locator('[data-verdict]')).toHaveText('OK');
     const start = await center(pin(page, f.id('U2'), '3'));
     const end = await center(pin(page, f.id('J2'), '2'));

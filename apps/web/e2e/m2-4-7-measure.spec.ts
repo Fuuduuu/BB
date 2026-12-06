@@ -112,14 +112,14 @@ test('measure_from_schematic', async ({ page }, testInfo) => {
   const voltage = measure.getByRole('textbox', { name: 'Pinge', exact: true });
   const pinTitle = (pinId: string) =>
     page
-      .getByRole('complementary', { name: 'Omadused', exact: true })
+      .getByRole('tabpanel', { name: 'Valitud', exact: true })
       .getByRole('heading', { name: `U1.${pinId}`, exact: true });
 
   await schematic.click();
   await clickSchematicPin(page, '3');
-  await bar.getByRole('button', { name: 'Peida omadused', exact: true }).click();
+  await bar.getByRole('button', { name: 'Peida navigaator', exact: true }).click();
   await clickSchematicPin(page, '2');
-  await expect(bar.getByRole('button', { name: 'Näita omadusi', exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Näita navigaatorit', exact: true })).toBeVisible();
   await schematicCanvas(page).focus();
   await page.keyboard.press('m');
   await expect(measure, 'M opens measurement for the selected schematic pin').toBeVisible();

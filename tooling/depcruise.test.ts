@@ -64,6 +64,14 @@ test('feature UI cannot import the features registry', async () => {
   expect(violations.some(({ from }) => from.startsWith('apps/'))).toBe(false);
 });
 
+test('workflow_module_cannot_import_guide', async () => {
+  const { summary } = await cruiseFixture();
+  const violations = summary.violations.filter(({ rule }) => rule.name === 'workflow-no-guide');
+  expect(violations.map(({ from, to }) => [from, to])).toEqual([
+    ['packages/features/demo/ui/bad-guide.ts', 'packages/features/guide/contract.ts'],
+  ]);
+});
+
 test('all eight layer boundaries reject forbidden imports', async () => {
   const result = await cruiseFixture();
   expect([...new Set(result.summary.violations.map((violation) => violation.rule.name))]).toEqual(

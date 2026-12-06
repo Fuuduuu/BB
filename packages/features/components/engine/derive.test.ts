@@ -45,6 +45,7 @@ test('unplaced_keys_come_from_components_module', () => {
     modules: engineFeatures.filter(({ id }) => id === 'project' || id === 'photo'),
     reserved: [
       ...RESERVED_FIELDS,
+      'guide',
       'components',
       'measurements',
       'measureSettings',

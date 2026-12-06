@@ -12,19 +12,24 @@ test('every_registered_key_has_a_title', () => {
   expect(keys.filter((key) => !key.title?.trim()).map((key) => key.id)).toEqual([]);
 });
 
-test('product module pairs match with only guide and export as UI-only exceptions', () => {
+test('product module pairs match with export as the only UI-only exception', () => {
   const engineIds = engineFeatures.map(({ id }) => id);
   const uiIds = uiFeatures({ newId: () => 'unused' }, () => {}).map(({ id }) => id);
-  expect(UI_ONLY_MODULES).toEqual(['guide', 'export']);
+  expect(UI_ONLY_MODULES).toEqual(['export']);
+  expect(engineFeatures.find(({ id }) => id === 'guide')?.owns).toEqual(['guide']);
   expect(() =>
     assertModulePairs(engineIds, [...uiIds, ...UI_ONLY_MODULES], UI_ONLY_MODULES),
   ).not.toThrow();
   expect(() => assertModulePairs(engineIds, [...uiIds, 'home-feedback'], UI_ONLY_MODULES)).toThrow(
     /Missing engine module.*home-feedback/,
   );
-  expect(() => assertModulePairs([...engineIds, 'guide'], uiIds, UI_ONLY_MODULES)).toThrow(
-    /Missing UI module.*guide/,
-  );
+  expect(() =>
+    assertModulePairs(
+      engineIds,
+      uiIds.filter((id) => id !== 'guide'),
+      UI_ONLY_MODULES,
+    ),
+  ).toThrow(/Missing UI module.*guide/);
 });
 
 test('module mismatch names both missing counterparts', () => {

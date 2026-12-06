@@ -7,6 +7,7 @@ import { projectEngine } from './project/engine';
 import { photoEngine } from './photo/engine';
 import { repairEngine } from './repair/engine';
 import { schematicEngine } from './schematic/engine';
+import { guideEngine } from './guide/engine';
 
 export const engineFeatures = [
   projectEngine,
@@ -17,7 +18,8 @@ export const engineFeatures = [
   netsEngine,
   schematicEngine,
   repairEngine,
+  guideEngine,
 ];
 
 // Veel ehitamata moodulite väljad.
-export const RESERVED_FIELDS: DocKey[] = ['dimensions', 'outline', 'textNotes', 'guide'];
+export const RESERVED_FIELDS: DocKey[] = ['dimensions', 'outline', 'textNotes'];

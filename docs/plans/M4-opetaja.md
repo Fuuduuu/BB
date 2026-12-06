@@ -92,6 +92,19 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 
 **Testid.** `guide_panel_keeps_why_and_how_when_target_changes`, `guide_topbar_returns_keyboard_focus_to_current_lesson`, `guide_setup_lessons_open_owner_tools_and_follow_document_evidence`. Viimane hõlmab vaike-mõõtkava, juba paigutatud komponenti ja avamise järel muutumatut dokumendirevisjoni.
 
+### M4-2b · Kaardistuse täpsus · rada A
+
+**Miks (Gemini ring 2, kasutaja 2026-12-06).** M4-3 GND- ja ühendustund toetub võrkudele, rollisiltidele ja ühenduste tasemetele. Nende vead peavad olema enne tundi parandatud. See on M4 hooldusvooru reeglist erand, sest blokeerib järgmist kaarti.
+
+**Sisu.** Iga väite kohta kirjutab ehitaja kõigepealt kukkuva testi ja parandab ainult need, mis tõesti kukuvad. Mittekukkuv väide märgitakse üleandmises ümberlükatuks.
+- Komponendi või jala eemaldamisel säilinud raja võrgusilt (nt 5V, GND) tõstetakse uuele sõlmele (`detachPins`), mitte ei kustutata.
+- `removePins` puhastab ka `component.schematic.pinMap`-i, skeemisümbol ei muutu geneeriliseks kastiks.
+- `connectionLevels` läbib jadamisi ühendatud jalgu, nii et läbivus `U1.1 ↔ R1.1` üle `C1.1` märgitakse mõõdetuks samamoodi nagu `net-info` võrgus.
+- Näidu sisestamine tunneb tavalisi remonditähistusi `10K`, `4K7`, `4R7` takistusrežiimis; `k`/`M` kordaja ei kehti pinge- ja dioodirežiimis.
+- Plaadikülje vahetusel tekkiv uus sõlm saab skeemil jala asukoha, mitte komponendi keskpunkti (`flipComponentSides`).
+
+**Testid.** Kuni viis nimega testi, üks punkti kohta; nimed paneb mustandis Codex.
+
 ### M4-3 · Toiteta kaardistus ja GND · rada A
 
 **Eesmärk.** Tehnik alustab enda tuvastatud maandusest ning uurib võrke ükshaaval. Iga võrgu kohta näidatakse salvestatud läbivusi, dokumenteeritud ühendusi ja fotol joonistatud radu. Tehnik saab jätkata teise võrguga ka siis, kui eelmise võrgu mõni rada on sisekihis.
@@ -151,6 +164,11 @@ Kuva lõpus „Pingestamise otsustab tehnik.“ Tundmatu toiteallika või võrgu
 **Testid.** `safety_evidence_rule_table` (kõik tabeliread, sh sama millisekundi eri murdosad), `safety_panel_shows_measurements_and_missing_evidence_together` ja `safety_checklist_never_offers_power_on`.
 
 **Otsus (arhitekt 2026-12-04): rööpad eeltäidetakse rollist, maa valib tehnik.** Iga `kind === 'power'` rolliga võrk on tabelis oma real. Võrdlusmaa valib tehnik iga rööpa jaoks; ühe maandusvõrgu korral pakutakse seda, aga rida jääb „Maa valimata“ olekusse kuni tehniku kinnituseni. Mitme maa korral automaatset valikut pole. Rollita võrgu saab lisada käsitsi valitud jalapaarina; rida näitab siis „Toiterööpa või võrdlusmaa roll puudub“. Valik on seansiolek, dokumenti seda ei kirjutata.
+
+
+**Otsus (arhitekt 2026-12-06, Gemini ring 2): lühis rööbaste vahel ja tõendi alus.**
+1. Takistus- ja dioodirežiimis märgitakse lühisekahtlus kahe **eri toiterolli** vahel (`at.id !== ref.id`, nagu läbivusrežiimis), mitte ainult toite ja maa vahel. Praegu (`packages/domain/src/measure/evaluate.ts:68`) jääb nt 12 V ↔ 3,3 V lühis hinnanguta. Rööbastevahelise paari tabelirida muutub „Täpsemaks“ realt (O6) kohustuslikuks, kui tehnik on selle paari mõõtnud.
+2. Korras rööpa näit maa suhtes annab praegu hinnangu `none`. Tunni tõend on seetõttu iga rööpa kehtiv toiteta passiivnäit (väärtus või OL koos paari, režiimi ja ajaga), mitte hinnang `ok`. Tund ei ütle kunagi „korras“ (O7). Hilisem toiteta pingemõõtmine sama jala teise paariga ei kustuta varasema paari lühisekahtlust (valikureegel kehtib paari kaupa).
 
 ### M4-5 · Vastuvõtt v0.11.0 · rada B
 

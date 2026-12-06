@@ -62,8 +62,6 @@ export function SchematicCanvas({ registry }: { registry: UiRegistry }) {
   const deleteIds = useMemo(() => registry.deleteIds.bind(registry), [registry]);
   const view = useViewStore((state) => state.schematicView);
   const setView = useViewStore((state) => state.setSchematicView);
-  const right = useViewStore((state) => (state.contextShown ? state.contextWidth : 0));
-  const fitInsets = useMemo(() => ({ right }), [right]);
 
   useLayoutEffect(() => {
     const { schematicView, requestFit } = useViewStore.getState();
@@ -88,7 +86,6 @@ export function SchematicCanvas({ registry }: { registry: UiRegistry }) {
         onViewChange={setView}
         snapshot={snapshot}
         execute={execute}
-        fitInsets={fitInsets}
       />
       {!snapshot.doc.components.some((component) => component.schematic) && (
         <p className="pcbk-canvas-hint">{et.shell.schematicEmpty}</p>

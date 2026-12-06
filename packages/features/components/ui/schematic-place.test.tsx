@@ -128,6 +128,7 @@ test('schematic_place_from_library_and_unplaced_list', async () => {
   expect(useSessionStore.getState().toolId).toBe('select');
 
   fireEvent.click(screen.getByRole('button', { name: /^Plaat$/ }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Plaat' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Komponendid' }));
   fireEvent.click(screen.getByRole('radio', { name: 'Paigutamata (4)' }));
   const addedRow = screen.getByRole('button', { name: 'Vali ' + added.ref }).closest('li')!;

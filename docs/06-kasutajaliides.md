@@ -6,18 +6,16 @@ Visuaalne keel tuleb prototüübist ([prototype/src/app.css](../prototype/src/ap
 
 | Ala | Mõõt | Sisu |
 |---|---|---|
-| Ülariba | 40 px | navigaatori ja omaduste lülitid (`N`, `O`), projekti nimi ja salvestuse olek, edenemine, **Plaat \| Skeem**, ↶ ↷, `Ctrl+K`, Ekspordi |
-| Navigaator (vasak) | 300 px, muudetav 240–420, peidetav (`N`) | Teek · Komponendid · Mõõtmised; vahekaardid ühel real ka 240 px laiuses |
-| Lõuend (kesk) | ülejäänu | tööriistariba vasakus servas (40 px nupud), ankru- ja abisildid |
-| Kontekstipaneel (parem) | 340 px, muudetav 280–460, alati ülekattena (`O`) | valitud objekti sektsioonid või nähtav kinnitatud sektsioon; peidetud, kui mõlemad puuduvad |
-| Paneeli pealkiri | 36 px | paneeli nimi; omaduste paneelil paremal sulgemisnupp (`O`) |
+| Ülariba | 40 px | vasakpaneeli lüliti (`N`), projekti nimi ja salvestuse olek, edenemine, **Plaat \| Skeem**, ↶ ↷, `Ctrl+K`, Ekspordi |
+| Vasakpaneel | vaikimisi 300 px, muudetav 240–420 px | Teek · Plaat · Valitud. „Teek“ avab korpused, „Plaat“ koondab loendid ja „Valitud“ näitab omadusi. |
+| Lõuend | paneelist ja selle käepidemest paremale jääv laius | tööriistariba vasakus servas (40 px nupud), ankru- ja abisildid. „Sobita“ kasutab nähtavat laiust nii plaadil kui ka skeemil. |
 | Mõõteriba (all) | 36 px | foto näitamine/peitmine, „Foto sätted“, kalibreerimise nupp; suum − / + ja protsent, „Sobita“, koordinaadid; hiljem lisanduvad poole valik, kihid ja „Näita kahtlaseid“ |
 
-- Minimaalne akna suurus on 1100 × 700. Kontekstipaneel on igal laiusel ülekattena; lõuendi suurus ei muutu. Paneeli avab kasutaja ülariba nupust, `O`-ga või valitud jalal `M`-iga. Uus valik ega kinnitatud sektsiooni nähtavaks muutumine kasutaja peidetud paneeli ei ava.
-- Omadused on nähtavad ainult avatud olekus ning valiku või nähtava kinnitatud sektsiooni korral. Ülariba nupp näitab tegeliku nähtavuse järgi „Näita omadusi“ või „Peida omadused“. Kui valikut ega kinnitatud sektsiooni pole, on nupp keelatud pealkirjaga „Omadused · vali komponent või jalg“ ning `O` ei muuda paneeli eelistust.
-- Omaduste päise sulgemisnupp peidab paneeli ja viib fookuse ülariba omaduste nupule. Mõlema ülariba paneelinupu vaskne täide järgib `aria-expanded` olekut; täide on ainult avatud paneelil.
-- Jala valikul on omadustes kinnitatud Mõõda-plokk, ainult valitud jala kaart (tähis, nimi, NC ja „← Komponent“) ning selle jala mõõtmised. Komponendi valikul jääb alles komponendi vorm koos jalgade tabeliga.
-- Paneelide laius ja olek (avatud/kokku pandud) jäävad meelde.
+- Minimaalne akna suurus on 1100 × 700. Paneeli saab peita ja sama laiusega taasavada ülariba lülitist või klahviga `N`. Lõuendil valimine säilitab avatud vahekaardi ja paneeli nähtavuse.
+- „Plaat“ sisaldab alamloendeid „Komponendid“, „Võrgud“, „Mõõtmised“ ja „Logi“ ka skeemivaates. Uue valiku korral ilmub teiste vahekaartide kasutajale „Valitud“ juurde ekraanilugejale loetav täpp. „Valitud“ avamine eemaldab täpi.
+- `O` avab paneelis „Valitud“. Sealt viib `Esc` fookuse lõuendile. Kinnitatud sektsioonid ilmuvad enne omadusi ja võivad olla nähtavad ka tühja valikuga.
+- Jala valikul näitab „Valitud“ Mõõda-plokki ning selle all jala omadusi ja ajalugu. Komponendi valikul näeb komponendi vormi ja jalgade tabelit.
+- Projekti taasavamisel taastuvad paneeli laius, nähtavus ja „Teek“ või „Plaat“. Kui ees oli „Valitud“, avaneb „Plaat“ viimati kasutatud alamloendiga.
 - Fotota plaadil on alumisel ribal „Lisa foto“. Fotoga plaadil on selles järjekorras foto lüliti, „Foto sätted“ ja kalibreerimise olek („Kalibreerimata“ või px/mm). Kaks Tab-vajutust fotolülitilt viivad kalibreerimiseni. Suumi märkide „−“ ja „+“ ligipääsetavad nimed ning vihjed on „Vähenda“ ja „Suurenda“.
 - „Foto sätted“ avab nupu kohal mittemodaalse paneeli: läbipaistvus, kontrast, „Hall“, „Pööra 90°“, „Peegelda“. Esimene liugur saab fookuse; Tab liigub edasi kalibreerimisnupule fookust lõksustamata. Escape sulgeb paneeli ja tagastab fookuse nupule; välisklõps jätab fookuse klõpsatud kohta. Foto kadumine ja seansivahetus sulgevad paneeli; pööramine ja peegeldamine jätavad selle avatuks. Paneel ei muuda riba ega lõuendi mõõte.
 - Navigaatori vahekaardinimed on ilma loendurita. Aktiivse paneeli kohal on 12 px kokkuvõte: näiteks „12 plaadil · 3 paigutamata“, „1 mõõtmine“ või „1500 mõõtmist“. Nulli korral vastav osa puudub; tühjal paneelil ja Teegis kokkuvõtet pole.
@@ -138,7 +136,7 @@ Silt ja rollimärk liiguvad jala või liitepunktiga kaasa juba lohistamise ajal.
 
 ## Mõõtmiste loend
 
-Mõõda, musta sondi valik, Piiks ja kiirühendus töötavad ka skeemil. Jala valik näitab Mõõda-plokki avatud omaduste paneelis. Peidetud paneeli avab `M` või jala kontekstimenüü „Mõõda“. Valitud jalg, must sond ja salvestamata näit püsivad ülariba nuppudega vaadet vahetades. Iga mustand kuulub oma sondipaarile.
+Mõõda, musta sondi valik, Piiks ja kiirühendus töötavad ka skeemil. Jalal `M` või jala menüükäsk „Mõõda“ avab „Valitud“ ja viib fookuse mõõteväärtuse väljale, läbivusrežiimis mõõtmisnupule. Ploki all on selle jala mõõtmised, sealhulgas näidud, kus jalg oli must sond. Kogu plaadi ajalugu asub „Plaat → Mõõtmised“. Sondipaar ja selle salvestamata näit säilivad nii paneeli vahekaarti kui ka plaadi- ja skeemivaadet vahetades.
 
 Skeemil on mõõdetud jala otsas 1,5 px neutraalne `--ink-2` ring. Musta sondi otsa tähistavad sinine `--bottom` ring ja tekst „Must sond“. Piiksu nupud ning ankrumärk järgivad skeemijala otsa ka suumides.
 
@@ -146,7 +144,7 @@ Aktiivse Piiksu (`B`) must ankur säilib sama projekti Plaat ↔ Skeem vahetusel
 
 - Ajaloo rea esimene rida on 15 px poolpaksus monokirjas väärtus, teine rida 12 px monokirjas sondipaar. Toiteolek ja kellaaeg on kolmandal real 11 px kõrvaltekstina ning jäävad samale reale.
 - Paremal on 28 px veerus prügikastiikooniga kustutamisnupp. Nupu ligipääsetav nimi on „Kustuta mõõtmine {väärtus} {paar}“, kohtspikker „Kustuta mõõtmine“ ja klaviatuurifookus nähtav. Kustutamise, tagasivõtmise ning veateate käitumine säilib.
-- Mõõtevorm ja viimase salvestuse plokk mahuvad 280 px omaduste paani; ajalugu mahub 240 ja 300 px navigaatorisse ilma horisontaalse kerimiseta.
+- Mõõtevorm ja viimase salvestuse plokk asuvad vahekaardil „Valitud“. Mõõtmiste ajalugu mahub 240 ja 300 px vasakpaneeli ilma horisontaalse kerimiseta.
 
 ## Klaviatuur
 
@@ -162,7 +160,7 @@ Aktiivse Piiksu (`B`) must ankur säilib sama projekti Plaat ↔ Skeem vahetusel
 | `P` | Punkt plaadil | `Ctrl+Z` / `Ctrl+Y` | tagasi / uuesti |
 | `A` | Joonda kahe jalaga | `Ctrl+K` | käsupalett |
 | `D` | Mõõtjoon | `Ctrl+Tab` | Plaat ↔ Skeem |
-| `N` / `O` | näita/peida navigaatorit / omadusi | `0` / `+` / `−` | sobita / suumi |
+| `N` / `O` | Näita või peida paneel / Valitud | `0` / `+` / `−` | sobita / suumi |
 | `K` | Kalibreeri | `Esc` | katkesta → tagasi Vali tööriista → tühjenda valik |
 | `X` | Märgi kahjustatud ala | `?` | kiirklahvide abi |
 | `S` (hoia all) | puhas foto: ainult foto, joonisteta (plaadivaates, [M3-5](tasks/M3-5.md)) | | |

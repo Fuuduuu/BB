@@ -10,7 +10,7 @@ import {
   schematicMeasureDoc,
   unitView,
 } from '../__tests__/schematic-workspace';
-import { pinRef } from '../__tests__/workspace';
+import { openSelected, pinRef } from '../__tests__/workspace';
 import { useMeasureStore } from './measure-store';
 
 test('quick_connect_works_on_schematic', async () => {
@@ -244,6 +244,7 @@ test('probe_and_beep_work_on_schematic', async () => {
     await mountSchematicMeasure(doc);
 
   clickPin('3');
+  openSelected();
   fireEvent.click(screen.getByRole('button', { name: 'Vali musta sondi jalg' }));
   clickPin('4');
   expect(useMeasureStore.getState().blackProbe).toEqual(pinRef('4'));
@@ -297,7 +298,7 @@ test('measurement_draft_survives_view_switch', async () => {
     { view: 'Plaat' },
   );
   const value = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Pinge' });
-  const panel = () => screen.queryByRole('complementary', { name: 'Omadused' });
+  const panel = () => screen.queryByRole('complementary', { name: 'Navigaator' });
   const expectProbes = (pinId: string) => {
     expect(useSessionStore.getState().selection.items).toEqual([
       { kind: 'pin', id: pinId, componentId: 'cmp_u1' },
@@ -307,10 +308,10 @@ test('measurement_draft_survives_view_switch', async () => {
     ).toBeTruthy();
     expect(within(screen.getByRole('group', { name: 'Must sond' })).getByText('U1.4')).toBeTruthy();
   };
-  const hidePanel = () =>
-    fireEvent.click(within(panel()!).getByRole('button', { name: 'Peida omadused' }));
+  const hidePanel = () => fireEvent.click(screen.getByRole('button', { name: 'Peida navigaator' }));
 
   clickPin('1');
+  openSelected();
   fireEvent.click(screen.getByRole('button', { name: 'Vali musta sondi jalg' }));
   clickPin('4');
   fireEvent.change(value(), { target: { value: '3,26' } });

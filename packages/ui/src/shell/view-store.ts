@@ -8,13 +8,15 @@ import type { Theme } from './theme-storage';
 export type { Theme } from './theme-storage';
 
 type ActiveView = 'board' | 'schematic';
+type PanelTab = 'library' | 'board' | 'selected';
 type RevealRequest = { view: ActiveView; at: Vec2 };
 
 interface ViewStore extends Required<Omit<ViewState, 'schematicView'>> {
   activeView: ActiveView;
   schematicView: BoardView | null;
   theme: Theme;
-  contextShown: boolean;
+  panelTab: PanelTab;
+  boardTab: string;
   photoPeek: boolean;
   setPhotoPeek(on: boolean): void;
   fitRequest: number;
@@ -27,9 +29,10 @@ interface ViewStore extends Required<Omit<ViewState, 'schematicView'>> {
   setNavigatorWidth(width: number): void;
   setNavigatorOpen(open: boolean): void;
   setNavigatorTab(tab: string): void;
+  setPanelTab(tab: PanelTab): void;
+  openSelected(): void;
   setContextWidth(width: number): void;
   setContextOpen(open: boolean): void;
-  setContextShown(shown: boolean): void;
   setBoardView(view: BoardView): void;
   setActiveView(view: ActiveView): void;
   toggleView(): void;
@@ -44,13 +47,25 @@ function clamp(width: number, min: number, max: number, fallback: number) {
   return Number.isFinite(width) ? Math.max(min, Math.min(max, width)) : fallback;
 }
 
+function restoredPanel(
+  tab = DEFAULT_VIEW_STATE.navigatorTab,
+): Pick<ViewStore, 'navigatorTab' | 'panelTab' | 'boardTab'> {
+  const navigatorTab = tab || DEFAULT_VIEW_STATE.navigatorTab;
+  const library = navigatorTab === 'library';
+  return {
+    navigatorTab,
+    panelTab: library ? 'library' : 'board',
+    boardTab: library ? DEFAULT_VIEW_STATE.navigatorTab : navigatorTab,
+  };
+}
+
 export const useViewStore = create<ViewStore>((set, get) => ({
   ...DEFAULT_VIEW_STATE,
+  ...restoredPanel(),
   boardView: normalizeBoardView(undefined),
   schematicView: null,
   activeView: 'board',
   modules: {},
-  contextShown: false,
   photoPeek: false,
   setPhotoPeek: (photoPeek) => {
     if (get().photoPeek !== photoPeek) set({ photoPeek });
@@ -68,11 +83,24 @@ export const useViewStore = create<ViewStore>((set, get) => ({
   setNavigatorWidth: (width) =>
     set({ navigatorWidth: clamp(width, 240, 420, DEFAULT_VIEW_STATE.navigatorWidth) }),
   setNavigatorOpen: (navigatorOpen) => set({ navigatorOpen }),
-  setNavigatorTab: (tab) => set({ navigatorTab: tab || DEFAULT_VIEW_STATE.navigatorTab }),
+  setNavigatorTab: (tab) => {
+    if (tab === 'library') get().setPanelTab('library');
+    else set(restoredPanel(tab));
+  },
+  setPanelTab: (panelTab) =>
+    set(({ boardTab }) => ({
+      panelTab,
+      navigatorTab: panelTab === 'library' ? 'library' : boardTab,
+    })),
+  openSelected: () => {
+    const { navigatorOpen, panelTab, boardTab } = get();
+    if (!navigatorOpen || panelTab !== 'selected') {
+      set({ navigatorOpen: true, panelTab: 'selected', navigatorTab: boardTab });
+    }
+  },
   setContextWidth: (width) =>
     set({ contextWidth: clamp(width, 280, 460, DEFAULT_VIEW_STATE.contextWidth) }),
   setContextOpen: (contextOpen) => set({ contextOpen }),
-  setContextShown: (contextShown) => set({ contextShown }),
   setBoardView: (boardView) => set({ boardView: normalizeBoardView(boardView) }),
   setActiveView: (activeView) => set({ activeView }),
   toggleView: () =>
@@ -89,7 +117,6 @@ export const useViewStore = create<ViewStore>((set, get) => ({
       fitRequest: 0,
       revealRequest: null,
       zoomRequest: { sequence: 0, factor: 1 },
-      contextShown: false,
       photoPeek: false,
       navigatorWidth: clamp(
         view?.navigatorWidth ?? DEFAULT_VIEW_STATE.navigatorWidth,
@@ -97,7 +124,7 @@ export const useViewStore = create<ViewStore>((set, get) => ({
         420,
         DEFAULT_VIEW_STATE.navigatorWidth,
       ),
-      navigatorTab: view?.navigatorTab || DEFAULT_VIEW_STATE.navigatorTab,
+      ...restoredPanel(view?.navigatorTab),
       navigatorOpen: view?.navigatorOpen ?? DEFAULT_VIEW_STATE.navigatorOpen,
       contextWidth: clamp(
         view?.contextWidth ?? DEFAULT_VIEW_STATE.contextWidth,
@@ -127,10 +154,10 @@ export const useViewStore = create<ViewStore>((set, get) => ({
   reset: () =>
     set({
       ...DEFAULT_VIEW_STATE,
+      ...restoredPanel(),
       schematicView: null,
       activeView: 'board',
       modules: {},
-      contextShown: false,
       photoPeek: false,
       fitRequest: 0,
       revealRequest: null,

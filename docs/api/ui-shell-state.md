@@ -99,6 +99,11 @@ export const et: {
         readonly projectName: "Projekti nimi";
         readonly untitled: "Nimetu plaat";
         readonly navigator: "Navigaator";
+        readonly togglePanel: "Näita või peida paneel";
+        readonly libraryTab: "Teek";
+        readonly selectedTab: "Valitud";
+        readonly newSelection: "Uus valik";
+        readonly boardLists: "Plaadi loendid";
         readonly showNavigator: "Näita navigaatorit";
         readonly hideNavigator: "Peida navigaator";
         readonly navigatorEmpty: "Siia ilmuvad plaadi komponendid.";
@@ -294,11 +299,11 @@ export const SHELL_KEYS: {
     };
     readonly navigator: {
         readonly key: "N";
-        readonly label: "Navigaator";
+        readonly label: "Näita või peida paneel";
     };
     readonly context: {
         readonly key: "O";
-        readonly label: "Omadused";
+        readonly label: "Valitud";
     };
     readonly view: {
         readonly key: "Tab";

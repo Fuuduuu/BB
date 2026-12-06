@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect } from 'vitest';
 import { EngineProvider, useSnapshot } from '@pcbk/client';
@@ -18,6 +18,16 @@ import { uiFeatures } from '../../ui';
 const componentId = 'cmp_u1';
 const view = { zoom: 1, pan: { x: 0, y: 0 } };
 const noop = () => {};
+
+export function openSelected() {
+  fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
+}
+
+export function openBoardList(name: string) {
+  fireEvent.click(screen.getByRole('tab', { name: 'Plaat' }));
+  const lists = within(screen.getByRole('tablist', { name: 'Plaadi loendid' }));
+  fireEvent.click(lists.getByRole('tab', { name }));
+}
 
 export function pinRef(pinId: string): MeasuredPin {
   return { c: componentId, p: pinId, uid: `pin_u1_${pinId}` };

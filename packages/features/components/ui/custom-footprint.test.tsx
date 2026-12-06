@@ -4,7 +4,12 @@ import type { Snapshot } from '@pcbk/contracts';
 import { boardPads } from '@pcbk/domain/geometry';
 import { useSessionStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pointer } from '../../measurements/__tests__/workspace';
+import {
+  mountMeasurements,
+  openBoardList,
+  openSelected,
+  pointer,
+} from '../../measurements/__tests__/workspace';
 
 function mountBoard() {
   const app = mountMeasurements({
@@ -36,6 +41,7 @@ function editCustomFootprint(componentId: string) {
   act(() =>
     useSessionStore.getState().setSelection({ items: [{ kind: 'component', id: componentId }] }),
   );
+  openSelected();
   // jsdom does not implement the native details toggle.
   screen
     .getByText(/^Korpus · Kohandatud · /)
@@ -143,7 +149,7 @@ test('custom_empty_layout_takes_own_pins', () => {
   expect(component.pins).toEqual([]);
   expect(visiblePads(empty)).toEqual([]);
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Komponendid' }));
+  openBoardList('Komponendid');
   fireEvent.click(screen.getByRole('button', { name: 'Vali U1' }));
   fireEvent.keyDown(window, { key: 'j' });
   expect(useSessionStore.getState().toolId).toBe('components.addOwnPin');

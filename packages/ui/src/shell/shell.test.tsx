@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { EngineProvider, useSnapshot } from '@pcbk/client';
 import { FakeEngine, FakeProjects, snapshot } from '../../../client/src/__tests__/fakes';
 import { AppShell } from './AppShell';
@@ -221,7 +221,7 @@ test('history buttons follow the engine snapshot rather than a second UI history
     false,
   );
 });
-test('a restored context preference shows the panel after selection in a narrow window', () => {
+test('a restored panel preference survives selection in a narrow window', () => {
   const previous = window.matchMedia;
   window.matchMedia = () =>
     ({
@@ -231,33 +231,40 @@ test('a restored context preference shows the panel after selection in a narrow 
     }) as unknown as MediaQueryList;
   try {
     useViewStore.getState().restore({
+      ...useViewStore.getState().getView(),
       navigatorWidth: 300,
-      navigatorOpen: true,
+      navigatorOpen: false,
       navigatorTab: 'components',
-      contextWidth: 360,
-      contextOpen: true,
     });
     setup();
-    expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
-    expect(useViewStore.getState().contextOpen).toBe(true);
+    const pane = () => screen.queryByRole('complementary', { name: et.shell.navigator });
+    expect(pane()).toBeNull();
     act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'net', id: 'net_1' }] }));
-    expect(screen.getByRole('complementary', { name: et.shell.context })).toBeTruthy();
-    expect(useViewStore.getState().contextWidth).toBe(360);
+    expect(pane()).toBeNull();
+    expect(useViewStore.getState().navigatorOpen).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: et.shell.showNavigator }));
+    const selected = screen.getByRole('tab', { name: et.shell.selectedTab });
+    expect(selected.getAttribute('aria-selected')).toBe('false');
+    expect(selected.getAttribute('aria-description')).toBe(et.shell.newSelection);
+    expect(selected.querySelector('.pcbk-selection-dot')).toBeTruthy();
   } finally {
     window.matchMedia = previous;
   }
 });
 test('pane resizing is keyboard accessible and retains the chosen width', () => {
+  useViewStore.getState().setNavigatorWidth(350);
   setup();
   act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'net', id: 'net_1' }] }));
-  fireEvent.keyDown(screen.getByRole('separator', { name: et.shell.resizeNavigator }), {
-    key: 'ArrowRight',
-  });
-  expect(useViewStore.getState().navigatorWidth).toBe(310);
-  fireEvent.keyDown(screen.getByRole('separator', { name: et.shell.resizeContext }), {
-    key: 'ArrowLeft',
-  });
-  expect(useViewStore.getState().contextWidth).toBe(350);
+  const handle = () => screen.getByRole('separator', { name: et.shell.resizeNavigator });
+  expect(screen.getAllByRole('separator')).toHaveLength(1);
+  expect(handle().getAttribute('aria-valuenow')).toBe('350');
+  fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+  expect(useViewStore.getState().navigatorWidth).toBe(340);
+  fireEvent.keyDown(handle(), { key: 'ArrowRight' });
+  expect(useViewStore.getState().navigatorWidth).toBe(350);
+  fireEvent.click(screen.getByRole('button', { name: et.shell.hideNavigator }));
+  fireEvent.click(screen.getByRole('button', { name: et.shell.showNavigator }));
+  expect(handle().getAttribute('aria-valuenow')).toBe('350');
 });
 test('switching projects never renders the previous selection in the new project', () => {
   const restore = silenceExpectedCrash();
@@ -270,6 +277,10 @@ test('switching projects never renders the previous selection in the new project
     {
       id: 'components',
       title: 'Komponendid',
+      navigatorTabs: [
+        { id: 'components', title: 'Komponendid', render: () => <p>Komponentide loend</p> },
+        { id: 'log', title: 'Logi', render: () => <p>Tegevuste loend</p> },
+      ],
       contextSections: [
         {
           id: 'selection',
@@ -282,6 +293,7 @@ test('switching projects never renders the previous selection in the new project
   ]);
   const engine = new FakeEngine(snapshotWithComponent('cmp_old'));
   try {
+    useViewStore.getState().setNavigatorTab('log');
     render(
       <EngineProvider engine={engine} projects={new FakeProjects()}>
         <AppShell {...actions()} registry={registry} />
@@ -290,11 +302,16 @@ test('switching projects never renders the previous selection in the new project
     act(() =>
       useSessionStore.getState().setSelection({ items: [{ kind: 'component', id: 'cmp_old' }] }),
     );
-    expect(screen.getByText('Valitud')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: et.shell.selectedTab }));
+    const selected = within(screen.getByRole('tabpanel', { name: et.shell.selectedTab }));
+    expect(selected.getByText('Valitud')).toBeTruthy();
     act(() => engine.replace(snapshot('session-b', 0, 'Teine plaat')));
     expect(screen.queryByText(et.error.panel)).toBeNull();
     expect(screen.queryByText(et.shell.contextEmpty)).toBeNull();
-    expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+    expect(screen.queryByRole('tabpanel', { name: et.shell.selectedTab })).toBeNull();
+    const board = within(screen.getByRole('tabpanel', { name: et.shell.viewBoard }));
+    expect(board.getByRole('tab', { name: 'Logi', selected: true })).toBeTruthy();
+    expect(board.getByText('Tegevuste loend')).toBeTruthy();
   } finally {
     restore();
   }
@@ -352,10 +369,11 @@ test('navigator_tab_titles_have_no_counts_and_summary_shows_count', () => {
       <AppShell {...actions()} registry={registry} />
     </EngineProvider>,
   );
-  expect(screen.getByRole('tab').textContent).toBe('Komponendid');
+  const boardLists = within(screen.getByRole('tablist', { name: et.shell.boardLists }));
+  expect(boardLists.getByRole('tab').textContent).toBe('Komponendid');
   expect(screen.getByText('1 plaadil').className).toBe('pcbk-pane-summary');
   act(() => engine.replace(snapshot('session-a', 1)));
-  expect(screen.getByRole('tab').textContent).toBe('Komponendid');
+  expect(boardLists.getByRole('tab').textContent).toBe('Komponendid');
   expect(screen.queryByText('1 plaadil')).toBeNull();
 });
 

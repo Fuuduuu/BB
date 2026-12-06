@@ -15,8 +15,8 @@ interface ShellKey {
 
 export const SHELL_KEYS = {
   cancel: { key: 'Escape', shift: 'any', alt: 'any', label: et.common.cancel },
-  navigator: { key: 'N', label: et.shell.navigator },
-  context: { key: 'O', label: et.shell.context },
+  navigator: { key: 'N', label: et.shell.togglePanel },
+  context: { key: 'O', label: et.shell.selectedTab },
   view: { key: 'Tab', primary: true, shift: 'any', label: et.commandPalette.switchView },
   shortcutHelp: { key: '?', shift: 'any', label: et.shortcutHelp.title },
   commandPalette: { key: 'K', primary: true, label: et.commandPalette.title },

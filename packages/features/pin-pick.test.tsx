@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pointer, seedRemovablePins } from './measurements/__tests__/workspace';
+import {
+  mountMeasurements,
+  openSelected,
+  pointer,
+  seedRemovablePins,
+} from './measurements/__tests__/workspace';
 
 const end = (p: string) => ({ pin: { c: 'cmp_u1', p } });
 
@@ -22,6 +27,7 @@ test('black_probe_and_trace_take_the_pad_under_the_cursor', () => {
   }
 
   clickPin('3');
+  openSelected();
   const blackProbe = screen.getByRole('group', { name: 'Must sond' });
   fireEvent.click(within(blackProbe).getByRole('button', { name: 'Vali musta sondi jalg' }));
   clickBetweenPadCenters();

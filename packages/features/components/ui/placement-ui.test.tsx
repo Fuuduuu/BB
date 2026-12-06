@@ -71,6 +71,7 @@ afterEach(() => {
 
 function select(ref: string) {
   fireEvent.click(screen.getByRole('button', { name: `Vali ${ref}` }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
 }
 
 test('navigator_tab_components_opens_placed_filter', () => {
@@ -196,6 +197,7 @@ test('remove_from_board_moves_component_to_unplaced', () => {
   expect(engine.snapshot().doc.components[0]?.pins).toEqual(original.pins);
   expect(useSessionStore.getState().selection.items).toEqual([{ kind: 'component', id: 'cmp_a' }]);
   expect(screen.queryByRole('heading', { name: 'Korpus ja asend' })).toBeNull();
+  fireEvent.click(screen.getByRole('tab', { name: 'Plaat' }));
   fireEvent.click(screen.getByRole('radio', { name: 'Paigutamata (1)' }));
   expect(screen.getByRole('button', { name: 'Vali R1' })).toBeTruthy();
   expect(host.drainJournal().map((row) => row.commandId)).toEqual(['components.removeFromBoard']);

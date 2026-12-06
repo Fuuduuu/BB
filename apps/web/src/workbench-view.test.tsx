@@ -82,7 +82,7 @@ test('pan_frames_do_not_rerender_shell_panels', async () => {
   ]);
   try {
     await openWorkbenchProject(runtime, host, project.path);
-    expect(await screen.findByRole('tabpanel', { name: 'Proovipaneel' })).toBeTruthy();
+    expect(await screen.findByRole('tabpanel', { name: et.shell.libraryTab })).toBeTruthy();
     await act(async () => expect((await runtime.projects.flush()).ok).toBe(true));
     expect(panelRenders).toBeGreaterThan(0);
     const before = runtime.engine.snapshot();

@@ -4,7 +4,7 @@ import type { BoardDoc } from '@pcbk/domain';
 import { boardPads } from '@pcbk/domain/geometry';
 import { useSessionStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pointer } from '../../measurements/__tests__/workspace';
+import { mountMeasurements, openSelected, pointer } from '../../measurements/__tests__/workspace';
 
 const componentId = 'cmp_u1';
 const target = { x: 167, y: 124 };
@@ -90,6 +90,7 @@ test('own_pin_is_one_undo_step', () => {
   fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
   const withPad = engine.snapshot();
   selectComponent();
+  openSelected();
   const table = within(screen.getByRole('region', { name: 'Jalad' }));
   fireEvent.click(table.getByRole('button', { name: 'Eemalda jalg 9' }));
   expect(engine.snapshot().rev).toBe(withPad.rev + 1);
@@ -102,6 +103,7 @@ test('own_pin_is_one_undo_step', () => {
 test('pin_table_add_pin_on_placed_component_starts_own_pin_tool', () => {
   const placed = mountOwnPins();
   selectComponent();
+  openSelected();
   const before = placed.engine.snapshot();
   fireEvent.click(screen.getByRole('button', { name: 'Lisa jalg' }));
   expect(useSessionStore.getState().toolId).toBe('components.addOwnPin');
@@ -113,6 +115,7 @@ test('pin_table_add_pin_on_placed_component_starts_own_pin_tool', () => {
     useSessionStore.getState().reset('');
     const app = mountOwnPins(placement);
     selectComponent();
+    openSelected();
     fireEvent.click(screen.getByRole('button', { name: 'Lisa jalg' }));
     expect(app.engine.snapshot().doc.components[0]!.pins.at(-1)?.id).toBe('9');
     expect(useSessionStore.getState().toolId).toBe('select');

@@ -45,10 +45,9 @@ export function StartScreen({ recent, availableProjects, openAvailable, onPickPr
 
 ### `TopBar`
 ```ts
-export function TopBar({ name, status, canUndo, canRedo, onUndo, onRedo, contextAvailable, children, }: HistoryActions & {
+export function TopBar({ name, status, canUndo, canRedo, onUndo, onRedo, children, }: HistoryActions & {
     name: string;
     status: Status;
-    contextAvailable: boolean;
     children?: ReactNode;
 }): import("react").JSX.Element;
 ```

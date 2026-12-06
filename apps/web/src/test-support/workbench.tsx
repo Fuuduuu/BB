@@ -99,6 +99,7 @@ export async function mountWithComponent(name: string) {
   await openWorkbenchProject(runtime, host, project.path);
   expect(await screen.findByText(project.name)).toBeTruthy();
 
+  fireEvent.click(screen.getByRole('tab', { name: et.shell.viewBoard }));
   fireEvent.click(screen.getByRole('tab', { name: 'Komponendid' }));
   fireEvent.click(
     within(screen.getByRole('radiogroup', { name: 'Filter' })).getByRole('radio', {
@@ -110,7 +111,8 @@ export async function mountWithComponent(name: string) {
   fireEvent.click(dialog.getByRole('button', { name: componentEt.add }));
   const component = runtime.engine.snapshot().doc.components[0];
   if (!component) throw new Error('Could not add a test component');
-  const context = within(screen.getByRole('complementary', { name: et.shell.context }));
+  fireEvent.click(screen.getByRole('tab', { name: et.shell.selectedTab }));
+  const context = within(screen.getByRole('tabpanel', { name: et.shell.selectedTab }));
   expect(context.getByLabelText(componentEt.ref)).toBeTruthy();
   expect(useSessionStore.getState().selection).toEqual({
     items: [{ kind: 'component', id: component.id }],

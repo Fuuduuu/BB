@@ -2,7 +2,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { useSessionStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef } from '../__tests__/workspace';
+import { mountMeasurements, openBoardList, pinRef } from '../__tests__/workspace';
 import { pairKey, useMeasureStore } from './measure-store';
 
 test('stale_measurement_row_offers_measure_again', () => {
@@ -37,13 +37,13 @@ test('stale_measurement_row_offers_measure_again', () => {
       );
     },
   });
-  fireEvent.click(screen.getByRole('tab', { name: 'Mõõtmised' }));
-  const list = within(screen.getByRole('tabpanel', { name: 'Mõõtmised' }));
   const block = () => within(screen.getByRole('region', { name: 'Mõõda' }));
   for (const [pin, field, black] of [
     ['2', 'Takistus', 'U1.4'],
     ['1', 'Pinge', 'määramata'],
   ] as const) {
+    openBoardList('Mõõtmised');
+    const list = within(screen.getByRole('tabpanel', { name: 'Mõõtmised' }));
     const row = list.getByText('U1.' + pin).closest('li')!;
     expect(row.querySelector('[data-stale]')?.textContent).toBe('Enne remonti');
     fireEvent.click(within(row).getByRole('button', { name: 'Mõõda uuesti' }));
@@ -95,9 +95,9 @@ test('measure_again_restores_recorded_power', () => {
     store.setDraft(pairKey(at, ref), { text: '3,26', power: 'off' });
     store.setDraft(otherPair, otherDraft);
   });
-  fireEvent.click(screen.getByRole('tab', { name: 'Mõõtmised' }));
-  const list = within(screen.getByRole('tabpanel', { name: 'Mõõtmised' }));
   const openRow = (powerLabel: string) => {
+    openBoardList('Mõõtmised');
+    const list = within(screen.getByRole('tabpanel', { name: 'Mõõtmised' }));
     const row = list.getByText(powerLabel).closest('li')!;
     fireEvent.click(within(row).getByRole('button', { name: 'Mõõda uuesti' }));
     return within(screen.getByRole('region', { name: 'Mõõda' }));

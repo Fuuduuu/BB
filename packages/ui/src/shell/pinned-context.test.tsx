@@ -62,9 +62,11 @@ test('visible pinned sections are ordered above selected item sections', () => {
       },
     ]),
   );
-  expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+  fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
+  const pane = screen.getByRole('tabpanel', { name: 'Valitud' });
+  expect(within(pane).getByText(et.shell.contextEmpty)).toBeTruthy();
   act(() => useVisible.setState({ first: true, second: true }));
-  const pane = screen.getByRole('complementary', { name: et.shell.context });
+  expect(useSessionStore.getState().selection.items).toHaveLength(0);
   expect(within(pane).queryByText(et.shell.contextEmpty)).toBeNull();
   expect(within(pane).getByText('Esimene')).toBeTruthy();
   act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'net', id: 'net_1' }] }));
@@ -81,6 +83,7 @@ test('visible pinned sections are ordered above selected item sections', () => {
 test('the selection prompt stays hidden when a selected kind has no sections', () => {
   setup(new UiRegistry());
   act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'net', id: 'net_1' }] }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
   expect(screen.queryByText(et.shell.contextEmpty)).toBeNull();
 });
 
@@ -111,15 +114,15 @@ test.each([true, false])(
       ]),
     );
     fireEvent.click(
-      within(screen.getByRole('banner')).getByRole('button', { name: et.shell.hideContext }),
+      within(screen.getByRole('banner')).getByRole('button', { name: et.shell.hideNavigator }),
     );
-    expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: et.shell.navigator })).toBeNull();
     act(() => useVisible.setState({ second: false }));
-    expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: et.shell.navigator })).toBeNull();
     act(() => useVisible.setState({ second: true }));
-    expect(screen.queryByRole('complementary', { name: et.shell.context })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: et.shell.navigator })).toBeNull();
     fireEvent.keyDown(window, { key: 'o' });
-    const pane = screen.getByRole('complementary', { name: et.shell.context });
+    const pane = screen.getByRole('tabpanel', { name: 'Valitud' });
     expect(within(pane).getByText('Teine')).toBeTruthy();
   },
 );
@@ -138,6 +141,7 @@ test('replacing the registry can change the hooks for a pinned id', () => {
     return visible;
   }
   const rerender = setup(withHook(useFirstVisible, 'Esimene'));
+  fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
   rerender(withHook(() => true, 'Teine'));
   expect(screen.getByText('Teine')).toBeTruthy();
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef } from '../__tests__/workspace';
+import { mountMeasurements, openSelected, pinRef } from '../__tests__/workspace';
 
 function measureBlock() {
   return within(screen.getByRole('region', { name: 'Mõõda' }));
@@ -18,6 +18,7 @@ function chooseReference(clickPin: (id: string) => void, id: string) {
 
 test('measure_block_saves_continuity_with_beep_buttons', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('4');
   fireEvent.keyDown(voltage(), { key: '4', altKey: true });
 
@@ -57,6 +58,7 @@ test('measure_block_saves_continuity_with_beep_buttons', () => {
 
 test('measure_block_no_beep_ignores_enter_repeat', () => {
   const { clickPin, engine } = mountMeasurements();
+  openSelected();
   clickPin('4');
   fireEvent.keyDown(voltage(), { key: '4', altKey: true });
   chooseReference(clickPin, '3');
@@ -97,6 +99,7 @@ test('probe_pair_drafts_never_collide', () => {
       });
     },
   });
+  openSelected();
 
   clickPin('1');
   chooseReference(clickPin, '2');

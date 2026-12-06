@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, screen, within } from '@testing-library/react';
 import type { Measurement } from '@pcbk/domain';
-import { useSessionStore, useViewStore } from '@pcbk/ui';
+import { useSessionStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef, seedRemovablePins } from '../__tests__/workspace';
+import { mountMeasurements, openSelected, pinRef, seedRemovablePins } from '../__tests__/workspace';
 
 function measurement(overrides: Partial<Measurement> = {}): Measurement {
   return {
@@ -22,8 +22,8 @@ function measurement(overrides: Partial<Measurement> = {}): Measurement {
 function selectPin(id = '1', componentId = 'cmp_u1') {
   act(() => {
     useSessionStore.getState().setSelection({ items: [{ kind: 'pin', id, componentId }] });
-    useViewStore.getState().setContextOpen(true);
   });
+  openSelected();
 }
 
 function readings(count: number) {

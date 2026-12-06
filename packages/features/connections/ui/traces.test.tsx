@@ -4,7 +4,12 @@ import type { Measurement } from '@pcbk/domain';
 import { projectDrawingSegment, wirePath } from '@pcbk/domain/geometry';
 import { useSessionStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef, pointer } from '../../measurements/__tests__/workspace';
+import {
+  mountMeasurements,
+  openSelected,
+  pinRef,
+  pointer,
+} from '../../measurements/__tests__/workspace';
 
 const end = (junction: string) => ({ junction });
 const pinEnd = (p: string) => ({ pin: { c: 'cmp_u1', p } });
@@ -200,7 +205,8 @@ test('connection_context_shows_measured_and_warning', () => {
   });
   const selectConnection = (id: string) =>
     act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'connection', id }] }));
-  const context = () => within(screen.getByRole('complementary', { name: 'Omadused' }));
+  openSelected();
+  const context = () => within(screen.getByRole('tabpanel', { name: 'Valitud' }));
 
   selectConnection('con_measured');
   expect.soft(context().queryByText('Mõõdetud ✓')).not.toBeNull();

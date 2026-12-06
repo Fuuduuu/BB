@@ -39,12 +39,7 @@ test('navigator_open_survives_reopen_without_rev', async () => {
   }
 });
 
-test('fit_insets_follow_context_shown', async () => {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: true,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+test('fit_keeps_viewport_center_when_selection_and_panel_tab_change', async () => {
   const runtime = createRuntime();
   const project = await seedProject(runtime, 'Ujuva paneeli sobitus');
   const { host } = fakeHost();
@@ -72,27 +67,21 @@ test('fit_insets_follow_context_shown', async () => {
       const { zoom, pan } = useViewStore.getState().boardView;
       return (width / 2) * zoom + pan.x;
     };
-    expect(useViewStore.getState().contextOpen).toBe(true);
-    expect(useViewStore.getState().contextShown).toBe(false);
     expect(fittedCenter()).toBeCloseTo(500);
-
     const saveView = vi.spyOn(runtime.projects, 'saveView');
     act(() => useSessionStore.getState().setSelection({ items: [{ kind: 'net', id: 'net_fit' }] }));
-    expect(useViewStore.getState().contextShown).toBe(true);
-    // Computed visibility alone is transient and must not schedule view persistence.
+    expect(useViewStore.getState().panelTab).toBe('board');
+    // Selection alone is transient and should not schedule view persistence.
     expect(saveView).not.toHaveBeenCalled();
-    expect(fittedCenter()).toBeCloseTo(330);
-    act(() => useViewStore.getState().setContextWidth(400));
-    expect(fittedCenter()).toBeCloseTo(300);
-
-    act(() => useViewStore.getState().setContextOpen(false));
-    expect(useViewStore.getState().contextShown).toBe(false);
     expect(fittedCenter()).toBeCloseTo(500);
-    act(() => useViewStore.getState().setContextOpen(true));
-    expect(fittedCenter()).toBeCloseTo(300);
-    act(() => useSessionStore.getState().setSelection({ items: [] }));
-    expect(useViewStore.getState().contextOpen).toBe(true);
-    expect(useViewStore.getState().contextShown).toBe(false);
+    act(() => useViewStore.getState().openSelected());
+    expect(fittedCenter()).toBeCloseTo(500);
+    act(() => useViewStore.getState().setNavigatorOpen(false));
+    expect(fittedCenter()).toBeCloseTo(500);
+    act(() => {
+      useViewStore.getState().setNavigatorOpen(true);
+      useSessionStore.getState().setSelection({ items: [] });
+    });
     expect(fittedCenter()).toBeCloseTo(500);
   } finally {
     app.unmount();

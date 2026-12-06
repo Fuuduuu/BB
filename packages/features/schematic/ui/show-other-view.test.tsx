@@ -14,7 +14,8 @@ import { uiFeatures } from '../../ui';
 const boardView = { zoom: 1.75, pan: { x: 37, y: -23 } };
 const schematicView = { zoom: 2.85, pan: { x: 17, y: -3 } };
 const contextWidth = 320;
-const visibleCenter = { x: (1000 - contextWidth) / 2, y: 600 / 2 };
+// The full canvas is visible: its horizontal center is 1000 / 2 = 500 px.
+const visibleCenter = { x: 1000 / 2, y: 600 / 2 };
 const boardAt = { x: 45, y: 30 };
 const schematicAt = { x: 50.8, y: 76.2 };
 const boardOnlyAt = { x: 175, y: 90 };

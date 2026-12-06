@@ -4,7 +4,7 @@ import type { BoardDoc, Component, EndRef, Vec2 } from '@pcbk/domain';
 import { monoLabelHalf, screenBoxesOverlap, useSessionStore } from '@pcbk/ui';
 import { expect, test, vi } from 'vitest';
 import { connectionsEt } from './i18n/et';
-import { mountMeasurements, pointer } from '../../measurements/__tests__/workspace';
+import { mountMeasurements, openSelected, pointer } from '../../measurements/__tests__/workspace';
 
 const pinEnd = (c: string, p: string): EndRef => ({ pin: { c, p } });
 const junctionEnd = (junction: string): EndRef => ({ junction });
@@ -88,6 +88,7 @@ test('trace_label_hides_auto_name_properties_show_it', () => {
   const automaticNets = engine.snapshot().derived.nets?.list;
   expect(automaticNets).toHaveLength(1);
   expect(traceLabel(svg, 'con_vbus')).toBeNull();
+  openSelected();
 
   // An automatically named net should also come from the shared index.
   const find = vi.spyOn(Array.prototype, 'find');
@@ -166,6 +167,7 @@ test('trace_label_drag_is_one_step_and_survives_reopen', () => {
   expect(useSessionStore.getState().selection.items).toEqual([
     { kind: 'connection', id: 'con_vbus' },
   ]);
+  openSelected();
   expect(screen.getByText('R1.2 → U1.5')).toBeTruthy();
   expect(screen.getByText('Alus: nähtud')).toBeTruthy();
   expect(screen.getByText('Võrk: VBUS')).toBeTruthy();

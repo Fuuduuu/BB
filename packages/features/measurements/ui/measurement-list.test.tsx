@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fireEvent, screen, within } from '@testing-library/react';
 import type { Measurement } from '@pcbk/domain';
 import { expect, test } from 'vitest';
-import { mountMeasurements, pinRef } from '../__tests__/workspace';
+import { mountMeasurements, openBoardList, openSelected, pinRef } from '../__tests__/workspace';
 import { snapshot } from '../../../client/src/__tests__/fakes';
 import { createMeasurementsUi } from './index';
 
@@ -47,7 +47,7 @@ function measurement(overrides: Partial<Measurement> = {}): Measurement {
 
 function openList() {
   const name = 'Mõõtmised';
-  fireEvent.click(screen.getByRole('tab', { name }));
+  openBoardList(name);
   return within(screen.getByRole('tabpanel', { name }));
 }
 
@@ -132,6 +132,7 @@ test('continuity_rows_show_beep_result', () => {
     expect.soft(row.queryByText(value), `loendis peab olema „${value}“`).not.toBeNull();
   }
 
+  openSelected();
   const history = within(screen.getByRole('region', { name: 'Mõõtmised (2)' }));
   expect(history.getAllByRole('listitem').map((row) => row.textContent)).toEqual(
     expect.arrayContaining([
@@ -152,6 +153,7 @@ test('measurement_history_orders_by_full_timestamp', () => {
   });
   clickPin('1');
 
+  openSelected();
   const history = within(screen.getByRole('region', { name: 'Mõõtmised (3)' }));
   const expected = ['7 V', '9 V', '1 V'];
   expect(history.getAllByRole('listitem').map((row) => row.textContent)).toEqual(
@@ -174,6 +176,7 @@ test('equal_time_readings_share_order', () => {
   });
   clickPin('1');
 
+  openSelected();
   const history = within(screen.getByRole('region', { name: 'Mõõtmised (2)' }));
   expect(history.getAllByRole('listitem')[0]?.textContent).toBe('8 V · U1.1');
   expect(svg.querySelector('[data-layer="measurements.readings"] text')?.textContent).toBe('8 V');

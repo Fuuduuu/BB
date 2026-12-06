@@ -32,12 +32,6 @@ function BoardCanvas({ registry }: { registry: UiRegistry }) {
   const itemsInFrame = useMemo(() => registry.itemsInFrame.bind(registry), [registry]);
   const deleteIds = useMemo(() => registry.deleteIds.bind(registry), [registry]);
   const view = useViewStore((state) => state.boardView);
-  const contextShown = useViewStore((state) => state.contextShown);
-  const contextWidth = useViewStore((state) => state.contextWidth);
-  const fitInsets = useMemo(
-    () => ({ right: contextShown ? contextWidth : 0 }),
-    [contextShown, contextWidth],
-  );
   const setBoardView = useViewStore((state) => state.setBoardView);
   return (
     <Canvas
@@ -53,7 +47,6 @@ function BoardCanvas({ registry }: { registry: UiRegistry }) {
       execute={execute}
       sceneTransform={sceneTransformOf(snapshot.doc)}
       surface={boardSurface(snapshot.doc)}
-      fitInsets={fitInsets}
       view={view}
       onViewChange={setBoardView}
     />

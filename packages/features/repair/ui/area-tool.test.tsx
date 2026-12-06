@@ -2,7 +2,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { useSessionStore } from '@pcbk/ui';
-import { mountMeasurements, pointer } from '../../measurements/__tests__/workspace';
+import { mountMeasurements, openSelected, pointer } from '../../measurements/__tests__/workspace';
 
 test('area_tool_draws_rect_and_ellipse', () => {
   const { engine, svg } = mountMeasurements({ seed: (doc) => (doc.scale.pxPerMm = 10) });
@@ -70,7 +70,8 @@ test('area_section_edits_text_shape_and_removes', () => {
   click(360, 240);
   const selected = [{ kind: 'area', id: 'are_1' }];
   expect(useSessionStore.getState().selection.items).toEqual(selected);
-  const props = () => within(screen.getByRole('complementary', { name: 'Omadused' }));
+  openSelected();
+  const props = () => within(screen.getByRole('tabpanel', { name: 'Valitud' }));
   const note = props().getByRole('textbox', { name: 'Märkus' });
   fireEvent.change(note, { target: { value: 'põlenud' } });
   fireEvent.keyDown(note, { key: 'Enter' });

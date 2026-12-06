@@ -60,7 +60,12 @@ function adjacency(doc: BoardDoc): Map<string, Neighbor[]> {
   return neighbors;
 }
 
-function shortestPath(neighbors: Map<string, Neighbor[]>, start: string, end: string): string[] {
+function shortestPath(
+  neighbors: Map<string, Neighbor[]>,
+  start: string,
+  end: string,
+  throughPins: boolean,
+): string[] {
   const queue = [start];
   const previous = new Map<string, Previous>();
   for (let index = 0; index < queue.length; index++) {
@@ -72,7 +77,7 @@ function shortestPath(neighbors: Map<string, Neighbor[]>, start: string, end: st
           path.push(step.id);
         return path;
       }
-      if (!junction || previous.has(to)) continue;
+      if ((!throughPins && !junction) || to === start || previous.has(to)) continue;
       previous.set(to, { id, from });
       queue.push(to);
     }
@@ -92,7 +97,7 @@ function referenceConnectionLevels(doc: BoardDoc): Record<string, ConnectionLeve
 
   const neighbors = adjacency(doc);
   for (const { start, end, beep } of evidence.values()) {
-    for (const id of shortestPath(neighbors, start, end)) {
+    for (const id of shortestPath(neighbors, start, end, beep)) {
       const level = levels[id]!;
       if (beep) level.level = 'measured';
       else level.noContinuity = true;

@@ -253,7 +253,9 @@ test('replacing_a_schematic_symbol_preserves_orthogonal_wire_drawings', () => {
     const placed = engine.snapshot().doc;
     expect(engine.execute('schematic.remove', { ids: [moving.id] }).ok).toBe(true);
     const unplaced = engine.snapshot().doc;
-    expect(unplaced.connections).toEqual(placed.connections);
+    const retained = { ...placed.connections[0]! };
+    delete retained.schematic;
+    expect(unplaced.connections).toEqual([retained, placed.connections[1]]);
     expect(unplaced.components[0]?.schematic).toBeUndefined();
     expect(host.drainJournal()).toMatchObject([{ commandId: 'schematic.remove' }]);
     expect(
@@ -262,16 +264,7 @@ test('replacing_a_schematic_symbol_preserves_orthogonal_wire_drawings', () => {
       }).ok,
     ).toBe(true);
     const replaced = engine.snapshot().doc;
-    expectWire(
-      placed,
-      replaced,
-      bent ? 'return with hand-set bends' : 'return with no original bends',
-    );
-    if (bent) {
-      expect
-        .soft(replaced.connections[0]?.schematic?.waypoints)
-        .toEqual(expect.arrayContaining(placed.connections[0]!.schematic!.waypoints.slice(1, 3)));
-    }
+    expect(replaced.connections).toEqual(unplaced.connections);
     expectOneUndo(loaded, unplaced, 'schematic.place');
     expect(engine.snapshot().history.canUndo).toBe(true);
   }

@@ -1,14 +1,33 @@
 import type { Snapshot } from '@pcbk/contracts';
+import { boardPads } from '@pcbk/domain/geometry';
 
 type Component = Snapshot['doc']['components'][number];
 type EndRef = Snapshot['doc']['connections'][number]['a'];
-type ImpactData = Pick<Snapshot['doc'], 'measurements' | 'connections' | 'netLabels'>;
+type ImpactData = Pick<Snapshot['doc'], 'measurements' | 'connections' | 'netLabels' | 'scale'>;
+
+function areaTraceLosses(component: Component, doc: ImpactData) {
+  const board = component.board;
+  if (!board || board.footprint === 'area') return [];
+  const pinIds = component.pins.map(({ id }) => id);
+  const lost = new Set(
+    boardPads(board, pinIds, doc.scale.pxPerMm)
+      .filter(({ pinId }) => !Object.hasOwn(board.customPads, pinId))
+      .map(({ pinId }) => pinId),
+  );
+  const isLostPad = (end: EndRef) =>
+    'pin' in end && end.pin.c === component.id && lost.has(end.pin.p);
+  return doc.connections.filter(
+    ({ a, b, board }) => board?.kind === 'trace' && (isLostPad(a) || isLostPad(b)),
+  );
+}
 
 export function footprintImpact(
   component: Component,
-  { measurements, connections, netLabels }: ImpactData,
+  doc: ImpactData,
   targetIds: readonly string[],
+  toArea: boolean,
 ) {
+  const { measurements, connections, netLabels } = doc;
   const retained = new Set(targetIds);
   const removed = component.pins.filter(({ id }) => !retained.has(id));
   const lostIds = new Set(removed.map(({ id }) => id));
@@ -20,6 +39,18 @@ export function footprintImpact(
     'pin' in end && end.pin.c === component.id && lostIds.has(end.pin.p);
   const affectedConnections = connections.filter(({ a, b }) => isLostEnd(a) || isLostEnd(b));
   const affectedLabels = netLabels.filter(({ anchor }) => isLostEnd(anchor));
+  const connectedPins = new Set(
+    affectedConnections.flatMap(({ a, b }) =>
+      [a, b].flatMap((end) => ('pin' in end && end.pin.c === component.id ? [end.pin.p] : [])),
+    ),
+  );
+  const unconnectedLabels = affectedLabels.filter(
+    ({ anchor }) => 'pin' in anchor && !connectedPins.has(anchor.pin.p),
+  );
+  const lostTraces = toArea ? areaTraceLosses(component, doc) : [];
+  const keepsOwnPads = component.pins.some(({ id }) =>
+    Object.hasOwn(component.board?.customPads ?? {}, id),
+  );
   const names = removed.filter(({ name }) => name?.trim()).length;
   const nc = removed.filter((pin) => pin.nc).length;
   return {
@@ -27,12 +58,16 @@ export function footprintImpact(
     measurements: affectedMeasurements.length,
     connections: affectedConnections.length,
     netLabels: affectedLabels.length,
+    unconnectedLabels: unconnectedLabels.length,
+    traceDrawings: lostTraces.length,
+    keepsOwnPads,
     names,
     nc,
     hasImpact:
       affectedMeasurements.length +
         affectedConnections.length +
         affectedLabels.length +
+        lostTraces.length +
         names +
         nc >
       0,
@@ -42,6 +77,8 @@ export function footprintImpact(
       measurements: affectedMeasurements,
       connections: affectedConnections,
       netLabels: affectedLabels,
+      lostTraces,
+      keepsOwnPads,
     }),
   };
 }

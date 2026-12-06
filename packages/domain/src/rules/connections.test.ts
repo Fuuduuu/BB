@@ -108,9 +108,12 @@ test('delete_component_turns_connection_ends_into_junctions', () => {
     before.connections[2],
   ]);
   expect(doc.components).toEqual(before.components.slice(1));
-  expect(doc.netLabels).toEqual(before.netLabels.slice(1));
+  expect(doc.netLabels).toEqual([
+    { ...before.netLabels[0], anchor: junction(expectedId) },
+    before.netLabels[1],
+  ]);
   expect(doc.measurements).toEqual(before.measurements);
-  expect(report).toEqual({ removedLabels: [before.netLabels[0]] });
+  expect(report).toEqual({ removedLabels: [] });
 
   const removal = placedDoc();
   const ownId = '15';

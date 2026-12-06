@@ -48,9 +48,15 @@ const remove: CommandSpec<SchematicRemoveParams> = {
   id: 'schematic.remove',
   title: 'schematic.remove',
   params: SchematicRemoveSchema,
-  alsoWrites: ['components'],
+  alsoWrites: ['components', 'connections'],
   run(doc, { ids }) {
-    for (const id of new Set(ids)) delete component(doc, id).schematic;
+    const removed = new Set(ids);
+    for (const id of removed) delete component(doc, id).schematic;
+    for (const connection of doc.connections) {
+      if ([connection.a, connection.b].some((end) => 'pin' in end && removed.has(end.pin.c))) {
+        delete connection.schematic;
+      }
+    }
   },
 };
 

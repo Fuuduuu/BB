@@ -81,7 +81,7 @@ test('delete_measured_connected_component_and_undo_stays_consistent', () => {
     components: [before.components[1]],
     connections: [{ ...before.connections[0], a: { junction } }],
     junctions: [{ id: junction, board: { at: position, layer: 'bottom' } }],
-    netLabels: [],
+    netLabels: [{ ...before.netLabels[0], anchor: { junction } }],
   };
   const after = engine.snapshot().doc;
   expect(after.connections[0]?.a).toEqual({ junction });

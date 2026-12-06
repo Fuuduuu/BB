@@ -258,6 +258,9 @@ export const placementEt = {
         nc: number;
         connections: number;
         netLabels: number;
+        unconnectedLabels: number;
+        traceDrawings: number;
+        keepsOwnPads: boolean;
       },
     ) => {
       const details = [
@@ -278,9 +281,17 @@ export const placementEt = {
       const notes = [
         counts.measurements > 0 && 'Mõõtmised jäävad ajaloolistena alles.',
         counts.connections > 0 &&
-          'Ühenduste otsad jäävad liitepunktidena alles, võrgusildid eemaldatakse.',
+          (counts.netLabels > counts.unconnectedLabels
+            ? 'Ühenduste otsad ja nende võrgusildid jäävad liitepunktidena alles.'
+            : 'Ühenduste otsad jäävad liitepunktidena alles.'),
+        counts.unconnectedLabels > 0 && 'Ühenduseta võrgusildid eemaldatakse.',
       ];
-      return [`Kaovad jalad ${pins}: ${details}.`, ...notes.filter(Boolean)].join(' ');
+      const traces =
+        counts.traceDrawings > 0 &&
+        `Uuel korpusel pole ${counts.keepsOwnPads ? 'teegi ' : ''}padjandeid. Kaob ${counts.traceDrawings} raja ${counts.traceDrawings === 1 ? 'joonis' : 'joonist'}. Jalad ja ühendused jäävad alles.`;
+      return [traces, pins && `Kaovad jalad ${pins}: ${details}.`, ...notes]
+        .filter(Boolean)
+        .join(' ');
     },
   },
   section: {

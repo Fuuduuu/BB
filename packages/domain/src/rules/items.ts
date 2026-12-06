@@ -8,6 +8,7 @@ import type { RuleReport } from './connections';
 import { RuleRejected, RuleTargetNotFound } from './errors';
 import { endAcceptsDrawing } from './layers';
 import { pinKey, resolveNets } from './nets';
+import { schematicEndpoints } from './schematic-drawing';
 import { withSchematicWireFollow } from './schematic-follow';
 
 export const ItemRefSchema = z.strictObject({ kind: z.literal('component'), id: z.string() });
@@ -110,6 +111,14 @@ export function flipComponentSides(doc: BoardDoc, ids: readonly string[]): void 
       return [id, { component, board, positions }] as const;
     }),
   );
+  const schematicPositions = schematicEndpoints(
+    doc,
+    [...flipped.values()].flatMap(({ component }) =>
+      component.schematic
+        ? component.pins.map(({ id }) => ({ pin: { c: component.id, p: id } }))
+        : [],
+    ),
+  );
   for (const { board } of flipped.values()) board.side = otherLayer(board.side);
 
   const used = new Set(doc.junctions.map(({ id }) => id));
@@ -122,9 +131,10 @@ export function flipComponentSides(doc: BoardDoc, ids: readonly string[]): void 
     const key = `${pinKey(end.pin)}:${layer}`;
     const existing = replacements.get(key);
     if (existing !== undefined) return { junction: existing };
+    const schematicAt = schematicPositions.get(pinKey(end.pin));
     const junction = newJunction(end.pin, used, {
       board: { at, layer },
-      schematic: previous.component.schematic,
+      schematic: schematicAt && { at: schematicAt },
     });
     doc.junctions.push(junction);
     replacements.set(key, junction.id);
@@ -159,6 +169,12 @@ export function removePins(
 
   const report = detachPins(doc, new Map([[componentId, { component, pinIds: removed }]]));
   component.pins = remaining;
+  const pinMap = component.schematic?.pinMap;
+  if (pinMap) {
+    for (const [contact, pinId] of Object.entries(pinMap)) {
+      if (removed.has(pinId)) delete pinMap[contact];
+    }
+  }
   const { board } = component;
   if (!board) return report;
   for (const id of removed) delete board.customPads[id];

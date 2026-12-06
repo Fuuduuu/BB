@@ -3,7 +3,7 @@ import { newBoardDoc } from '../doc';
 import type { Connection } from '../model/connection';
 import type { Measurement } from '../model/measurement';
 import type { EndRef, MeasuredPin } from '../model/primitives';
-import { connectionLevels } from './index';
+import { connectionLevels, describeNets, pinKey } from './index';
 
 const probes = {
   a: { c: 'cmp_u1', p: '1', uid: 'pin_a' },
@@ -95,9 +95,84 @@ test('measured_pair_does_not_spread_across_pins', () => {
   doc.connections = [ab, bc];
   doc.measurements = [continuity('msr_ac', 'a', 'c', true)];
   expect(connectionLevels(doc)).toEqual({
-    con_ab: { level: 'visual' },
-    con_bc: { level: 'assumed' },
+    con_ab: { level: 'measured' },
+    con_bc: { level: 'measured' },
   });
+});
+
+test('continuity_marks_path_through_shared_pin', () => {
+  const doc = board();
+  const original = doc.components[0]!;
+  const capacitor = { c: 'cmp_c1', p: '1', uid: 'pin_c1_1' };
+  const otherCapacitorPin = { c: capacitor.c, p: '2', uid: 'pin_c1_2' };
+  const resistor = { c: 'cmp_r1', p: '1', uid: 'pin_r1_1' };
+  doc.components.push(
+    {
+      ...original,
+      id: capacitor.c,
+      ref: 'C1',
+      kind: 'capacitor',
+      pins: [capacitor, otherCapacitorPin].map(({ p, uid }) => ({ id: p, uid, nc: false })),
+    },
+    {
+      ...original,
+      id: resistor.c,
+      ref: 'R1',
+      kind: 'resistor',
+      pins: [
+        { id: resistor.p, uid: resistor.uid, nc: false },
+        { id: '2', uid: 'pin_r1_2', nc: false },
+      ],
+    },
+  );
+  const contact: EndRef = { pin: { c: capacitor.c, p: capacitor.p } };
+  const otherContact: EndRef = { pin: { c: otherCapacitorPin.c, p: otherCapacitorPin.p } };
+  const finish: EndRef = { pin: { c: resistor.c, p: resistor.p } };
+  doc.junctions.push({ id: 'jun_branch' });
+  doc.connections.push(
+    link('con_uc', pin('a'), contact),
+    link('con_cr', contact, finish, 'assumed'),
+    link('con_branch', contact, junction('jun_branch')),
+    link('con_other_pin', pin('c'), otherContact),
+  );
+  const beep = { ...continuity('msr_ur', 'a', 'b', true), ref: resistor, refLabel: 'R1.1' };
+  doc.measurements.push(beep);
+  const { netOf } = describeNets(doc);
+  expect.soft(netOf[pinKey(probes.a)], 'U1.1 on dokumenteeritud võrgus').toBeDefined();
+  expect.soft(netOf[pinKey(resistor)], 'R1.1 on samas võrgus').toBe(netOf[pinKey(probes.a)]);
+  expect
+    .soft(netOf[pinKey(otherCapacitorPin)], 'C1.2 on eraldi võrgus')
+    .not.toBe(netOf[pinKey(probes.a)]);
+
+  const levels = connectionLevels(doc);
+  expect.soft(levels.con_uc, 'piiks tõendab U1.1–C1.1').toEqual({ level: 'measured' });
+  expect.soft(levels.con_cr, 'piiks tõendab C1.1–R1.1').toEqual({ level: 'measured' });
+  expect.soft(levels.con_branch, 'piiks ei tõenda kõrvalharu').toEqual({ level: 'visual' });
+  expect.soft(levels.con_other_pin, 'piiks ei tõenda C1.2 ühendust').toEqual({ level: 'visual' });
+
+  const originalLevels = {
+    con_uc: { level: 'visual' },
+    con_cr: { level: 'assumed' },
+    con_branch: { level: 'visual' },
+    con_other_pin: { level: 'visual' },
+  };
+  doc.measurements.push({
+    ...beep,
+    id: 'msr_ur_open',
+    beep: false,
+    takenAt: '2026-11-21T10:01:00.000Z',
+  });
+  const net = describeNets(doc).list.find(({ key }) => key === netOf[pinKey(probes.a)]);
+  expect.soft(net?.beepContradiction, 'uuem ei piiksu on võrgu vastuolu').toBe(true);
+  expect
+    .soft(connectionLevels(doc), 'ei piiksu ei märgista vahejalga läbivat teed')
+    .toEqual(originalLevels);
+
+  doc.measurements = [beep];
+  doc.connections[1] = link('con_cr', otherContact, finish, 'assumed');
+  expect
+    .soft(connectionLevels(doc), 'ühendamata C1.1 ja C1.2 vahele ei teki teed')
+    .toEqual(originalLevels);
 });
 
 test('latest_continuity_decides_level', () => {

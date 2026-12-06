@@ -153,13 +153,19 @@ test('footprint_or_board_replacement_respects_the_retained_trace_layer', () => {
       footprint: 'soic',
     },
     { project: fixture('placed'), execute: changeFootprint, footprint: 'soic' },
-    { project: fixture('placed', copper('bottom')), execute: changeFootprint, footprint: 'area' },
+    {
+      project: fixture('placed', copper('bottom')),
+      execute: changeFootprint,
+      footprint: 'area',
+      dropsBoardDrawing: true,
+    },
     { project: fixture('unplaced', copper('bottom')), execute: placeOnBoard, footprint: 'area' },
   ];
   for (const {
     project: { engine, host },
     execute,
     footprint,
+    dropsBoardDrawing,
   } of accepted) {
     const before = engine.snapshot();
     expect(execute(engine, footprint)).toMatchObject({ ok: true });
@@ -167,7 +173,14 @@ test('footprint_or_board_replacement_respects_the_retained_trace_layer', () => {
     expect(after.rev).toBe(before.rev + 1);
     expect(after.doc.components[0]?.board?.footprint).toBe(footprint);
     expect(after.doc.components[0]?.pins).toEqual(before.doc.components[0]?.pins);
-    expect(after.doc.connections).toEqual(before.doc.connections);
+    const expectedConnections = dropsBoardDrawing
+      ? before.doc.connections.map((connection) => {
+          const retained = { ...connection };
+          delete retained.board;
+          return retained;
+        })
+      : before.doc.connections;
+    expect(after.doc.connections).toEqual(expectedConnections);
     expect(after.doc.measurements).toEqual(before.doc.measurements);
     expect(after.doc.netLabels).toEqual(before.doc.netLabels);
     expect(after.derived.nets).toEqual(before.derived.nets);

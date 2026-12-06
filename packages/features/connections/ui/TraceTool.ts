@@ -269,12 +269,14 @@ function advanceTrace(api: ToolApi, event: CanvasPointer, ids: IdGen) {
   const zoom = zoomNow();
   const matches = api.hitIndex.queryAll(event.world, zoom);
   if (!draft) {
-    const hit = endpointHit(doc, matches[0]?.item);
-    if (hit && connectionEndpoint(doc, hit.end)) {
+    for (const { item } of matches) {
+      const hit = endpointHit(doc, item);
+      if (!hit || !connectionEndpoint(doc, hit.end)) continue;
       begin(doc, hit.end);
       if (!accepts(doc, hit.end, getTrace().mode)) {
         updateTrace({ error: connectionsEt.traceLayerMismatch });
       }
+      break;
     }
     return;
   }
@@ -285,6 +287,10 @@ function advanceTrace(api: ToolApi, event: CanvasPointer, ids: IdGen) {
   }
 
   const target = findTarget(doc, matches, event.world, draft, mode);
+  if (target?.kind === 'end' && target.hit.outline.type === 'pad' && !target.accepted) {
+    updateTrace({ error: connectionsEt.traceLayerMismatch });
+    return;
+  }
   const last = draft.waypoints.at(-1);
   const repeatsLast = repeatsWaypoint(draft, event, zoom);
   const from = last ?? start;

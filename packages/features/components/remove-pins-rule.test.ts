@@ -1,5 +1,6 @@
 import { newBoardDoc, type BoardDoc, type Component } from '@pcbk/domain';
 import * as rules from '@pcbk/domain/rules';
+import { schematicSymbol } from '@pcbk/domain/schematic';
 import { expect, test, vi } from 'vitest';
 import { setup } from '../__tests__/helpers';
 
@@ -50,6 +51,52 @@ function soic14Fixture(): BoardDoc {
   });
   return doc;
 }
+
+test('removing_pin_cleans_pin_map_and_keeps_valid_contacts', () => {
+  for (const removed of ['2', '4'] as const) {
+    const doc = newBoardDoc(`NPN jalakaart: ${removed}`);
+    const part: Component = {
+      id,
+      ref: 'Q1',
+      kind: 'npn',
+      marking: '',
+      value: '',
+      identified: true,
+      dnp: false,
+      note: '',
+      pins: ['1', '2', '3'].map((pinId) => ({ id: pinId, uid: `pin_${pinId}`, nc: false })),
+      schematic: {
+        symbol: 'npn',
+        at: { x: 0, y: 0 },
+        rot: 0,
+        mirror: false,
+        pinMap: { B: '1', C: '2', E: '3' },
+      },
+    };
+    if (removed === '4') part.pins.push({ id: '4', uid: 'pin_4', nc: false });
+    expect
+      .soft(schematicSymbol(part)?.id, `enne: ${removed}`)
+      .toBe(removed === '2' ? 'npn' : 'box');
+    doc.components.push(part);
+    const { engine } = setup(doc);
+    const before = engine.snapshot();
+    expect(engine.execute('components.removePin', { id, pinId: removed }).ok).toBe(true);
+    const actual = engine.snapshot().doc.components[0]!;
+    expect
+      .soft(actual.schematic?.pinMap, `jalakaart: ${removed}`)
+      .toEqual(removed === '2' ? { B: '1', E: '3' } : { B: '1', C: '2', E: '3' });
+    expect
+      .soft(actual.pins, `säilinud jalad: ${removed}`)
+      .toEqual(part.pins.filter(({ id }) => id !== removed));
+    expect
+      .soft(schematicSymbol(actual)?.id, `sümbol: ${removed}`)
+      .toBe(removed === '2' ? 'box' : 'npn');
+    expect(engine.undo().ok).toBe(true);
+    expect
+      .soft(engine.snapshot().doc.components, `Undo: ${removed}`)
+      .toEqual(before.doc.components);
+  }
+});
 
 test('remove_pin_and_footprint_change_use_remove_pins', () => {
   const removals = vi.spyOn(rules, 'removePins');

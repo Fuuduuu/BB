@@ -1,8 +1,9 @@
 import { BoardPlacementSchema, FOOTPRINTS, footprintPinIds, nextRef } from '@pcbk/domain';
-import type { BoardDoc, BoardPlacement, Component, Pin } from '@pcbk/domain';
+import type { BoardDoc, BoardPlacement, Component, EndRef, Pin } from '@pcbk/domain';
 import {
   flipComponentSides,
   isEmptyReport,
+  removeBoardDrawing,
   removePins,
   validateBoardPlacementLayers,
   withSchematicWireFollow,
@@ -103,6 +104,10 @@ function hasFootprintPad(board: BoardPlacement, pinId: string): boolean {
   return padIds?.some((padId) => (board.padMap?.[padId] ?? padId) === pinId) ?? false;
 }
 
+function withPinWireFollow(doc: BoardDoc, id: string, change: () => void) {
+  withSchematicWireFollow(doc, (end) => 'pin' in end && end.pin.c === id, change);
+}
+
 const add: CommandSpec<AddComponentParams> = {
   id: 'components.add',
   title: 'components.add',
@@ -142,24 +147,20 @@ const update: CommandSpec<UpdateComponentParams> = {
       if (placement) {
         const symbol = schematicSymbolId(kind);
         if (symbol === null) reject('no_symbol');
-        withSchematicWireFollow(
-          doc,
-          (end) => 'pin' in end && end.pin.c === target.id,
-          () => {
-            target.kind = kind;
-            placement.symbol = symbol;
-            if (placement.pinMap) {
-              const contacts = schematicContacts(kind);
-              if (
-                contacts.length === 0 ||
-                Object.keys(placement.pinMap).length !== contacts.length ||
-                schematicSymbol(target)?.id !== symbol
-              ) {
-                delete placement.pinMap;
-              }
+        withPinWireFollow(doc, target.id, () => {
+          target.kind = kind;
+          placement.symbol = symbol;
+          if (placement.pinMap) {
+            const contacts = schematicContacts(kind);
+            if (
+              contacts.length === 0 ||
+              Object.keys(placement.pinMap).length !== contacts.length ||
+              schematicSymbol(target)?.id !== symbol
+            ) {
+              delete placement.pinMap;
             }
-          },
-        );
+          }
+        });
       } else {
         target.kind = kind;
       }
@@ -176,23 +177,25 @@ const addPin: CommandSpec<AddPinParams> = {
   id: 'components.addPin',
   title: 'components.addPin',
   params: AddPinSchema,
+  alsoWrites: ['connections'],
   run(doc, params) {
     const target = component(doc, params.id);
     if (target.board && target.board.footprint !== 'area') reject('pin_needs_pad');
-    target.pins.push({ ...params.pin, nc: false });
+    withPinWireFollow(doc, target.id, () => target.pins.push({ ...params.pin, nc: false }));
   },
 };
 const addOwnPin: CommandSpec<AddOwnPinParams> = {
   id: 'components.addOwnPin',
   title: 'components.addOwnPin',
   params: AddOwnPinSchema,
+  alsoWrites: ['connections'],
   run(doc, { id, pin, local, sizeMm }) {
     const target = component(doc, id);
     const board = target.board;
     if (!board) reject('component_not_placed');
     if (target.pins.some((item) => item.id === pin.id) || hasFootprintPad(board, pin.id))
       reject('duplicate_pin');
-    target.pins.push({ ...pin, nc: false });
+    withPinWireFollow(doc, id, () => target.pins.push({ ...pin, nc: false }));
     board.customPads = {
       ...board.customPads,
       [pin.id]: { local, sizeMm, shape: 'circle', through: false },
@@ -203,10 +206,13 @@ const renamePin: CommandSpec<RenamePinParams> = {
   id: 'components.renamePin',
   title: 'components.renamePin',
   params: RenamePinSchema,
+  alsoWrites: ['connections'],
   run(doc, params) {
     const target = pin(doc, params);
-    if (params.name === null) delete target.name;
-    else target.name = params.name;
+    withPinWireFollow(doc, params.id, () => {
+      if (params.name === null) delete target.name;
+      else target.name = params.name;
+    });
   },
 };
 const setNc: CommandSpec<SetNcParams> = {
@@ -228,14 +234,10 @@ const removePin: CommandSpec<PinTargetParams> = {
       throw new CommandTargetNotFound(`${id}:${pinId}`);
     const board = target.board;
     if (board && hasFootprintPad(board, pinId)) reject('footprint_pin_locked');
-    withSchematicWireFollow(
-      doc,
-      (end) => 'pin' in end && end.pin.c === id,
-      () => {
-        const report = removePins(doc, id, [pinId]);
-        if (!isEmptyReport(report)) ctx.emit({ type: 'rules.report', payload: report });
-      },
-    );
+    withPinWireFollow(doc, id, () => {
+      const report = removePins(doc, id, [pinId]);
+      if (!isEmptyReport(report)) ctx.emit({ type: 'rules.report', payload: report });
+    });
   },
 };
 const placeOnBoard: CommandSpec<PlaceOnBoardParams> = {
@@ -253,10 +255,15 @@ const removeFromBoard: CommandSpec<ComponentListParams> = {
   id: 'components.removeFromBoard',
   title: 'components.removeFromBoard',
   params: ComponentListSchema,
+  alsoWrites: ['connections'],
   run(doc, { ids }) {
-    for (const id of new Set(ids)) {
-      const target = component(doc, id);
-      if (target.board) delete target.board;
+    const targets = [...new Set(ids)].map((id) => component(doc, id)).filter(({ board }) => board);
+    const removed = new Set(targets.map(({ id }) => id));
+    for (const target of targets) delete target.board;
+    for (const connection of doc.connections) {
+      if ([connection.a, connection.b].some((end) => 'pin' in end && removed.has(end.pin.c))) {
+        delete connection.board;
+      }
     }
   },
 };
@@ -268,7 +275,21 @@ const changeFootprint: CommandSpec<ChangeFootprintParams> = {
   run(doc, params, ctx) {
     const target = component(doc, params.id);
     const board = placedBoard(doc, params.id);
+    const pads = params.footprint === 'area' ? footprintPinIds(board.footprint, board.params) : [];
+    const logicalPins = pads?.map((pad) => board.padMap?.[pad] ?? pad);
+    const lostPads = new Set(logicalPins?.filter((pin) => !Object.hasOwn(board.customPads, pin)));
     const report = changeBoardFootprint(doc, target, board, params);
+    if (lostPads.size) {
+      const losesPad = (end: EndRef) =>
+        'pin' in end && end.pin.c === target.id && lostPads.has(end.pin.p);
+      const drawn = doc.connections.filter(
+        ({ a, b, board: drawing }) => drawing?.kind === 'trace' && (losesPad(a) || losesPad(b)),
+      );
+      removeBoardDrawing(
+        doc,
+        drawn.map(({ id }) => id),
+      );
+    }
     if (report && !isEmptyReport(report)) ctx.emit({ type: 'rules.report', payload: report });
   },
 };

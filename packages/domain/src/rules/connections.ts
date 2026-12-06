@@ -163,6 +163,11 @@ export function detachPins(
   const removedLabels: NetLabel[] = [];
   const labels = doc.netLabels.filter((label) => {
     if (!('pin' in label.anchor) || !target(label.anchor.pin)) return true;
+    const replacement = replacements.get(pinKey(label.anchor.pin));
+    if (replacement) {
+      label.anchor = { junction: replacement.primary };
+      return true;
+    }
     removedLabels.push(label);
     return false;
   });

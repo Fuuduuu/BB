@@ -98,6 +98,105 @@ function assertUndo(engine: ReturnType<typeof setupWithAllFeatures>['engine'], b
   expect.soft(undone.history).toEqual({ canUndo: false, canRedo: true });
 }
 
+test('detached_pin_keeps_net_label_on_retained_trace', () => {
+  for (const action of ['component', 'pin'] as const) {
+    for (const drawing of ['trace', 'schematic', 'logical', 'isolated'] as const) {
+      const caseName = `${action}/${drawing}`;
+      const doc = newBoardDoc(`Sildi teisaldamine: ${caseName}`);
+      const part = component('resistor', 2);
+      part.board = {
+        footprint: 'area',
+        params: { w: 12, h: 8 },
+        center: { x: 120, y: 180 },
+        rotationDeg: 0,
+        side: 'bottom',
+        scaleX: 1,
+        scaleY: 1,
+        customPads: { '1': { local: { x: 2, y: 0 }, sizeMm: 1, shape: 'circle', through: false } },
+      };
+      part.schematic = { symbol: 'resistor', at: { x: 0, y: 0 }, rot: 0, mirror: false };
+      doc.components.push(part);
+      const label = {
+        id: 'lbl_gnd',
+        anchor: pin('1'),
+        name: 'GND',
+        roleId: 'rol_gnd',
+        source: 'user',
+      } as const;
+      doc.netLabels.push(label);
+      if (drawing !== 'isolated') {
+        drawToStub(doc, '1', 20);
+        const trace = doc.connections[0]!;
+        if (drawing !== 'trace') delete trace.board;
+        if (drawing !== 'schematic') delete trace.schematic;
+      }
+
+      const { engine } = setupWithAllFeatures(doc);
+      const before = engine.snapshot();
+      const reports: unknown[] = [];
+      engine.events(({ type, payload }) => {
+        if (type === 'rules.report') reports.push(payload);
+      });
+      const result =
+        action === 'component'
+          ? engine.execute('items.delete', { ids: [id] })
+          : engine.execute('components.removePin', { id, pinId: '1' });
+      expect.soft(result.ok, caseName).toBe(true);
+      const after = engine.snapshot().doc;
+      if (drawing === 'isolated') {
+        expect.soft(after.netLabels, caseName).toEqual([]);
+        expect.soft(reports, caseName).toEqual([{ removedLabels: [label] }]);
+      } else {
+        const anchor = { junction: `jun_${id}_1` };
+        expect.soft(after.connections, caseName).toEqual([{ ...doc.connections[0], a: anchor }]);
+        expect.soft(after.netLabels, caseName).toEqual([{ ...label, anchor }]);
+        expect.soft(reports, caseName).toEqual([]);
+      }
+      assertUndo(engine, before);
+    }
+  }
+});
+
+test('flip_side_places_junction_at_schematic_pin', () => {
+  for (const variant of ['schematic', 'no schematic', 'through'] as const) {
+    const doc = newBoardDoc(`Poolevahetus: ${variant}`);
+    const part = component('resistor', 2);
+    part.board = {
+      footprint: 'area',
+      params: { w: 12, h: 8 },
+      center: { x: 120, y: 180 },
+      rotationDeg: 35,
+      side: 'bottom',
+      scaleX: 1,
+      scaleY: 1,
+      customPads: {
+        '1': { local: { x: 2, y: 0 }, sizeMm: 1, shape: 'circle', through: variant === 'through' },
+      },
+    };
+    if (variant !== 'no schematic') {
+      part.schematic = { symbol: 'resistor', at: { x: 38.1, y: 50.8 }, rot: 90, mirror: true };
+    }
+    doc.components.push(part);
+    drawToStub(doc, '1', 20);
+    const at = schematicEndpoints(doc, [pin('1')]).get(endKey(pin('1')));
+    if (part.schematic) expect(at).not.toEqual(part.schematic.at);
+
+    const { engine } = setupWithAllFeatures(doc);
+    const before = engine.snapshot();
+    expect.soft(engine.execute('components.flipSide', { ids: [id] }).ok, variant).toBe(true);
+    const after = engine.snapshot().doc;
+    expect.soft(after.components[0]?.board?.side, variant).toBe('top');
+    if (variant === 'through') {
+      expect.soft(after.connections, variant).toEqual(doc.connections);
+      expect.soft(after.junctions, variant).toEqual(doc.junctions);
+    } else {
+      assertReplacement(doc, after, '1');
+      if (at) assertOrthogonal(schematicPath(after.connections[0]!, schematicEndpoints(after)));
+    }
+    assertUndo(engine, before);
+  }
+});
+
 test('deleted_pins_keep_their_original_endpoints_in_both_views', () => {
   for (const view of ['both', 'board', 'schematic'] as const) {
     const doc = newBoardDoc(`Kustutamine: ${view}`);
@@ -141,7 +240,9 @@ test('deleted_pins_keep_their_original_endpoints_in_both_views', () => {
     const after = engine.snapshot().doc;
     assertReplacement(doc, after, '1');
     assertReplacement(doc, after, '2');
-    expect.soft(after.netLabels).toEqual(doc.netLabels.slice(1));
+    expect
+      .soft(after.netLabels)
+      .toEqual([{ ...doc.netLabels[0], anchor: { junction: `jun_${id}_1` } }, doc.netLabels[1]]);
     expect.soft(after.measurements).toEqual(doc.measurements);
     assertUndo(engine, before);
   }
@@ -194,7 +295,12 @@ test('deleted_pins_keep_their_original_endpoints_in_both_views', () => {
           });
     expect(result.ok).toBe(true);
     const after = engine.snapshot().doc;
-    expect.soft(after.netLabels).toEqual(doc.netLabels.slice(1));
+    expect
+      .soft(after.netLabels)
+      .toEqual([
+        { ...doc.netLabels[0], anchor: { junction: `jun_${id}_${deleted}` } },
+        doc.netLabels[1],
+      ]);
     expect.soft(after.measurements).toEqual(doc.measurements);
     assertReplacement(doc, after, deleted);
     const survivingWire = after.connections.find((wire) => wire.id === `con_${retained}`)!;

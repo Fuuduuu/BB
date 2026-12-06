@@ -285,13 +285,21 @@ test('an_incompatible_pad_ends_a_trace_open_but_a_through_pad_accepts_it', () =>
       board.customPads['2']!.through = false;
     },
   });
+  const before = engine.snapshot();
   fireEvent.keyDown(svg, { key: 't' });
   clickPin('1');
   const pad = pinPoint('2');
   pointer(svg, 'pointermove', pad.x, pad.y);
   expect(target(svg)).toBeNull();
   clickPin('2');
-  expect(engine.snapshot().doc.junctions.at(-1)?.board).toEqual({ at: pad, layer: 'top' });
+  expect(screen.queryByText(/Ots ei sobi valitud kihiga/)).not.toBeNull();
+  expect(engine.snapshot().rev).toBe(before.rev);
+  expect(engine.snapshot().doc).toBe(before.doc);
+
+  const open = { x: pad.x, y: pad.y + 20 };
+  click(svg, open);
+  click(svg, open);
+  expect(engine.snapshot().doc.junctions.at(-1)?.board).toEqual({ at: open, layer: 'top' });
   expect(engine.snapshot().doc.connections[0]?.b).toEqual({
     junction: engine.snapshot().doc.junctions[0]?.id,
   });

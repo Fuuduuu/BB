@@ -124,6 +124,15 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 
 **Enne mustandit: tunni kujundusreeglid (kasutaja 2026-12-06).** Pärast M4-2 inimkatset kirjutab arhitekt siia plaani jaotise „Tunni kujundusreeglid“. Selles on kolmeastmeline vihjeredel (küsimus → koht → täpne vastus), „Kuidas“ juhise kahanemine taseme kaupa ja tunni lõpu põhjendamisküsimus. Abiks on Claude Education Skills Library oskused `progressive-hint-ladder`, `worked-example-fading-designer`, `cognitive-tutoring-architecture-designer`, `cognitive-load-analyser` ja `self-explanation-prompt-designer`. Alus on katse takerdumiskohad. Reeglid kehtivad M4-3, M4-4 ja v2 tunnitekstidele. Tekstid kinnitab kasutaja remonditehnikuna. Lisanduvad ainult tekst ja tunni kirjelduse väljad, uut mootorit ega punktisüsteemi ei tule. Codexi M4-3 mustand järgib neid reegleid.
 
+**Sisend M4-2 ülevaatusest (arhitekt 2026-12-06, kasutaja kinnitas).** Reeglid lahendavad ka need neli tähelepanekut:
+
+1. Ülariba „Ava õpetaja · N/M“ loeb tehtud tunde, tunnikaardi „Samm N/M“ jooksvat sammu. Kõrvuti on kaks eri arvu; vali üks tähendus ja sõnasta see.
+2. „Leia“-tunni tõend ei tohi tekkida ilma õppija toiminguta. Harjutusplaadil on jalatund tehtud kohe pärast J1 paigutust, sest pinniriba loob padjandid ise. Oma plaadil sõltub paigutuse ja jala tõend valikust, nii et „Tehtud“ vahetub valikuga.
+3. Harjutusplaat tuntakse ära foto nime järgi (`isPracticeBoard`); foto ümbernimetamine kaotab harjutusrežiimi.
+4. Harjutusfoto genereerimise skript on ainult kaustas `output/`; repost PNG-d uuesti teha ei saa.
+
+`cognitive-tutoring-architecture-designer` ei olnud seansis 2026-12-06 oskuste loendis; ülejäänud kaheksa plaanis nimetatud oskust olid.
+
 **Eesmärk.** Tehnik alustab enda tuvastatud maandusest ning uurib võrke ükshaaval. Iga võrgu kohta näidatakse salvestatud läbivusi, dokumenteeritud ühendusi ja fotol joonistatud radu. Tehnik saab jätkata teise võrguga ka siis, kui eelmise võrgu mõni rada on sisekihis.
 
 **Failid.** Muuda `packages/features/{measurements,nets,connections}/ui/index.tsx` ja vastavate moodulite `ui/i18n/et.ts` faile. Loo kolmes moodulis `ui/guide-steps.ts` ning `measurements/ui/ground-candidates.ts`. Ühenda valija `measurements/ui/ProbeRows.tsx`-iga. Omanike avamiste lähtekohad on `nets/ui/NetsTab.tsx`, `nets/ui/NetLabelPopover.tsx`, `measurements/ui/beep-store.ts` ja `connections/ui/TraceTool.ts`.

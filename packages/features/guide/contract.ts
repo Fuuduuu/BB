@@ -16,13 +16,19 @@ export type LessonTarget =
   | { kind: 'project' }
   | { kind: 'component'; id: string }
   | { kind: 'pin'; pin: MeasuredPin }
+  | { kind: 'pair'; ref: MeasuredPin; at: MeasuredPin }
   | { kind: 'net'; key: string }
   | { kind: 'rail'; railKey: string; ref: MeasuredPin }
   | { kind: 'connection'; id: string };
 
 export type LessonEvidence =
   | { status: 'pending'; missing: string }
-  | { status: 'done'; evidence: string; measuredNetKeys?: readonly string[] };
+  | {
+      status: 'done';
+      evidence: string;
+      measuredNetKeys?: readonly string[];
+      measurementId?: string;
+    };
 
 export type LessonOpenResult = { opened: true } | { opened: false; reason: string };
 export type LessonSession = Readonly<{ prepared: boolean }>;

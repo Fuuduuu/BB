@@ -107,7 +107,7 @@ test('beep_keeps_anchor_between_board_and_schematic', async ({ page }) => {
       await expect(source.canvas(page)).toBeVisible();
       await press(page, 'b', source.canvas(page));
       await source.clickPin(page, board.id('U1'), pin);
-      const label = `Must sond · U1.${pin}`;
+      const label = `MUST · U1.${pin}`;
       await expect(source.canvas(page).getByText(label, { exact: true })).toBeVisible();
 
       // An unanswered target belongs to the old view; the anchor does not.

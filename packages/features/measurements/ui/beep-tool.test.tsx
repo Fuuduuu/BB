@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { BoardDoc, Vec2 } from '@pcbk/domain';
 import { boardPads } from '@pcbk/domain/geometry';
-import { useSessionStore } from '@pcbk/ui';
+import { useSessionStore, useViewStore } from '@pcbk/ui';
 import { expect, test } from 'vitest';
 import { mountMeasurements, pinRef } from '../__tests__/workspace';
 
+import { useBeepStore } from './beep-store';
+import { openMeasurement } from './index';
+import { useMeasureStore } from './measure-store';
+
 const beepTool = 'measurements.beep';
 const connectName = /^Piiksub ja ühenda/u;
-const anchorLabel = (ref: string) => `Must sond · ${ref}`;
+const anchorLabel = (ref: string) => `MUST · ${ref}`;
 
 function storedBeep(at: string, ref: string, beep: boolean, component = 'U1') {
   return {
@@ -217,4 +221,153 @@ test('beep_tool_guard_asks_before_connecting', () => {
   });
   expect(engine.snapshot().doc.connections).toEqual([]);
   expect(engine.snapshot().doc.measurements).toEqual(measurements);
+});
+
+test('guide_opens_beep_on_chosen_ground_without_changing_probe_draft', () => {
+  const { clickPin, engine, svg } = mountMeasurements({
+    seed(doc) {
+      doc.netLabels.push({
+        id: 'lbl_ground',
+        name: 'GND',
+        source: 'user',
+        roleId: doc.roles.find(({ kind }) => kind === 'ground')!.id,
+        anchor: { pin: { c: 'cmp_u1', p: '2' } },
+      });
+      doc.connections.push({
+        id: 'con_ground',
+        a: { pin: { c: 'cmp_u1', p: '2' } },
+        b: { pin: { c: 'cmp_u1', p: '4' } },
+        basis: 'visual',
+      });
+    },
+  });
+  const snapshot = engine.snapshot();
+  clickPin('1');
+  act(() => useViewStore.getState().openSelected());
+
+  const blackRow = within(screen.getByRole('group', { name: 'Must sond' }));
+  expect(blackRow.getByText('määramata')).toBeTruthy();
+  expect(useMeasureStore.getState().blackProbe).toBeNull();
+  const choice = within(blackRow.getByRole('group', { name: 'GND' }));
+  expect(choice.queryByText('U1.4', { exact: true })).toBeNull();
+  const alternative = choice.getByRole('button', { name: 'Teine jalg' });
+  expect(alternative.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(alternative);
+  expect(alternative.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.click(choice.getByRole('button', { name: 'U1.4' }));
+  expect(useMeasureStore.getState().blackProbe).toEqual(pinRef('4'));
+  fireEvent.click(choice.getByRole('button', { name: 'GND · U1.2' }));
+  expect(useMeasureStore.getState().blackProbe).toEqual(pinRef('2'));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Pinge' }), { target: { value: '4,7' } });
+  const originalDraft = useMeasureStore.getState();
+
+  act(() => {
+    expect(
+      openMeasurement(snapshot, {
+        at: pinRef('3'),
+        ref: pinRef('4'),
+        mode: 'voltage' as 'continuity',
+      }),
+    ).toBe(false);
+    expect(
+      openMeasurement(snapshot, {
+        at: { ...pinRef('3'), uid: 'pin_stale_target' },
+        ref: pinRef('4'),
+        mode: 'continuity',
+      }),
+    ).toBe(false);
+    expect(
+      openMeasurement(snapshot, {
+        at: pinRef('3'),
+        ref: { ...pinRef('4'), uid: 'pin_stale_anchor' },
+        mode: 'continuity',
+      }),
+    ).toBe(false);
+    expect(
+      openMeasurement(snapshot, { at: pinRef('4'), ref: pinRef('4'), mode: 'continuity' }),
+    ).toBe(false);
+  });
+  expect(useSessionStore.getState().toolId).toBe('select');
+  expect(screen.queryByRole('button', { name: connectName })).toBeNull();
+  expect(useMeasureStore.getState()).toBe(originalDraft);
+
+  act(() => {
+    expect(
+      openMeasurement(snapshot, { at: pinRef('3'), ref: pinRef('4'), mode: 'continuity' }),
+    ).toBe(true);
+  });
+  expect(useSessionStore.getState().toolId).toBe(beepTool);
+  expect(screen.getByText('MUST · U1.4').closest('svg')).toBe(svg);
+  expect(screen.getByText('PUNANE · U1.3').closest('svg')).toBe(svg);
+  expect(svg.querySelectorAll('[data-probe-mark="red"]')).toHaveLength(1);
+  expect(svg.querySelectorAll('[data-probe-mark="black"]')).toHaveLength(1);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: connectName }));
+  expect(useMeasureStore.getState()).toBe(originalDraft);
+  expect(screen.getByRole('textbox', { name: 'Pinge' })).toHaveProperty('value', '4,7');
+
+  const opened = useBeepStore.getState();
+  act(() => {
+    expect(
+      openMeasurement(snapshot, {
+        at: { ...pinRef('1'), uid: 'pin_stale_target' },
+        ref: pinRef('4'),
+        mode: 'continuity',
+      }),
+    ).toBe(false);
+  });
+  expect(useBeepStore.getState()).toBe(opened);
+
+  fireEvent.keyDown(svg, { key: 'Escape' });
+  expect(screen.getByText('PUNANE · U1.1').closest('svg')).toBe(svg);
+  expect(screen.getByText('MUST · U1.4').closest('svg')).toBe(svg);
+  expect(svg.querySelectorAll('[data-probe-mark="red"]')).toHaveLength(1);
+  expect(svg.querySelectorAll('[data-probe-mark="black"]')).toHaveLength(1);
+  expect(useMeasureStore.getState()).toBe(originalDraft);
+});
+
+test('measurement_probe_marks_share_the_beep_anchor_style', () => {
+  const { clickPin, engine, svg } = mountMeasurements();
+  const mark = (color: string) => svg.querySelector(`[data-probe-mark="${color}"]`);
+  const strokes = (color: string) =>
+    [...(mark(color)?.querySelectorAll('circle') ?? [])].map((circle) =>
+      circle.getAttribute('stroke'),
+    );
+
+  clickPin('1');
+  act(() => useViewStore.getState().openSelected());
+  fireEvent.click(screen.getByRole('button', { name: 'Vali musta sondi jalg' }));
+  clickPin('4');
+  expect(screen.getByText('PUNANE · U1.1').closest('[data-probe-mark]')).toBe(mark('red'));
+  expect(screen.getByText('MUST · U1.4').closest('[data-probe-mark]')).toBe(mark('black'));
+  expect(strokes('red')).toEqual(['#0d0f0e', '#ff5a4a']);
+  expect(strokes('black')).toEqual(['#f4f3ed', '#0d0f0e']);
+  expect(mark('red')?.closest('[pointer-events="none"]')).toBeTruthy();
+  expect(mark('black')?.closest('[pointer-events="none"]')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Peida navigaator' }));
+  expect(mark('red')).toBeNull();
+  expect(mark('black')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Näita navigaatorit' }));
+  expect(mark('red')).toBeTruthy();
+  expect(mark('black')).toBeTruthy();
+
+  clickPin('3');
+  expect(screen.getByText('PUNANE · U1.3').closest('[data-probe-mark]')).toBe(mark('red'));
+  act(() => {
+    expect(engine.execute('items.delete', { ids: ['cmp_u1'] })).toMatchObject({ ok: true });
+  });
+  expect(mark('red')).toBeNull();
+  expect(mark('black')).toBeNull();
+  act(() => {
+    expect(engine.undo().ok).toBe(true);
+  });
+  expect(mark('black')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Tühjenda' }));
+  expect(mark('black')).toBeNull();
+
+  fireEvent.keyDown(svg, { key: 'b' });
+  clickPin('4');
+  expect(screen.getByText('MUST · U1.4').closest('[data-probe-mark]')).toBe(mark('black'));
+  expect(strokes('black')).toEqual(['#f4f3ed', '#0d0f0e']);
+  expect(svg.querySelector('circle[stroke="var(--bottom)"]')).toBeNull();
 });

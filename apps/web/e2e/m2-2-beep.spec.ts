@@ -190,7 +190,7 @@ test('beep_flow_end_to_end', async ({ page }) => {
   await test.step('Enter saves the exact pad and one undo removes the complete change', async () => {
     await pressCanvas(page, 'b');
     await clickPin(page, right, '1');
-    await expect(page.getByText('Must sond · U2.1', { exact: true })).toBeVisible();
+    await expect(page.getByText('MUST · U2.1', { exact: true })).toBeVisible();
     await clickDensePad(page);
     await expect(hud(page).getByRole('button', { name: 'Piiksub ja ühenda' })).toBeVisible();
     await pressCanvas(page, 'Enter');

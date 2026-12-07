@@ -9,6 +9,7 @@ import { NetsTab } from './NetsTab';
 import { schematicLabelsLayer } from './schematic-labels-layer';
 
 export { hideSchematicAirLine } from './schematic-labels-layer';
+export { openNetRole } from './NetLabelPopover';
 
 export function createNetsUi(
   ids: IdGen,

@@ -46,6 +46,14 @@ export const guideEt = {
   acceptPin: 'Jah, see',
   chooseOther: 'Vali teine',
   think: 'Mõtle',
+  showHow: 'Näita, kuidas',
+  uncertain: 'Ma ei saanud kindlat näitu',
+  unexpectedReading: 'Salvestasid „Ei piiksu“. Ootasid piiksu.',
+  missingCathode: 'Paiguta D1 ja vali selle katood.',
+  missingPair: 'Vali teine mõõdetav jalg.',
+  missingGround: 'Määra valitud jala võrgule roll „Maandus“.',
+  openNetRole: 'Ava võrgusilt',
+  openContinuity: 'Ava Piiks',
   pinHelp: {
     question: 'Mis on pistiku jalgade kõrval plaadil kirjas?',
     place: 'Vaata märgitud pistikut.',
@@ -91,5 +99,56 @@ export const guideEt = {
     what: 'Leia komponendilt mõõdetav jalg.',
     why: 'Jalanumber eristab sama korpuse mõõtepunkte.',
     how: 'Võrdle fotol ja korpusel jala numbrit. Vali vastav jalg. Kui vajaliku jala padjand puudub, lisa see tööriistaga „Lisa jalg“.',
+  },
+  ground: {
+    title: 'Maandus',
+    what: 'Määra esimene maanduspunkt.',
+    why: 'Must sond on järgmiste näitude võrdluspunkt.',
+    how: [
+      'Leia jalg, mille juures on plaadil GND või ⏚.',
+      'Ava võrgusilt ja vali roll „Maandus“.',
+      'Vali Mõõda-plokis musta sondi rida.',
+    ].join('\n'),
+    shortHow: 'Võrgusilt → roll „Maandus“.',
+    help: {
+      question: 'Milline tähis plaadil viitab maale (GND)?',
+      place: 'Vaata märgitud komponenti.',
+      answer: 'J1.2 on GND. Ava selle võrgusilt ja vali „Maandus“.',
+    },
+    boardAnswer: 'Vali jalg tähisega GND ja anna selle võrgule roll „Maandus“.',
+    reflect: {
+      question:
+        'Miks valisid maaks just selle jala? Mis juhtuks järgmiste näitudega, kui maa oleks vale?',
+      answer:
+        'Iga näit on mõõdetud musta sondi suhtes. Vale võrdluspunkt annab õige välimusega, kuid vale tähendusega arvud.',
+    },
+  },
+  continuity: {
+    title: 'Läbivus',
+    what: 'Mõõda läbivus {ref} ja {at} vahel.',
+    why: 'Piiks võib kostuda ka läbi komponendi.',
+    how: [
+      'Veendu, et plaat on pingeta.',
+      'Ava Piiks, klõpsa {ref}, siis {at}.',
+      'Piiksub → „Ainult mõõtmine“ (Shift+Enter), vaikus → „Ei piiksu“.',
+    ].join('\n'),
+    shortHow: 'Piiks: ankur → teine jalg (Shift+Enter)',
+    help: {
+      question: 'Mis sümbol on praegu multimeetri ekraanil?',
+      place: 'Vaata märgitud komponente.',
+      answer: 'Must sond {ref}, punane {at}. Mõõtmise ja salvestuse teed ise.',
+    },
+    reflects: {
+      beep: {
+        question: 'Piiksus. Mida sa nende kahe jala kohta nüüd tead ja mida veel mitte?',
+        answer:
+          'Nende vahel on madal takistus. Kas see on otse vaskrada või madala takistusega komponent, seda näit üksi ei ütle.',
+      },
+      silent: {
+        question: 'Ei piiksunud. Mida see näit tõendab ja mida mitte?',
+        answer:
+          'Otsest madala takistusega teed pole. Jalad võivad siiski olla seotud komponendi kaudu.',
+      },
+    },
   },
 } as const;

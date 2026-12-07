@@ -331,7 +331,8 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
     [lessonIds.pins, { kind: 'pin', pin: { ...pin, uid: 'another_pin' } } as const],
   ]);
   const progress = guideProgress(ready, createLessons(openers), targets, { prepared: false });
-  expect(progress.lessons.map(({ evidence }) => evidence.status)).toEqual([
+  expect(progress.lessons).toHaveLength(6);
+  expect(progress.lessons.slice(0, 4).map(({ evidence }) => evidence.status)).toEqual([
     'pending',
     'done',
     'done',
@@ -381,13 +382,13 @@ test('guide_find_lesson_waits_only_for_preexisting_evidence', () => {
   const { engine, execute, svg } = mount();
   enterPinsLesson();
   expect(lesson().queryByText(text.done)).toBeNull();
-  expect(screen.getByRole('button', { name: 'Õpetaja · 3/4 tehtud' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Õpetaja · 3/6 tehtud' })).toBeDefined();
   click(lesson(), text.chooseOther);
   expect(lesson().queryByRole('button', { name: text.acceptPin })).toBeNull();
   expect(svg.querySelector('[data-mark="confirm"]')).toBeNull();
   selectPin();
   click(lesson(), text.acceptPin);
-  expect(screen.getByRole('button', { name: 'Õpetaja · 4/4 tehtud' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Õpetaja · 4/6 tehtud' })).toBeDefined();
   expect(lesson().getByText(text.done)).toBeDefined();
   const original = engine.snapshot();
   act(() => engine.replace({ ...original, sessionId: 'session-next' }));

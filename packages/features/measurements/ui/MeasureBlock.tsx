@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useEngine, useSnapshot } from '@pcbk/client';
 import type { IdGen } from '@pcbk/contracts';
@@ -6,6 +6,7 @@ import type { MeasuredPin } from '@pcbk/domain';
 import { formatReading, parseReading, type ParsedReading } from '@pcbk/domain/measure/reading';
 import { Button, Field, useSessionStore } from '@pcbk/ui';
 import { contactFromSelection, resolveContact } from './contacts';
+import { groundCandidates } from './ground-candidates';
 import { commandError, measureEt as text } from './i18n/et';
 import { measureKeyText, measureShortcutAction } from './measure-shortcuts';
 import { displayValue } from './measurement-display';
@@ -25,6 +26,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
   const engine = useEngine();
   const snapshot = useSnapshot((value) => value);
   const selection = useSessionStore((state) => state.selection);
+  const grounds = useMemo(() => groundCandidates(snapshot), [snapshot]);
   const { measureAt, blackProbe, mode, drafts, lastPower, focusTick, lastSavedId, ...actions } =
     useMeasureStore();
   const [error, setError] = useState<{ pair: string; message: string; invalid?: boolean }>();
@@ -218,7 +220,13 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
           )}
         </p>
       )}
-      <ProbeRows snapshot={snapshot} at={at} blackProbe={blackProbe} suggestions={suggestions} />
+      <ProbeRows
+        snapshot={snapshot}
+        at={at}
+        blackProbe={blackProbe}
+        suggestions={suggestions}
+        grounds={grounds}
+      />
       {blocked && (
         <div className="bb-field bb-field__error" id={`${id}-deleted`} role="alert">
           {!atContact && <span>{text.missingAt}</span>}

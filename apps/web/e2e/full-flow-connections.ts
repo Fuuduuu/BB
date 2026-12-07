@@ -139,7 +139,7 @@ async function beepOnBoard(page: Page, f: Fixture, resistor: BoardDoc['component
   const baseline = await f.saved();
   await press(page, 'b');
   await clickBoardPin(page, f.id('C1'), '2');
-  await expect(page.getByText('Must sond · C1.2', { exact: true })).toBeVisible();
+  await expect(page.getByText('MUST · C1.2', { exact: true })).toBeVisible();
   const hud = page.locator('[data-beep-hud]');
   for (const [index, target] of [
     {

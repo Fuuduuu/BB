@@ -1,7 +1,9 @@
+import { useEngine } from '@pcbk/client';
 import type { IdGen, Snapshot } from '@pcbk/contracts';
-import type { EndRef, Vec2 } from '@pcbk/domain';
+import type { EndRef, MeasuredPin, Vec2 } from '@pcbk/domain';
+import { boardPads } from '@pcbk/domain/geometry';
 import { endKey, schematicEndpoints } from '@pcbk/domain/rules';
-import { Button, CanvasHudAnchor, Field, useSessionStore } from '@pcbk/ui';
+import { Button, CanvasHudAnchor, Field, useSessionStore, useViewStore } from '@pcbk/ui';
 import type { SelectionItem, ToolApi, UiModule } from '@pcbk/ui';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
@@ -15,6 +17,15 @@ const toolId = 'nets.label';
 const toolKey = 'L';
 const clickRadius = 3;
 
+type LabelEdit = {
+  anchor: EndRef;
+  boardPin?: MeasuredPin;
+  sessionId: Snapshot['sessionId'];
+  focus: 'name' | 'role';
+};
+
+const useLabelEdit = create<{ edit: LabelEdit | null }>(() => ({ edit: null }));
+
 function anchorFor(item?: SelectionItem): EndRef | undefined {
   if (item?.kind === 'pin' && item.componentId) {
     return { pin: { c: item.componentId, p: item.id } };
@@ -22,12 +33,53 @@ function anchorFor(item?: SelectionItem): EndRef | undefined {
   if (item?.kind === 'junction') return { junction: item.id };
 }
 
-function labelTarget(snapshot: Snapshot, anchor: EndRef) {
+function pinComponent(snapshot: Snapshot, pin: MeasuredPin) {
+  const component = snapshot.doc.components.find(({ id }) => id === pin.c);
+  if (component?.pins.some(({ id, uid }) => id === pin.p && uid === pin.uid)) return component;
+}
+
+function boardPinAt(snapshot: Snapshot, pin: MeasuredPin) {
+  const component = pinComponent(snapshot, pin);
+  if (!component?.board) return;
+  const pinIds = component.pins.map(({ id }) => id);
+  return boardPads(component.board, pinIds, snapshot.doc.scale.pxPerMm).find(
+    ({ pinId }) => pinId === pin.p,
+  )?.at;
+}
+
+function labelTarget(snapshot: Snapshot, anchor: EndRef, boardPin?: MeasuredPin) {
   const member = endKey(anchor);
-  const at = schematicEndpoints(snapshot.doc, [anchor]).get(member);
+  const at = boardPin
+    ? boardPinAt(snapshot, boardPin)
+    : schematicEndpoints(snapshot.doc, [anchor]).get(member);
   if (!at) return;
   // The net list omits isolated, unlabeled pins even though they can receive a label.
   return { at, net: netInfo(snapshot, member) };
+}
+
+function prepareLabel(snapshot: Snapshot, anchor: EndRef, focus: LabelEdit['focus'] = 'name') {
+  if (!labelTarget(snapshot, anchor)) return false;
+  useLabelEdit.setState({ edit: { anchor, sessionId: snapshot.sessionId, focus } });
+  return true;
+}
+
+export function openNetRole(snapshot: Snapshot, pin: MeasuredPin): boolean {
+  const session = useSessionStore.getState();
+  if (session.sessionId !== snapshot.sessionId || !pinComponent(snapshot, pin)) return false;
+  const anchor = { pin: { c: pin.c, p: pin.p } };
+  const { activeView, setActiveView } = useViewStore.getState();
+  const onBoard = boardPinAt(snapshot, pin);
+  if (onBoard && (activeView === 'board' || !labelTarget(snapshot, anchor))) {
+    setActiveView('board');
+    useLabelEdit.setState({
+      edit: { anchor, boardPin: pin, sessionId: snapshot.sessionId, focus: 'role' },
+    });
+    return true;
+  }
+  if (!prepareLabel(snapshot, anchor, 'role')) return false;
+  setActiveView('schematic');
+  session.setToolId(toolId);
+  return true;
 }
 
 type LabelTarget = NonNullable<ReturnType<typeof labelTarget>>;
@@ -35,12 +87,22 @@ type LabelTarget = NonNullable<ReturnType<typeof labelTarget>>;
 type NetLabelPopoverProps = LabelTarget & {
   snapshot: Snapshot;
   anchor: EndRef;
+  focus: LabelEdit['focus'];
   ids: IdGen;
-  api: ToolApi;
+  api: Pick<ToolApi, 'execute'>;
   close(): void;
 };
 
-function NetLabelPopover({ at, net, snapshot, anchor, ids, api, close }: NetLabelPopoverProps) {
+function NetLabelPopover({
+  at,
+  net,
+  snapshot,
+  anchor,
+  focus,
+  ids,
+  api,
+  close,
+}: NetLabelPopoverProps) {
   const [name, setName] = useState(net && net.nameSource !== 'auto' ? net.name : '');
   const roles = snapshot.doc.roles;
   const initialRole = net?.roleId;
@@ -57,12 +119,16 @@ function NetLabelPopover({ at, net, snapshot, anchor, ids, api, close }: NetLabe
   while (currentRole && roles.some(({ id }) => id === currentOption)) currentOption += '-';
   const [error, setError] = useState<string>();
   const input = useRef<HTMLInputElement>(null);
+  const roleSelect = useRef<HTMLSelectElement>(null);
   const formerFocus = useRef<HTMLElement | SVGElement | null>(null);
   useLayoutEffect(() => {
     const active = document.activeElement;
     if (active instanceof HTMLElement || active instanceof SVGElement) formerFocus.current = active;
-    input.current?.focus({ preventScroll: true });
-  }, [anchor]);
+  }, []);
+  useLayoutEffect(() => {
+    const ref = focus === 'role' ? roleSelect : input;
+    ref.current?.focus({ preventScroll: true });
+  }, [anchor, focus]);
 
   function dismiss() {
     close();
@@ -120,6 +186,7 @@ function NetLabelPopover({ at, net, snapshot, anchor, ids, api, close }: NetLabe
           <span className="bb-field__label">{netsEt.role}</span>
           <select
             className="bb-input"
+            ref={roleSelect}
             value={roleId === undefined ? currentOption : (roleId ?? '')}
             onChange={(event) => setRoleId(event.target.value || null)}
           >
@@ -129,9 +196,11 @@ function NetLabelPopover({ at, net, snapshot, anchor, ids, api, close }: NetLabe
                 {currentRole}
               </option>
             )}
-            {roles.map(({ id, label }) => (
+            {roles.map(({ id, kind, label }) => (
               <option key={id} value={id}>
-                {label}
+                {focus === 'role' && kind === 'ground'
+                  ? netsEt.roleWithKind(netsEt.roleKinds.ground, label)
+                  : label}
               </option>
             ))}
           </select>
@@ -156,31 +225,52 @@ function NetLabelPopover({ at, net, snapshot, anchor, ids, api, close }: NetLabe
 
 export function createNetLabelSchematicUi(
   ids: IdGen,
-): Pick<UiModule, 'schematicTools' | 'schematicKeys' | 'schematicContextMenu' | 'onSessionReset'> {
-  const useAnchor = create<{ anchor: EndRef | null }>(() => ({ anchor: null }));
-  const reset = () => useAnchor.setState({ anchor: null });
-  const close = () => {
+): Pick<
+  UiModule,
+  'canvasHuds' | 'schematicTools' | 'schematicKeys' | 'schematicContextMenu' | 'onSessionReset'
+> {
+  const reset = () => useLabelEdit.setState({ edit: null });
+  const resetSchematic = () => {
+    if (!useLabelEdit.getState().edit?.boardPin) reset();
+  };
+  const closeSchematic = () => {
     reset();
     useSessionStore.getState().setToolId('select');
   };
 
-  function Hud({ api, snapshot }: { api: ToolApi; snapshot: Snapshot }) {
-    const anchor = useAnchor(({ anchor }) => anchor);
-    const target = anchor && labelTarget(snapshot, anchor);
-    return anchor && target ? (
+  function Hud({
+    api,
+    snapshot,
+    board,
+  }: {
+    api: Pick<ToolApi, 'execute'>;
+    snapshot: Snapshot;
+    board: boolean;
+  }) {
+    const edit = useLabelEdit(({ edit }) => edit);
+    if (edit?.sessionId !== snapshot.sessionId || Boolean(edit.boardPin) !== board) return null;
+    const target = labelTarget(snapshot, edit.anchor, edit.boardPin);
+    return target ? (
       <NetLabelPopover
-        key={endKey(anchor)}
+        key={endKey(edit.anchor)}
         {...target}
         snapshot={snapshot}
-        anchor={anchor}
+        anchor={edit.anchor}
+        focus={edit.focus}
         ids={ids}
         api={api}
-        close={close}
+        close={board ? reset : closeSchematic}
       />
     ) : null;
   }
 
+  function BoardHud({ snapshot }: { snapshot: Snapshot }) {
+    const engine = useEngine();
+    return <Hud api={engine} snapshot={snapshot} board />;
+  }
+
   return {
+    canvasHuds: [{ id: 'nets.board-label', render: (props) => <BoardHud {...props} /> }],
     schematicTools: [
       {
         id: toolId,
@@ -201,17 +291,18 @@ export function createNetLabelSchematicUi(
               down = undefined;
               if (!click) return;
               const anchor = anchorFor(hit?.target ?? hit);
-              if (anchor && labelTarget(api.snapshot(), anchor)) useAnchor.setState({ anchor });
+              if (anchor) prepareLabel(api.snapshot(), anchor);
             },
             onKey(event) {
-              if (event.key !== 'Escape' || !useAnchor.getState().anchor) return false;
-              close();
+              const { edit } = useLabelEdit.getState();
+              if (event.key !== 'Escape' || !edit || edit.boardPin) return false;
+              closeSchematic();
               return true;
             },
-            hud: (api, snapshot) => <Hud api={api} snapshot={snapshot} />,
+            hud: (api, snapshot) => <Hud api={api} snapshot={snapshot} board={false} />,
             onCancel() {
               down = undefined;
-              reset();
+              resetSchematic();
             },
           };
         },
@@ -223,7 +314,7 @@ export function createNetLabelSchematicUi(
         title: netsEt.editNetLabel,
         key: toolKey,
         run() {
-          reset();
+          resetSchematic();
           useSessionStore.getState().setToolId(toolId);
           return true;
         },
@@ -242,8 +333,7 @@ export function createNetLabelSchematicUi(
           }),
         run(api, selection, _at, target) {
           const anchor = anchorFor(target ?? selection.items[0]);
-          if (!anchor || !labelTarget(api.snapshot(), anchor)) return false;
-          useAnchor.setState({ anchor });
+          if (!anchor || !prepareLabel(api.snapshot(), anchor)) return false;
           useSessionStore.getState().setToolId(toolId);
           return true;
         },

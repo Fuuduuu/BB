@@ -8,7 +8,6 @@ import {
   CanvasHudAnchor,
   isToolKeyOrigin,
   pickHit,
-  SceneText,
   useSessionStore,
   useViewStore,
 } from '@pcbk/ui';
@@ -24,9 +23,10 @@ import {
 import type { ProbePad } from './beep-store';
 import { contactFromItem, resolveContact } from './contacts';
 import { beepEt as text, commandError } from './i18n/et';
+import { ProbeMarks } from './ProbeRows';
 import './beep-tool.css';
 
-const toolId = 'measurements.beep';
+export const BEEP_TOOL_ID = 'measurements.beep';
 const getBeep = useBeepStore.getState;
 const updateBeep = useBeepStore.setState;
 const clearTarget = () => updateBeep(closedBeepTarget);
@@ -40,43 +40,17 @@ function BeepOverlay({ view }: { view: ProbeView }) {
   const snapshot = useSnapshot((current) => current);
   const { anchor, anchorPad, target, targetPad, guard } = useBeepStore();
   const zoom = useViewStore((state) => zoomFor(state, view));
-  const black = probePosition(snapshot, anchor, anchorPad, view);
-  const red = probePosition(snapshot, guard?.pin ?? target, targetPad, view);
-  if (!black) return null;
   return (
-    <g pointerEvents="none">
-      <circle
-        cx={black.at.x}
-        cy={black.at.y}
-        r={black.radius + 3 / zoom}
-        fill="none"
-        stroke="var(--bottom)"
-        strokeWidth={3}
-        vectorEffect="non-scaling-stroke"
+    <g data-beep-probes="">
+      <ProbeMarks
+        snapshot={snapshot}
+        at={guard?.pin ?? target}
+        atPad={targetPad}
+        reference={anchor}
+        refPad={anchorPad}
+        view={view}
+        zoom={zoom}
       />
-      <SceneText
-        x={black.at.x + black.radius + 8 / zoom}
-        y={black.at.y - 5 / zoom}
-        fontSize={12 / zoom}
-        fill="var(--ink)"
-        stroke="var(--halo)"
-        strokeWidth={3}
-        vectorEffect="non-scaling-stroke"
-        paintOrder="stroke"
-      >
-        {text.anchorLabel(black.ref)}
-      </SceneText>
-      {red && (
-        <circle
-          cx={red.at.x}
-          cy={red.at.y}
-          r={red.radius + 2 / zoom}
-          fill="none"
-          stroke="var(--danger)"
-          strokeWidth={2}
-          vectorEffect="non-scaling-stroke"
-        />
-      )}
     </g>
   );
 }
@@ -271,7 +245,7 @@ function createBeepTool(ids: IdGen, view: ProbeView): CanvasTool {
     | { contact: MeasuredPin; pad: ProbePad | null; screen: Vec2; shift: boolean; dragged: boolean }
     | undefined;
   return {
-    id: toolId,
+    id: BEEP_TOOL_ID,
     cursor: 'crosshair',
     onPointerDown({ world, screen, shift }, api) {
       const zoom = zoomFor(useViewStore.getState(), view);
@@ -346,7 +320,7 @@ function createBeepTool(ids: IdGen, view: ProbeView): CanvasTool {
       const session = useSessionStore.getState();
       // A view switch replaces the canvas, but leaves the active tool and project in place.
       if (
-        session.toolId === toolId &&
+        session.toolId === BEEP_TOOL_ID &&
         session.sessionId === snapshot.sessionId &&
         useViewStore.getState().activeView !== view
       ) {
@@ -361,7 +335,7 @@ function createBeepTool(ids: IdGen, view: ProbeView): CanvasTool {
 
 export function createBeepToolSpec(ids: IdGen, view: ProbeView): ToolSpec {
   return {
-    id: toolId,
+    id: BEEP_TOOL_ID,
     label: text.tool,
     icon: 'beep',
     key: 'B',
@@ -371,7 +345,7 @@ export function createBeepToolSpec(ids: IdGen, view: ProbeView): ToolSpec {
 }
 
 export function BeepHint() {
-  const active = useSessionStore((session) => session.toolId === toolId);
+  const active = useSessionStore((session) => session.toolId === BEEP_TOOL_ID);
   const { anchor, error } = useBeepStore();
   if (!active) return null;
   return (

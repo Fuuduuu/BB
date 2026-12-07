@@ -131,6 +131,11 @@ function NcCross({ x, y, halfPx, angleDeg, zoom, pinId }: PinGeometry & { pinId:
   );
 }
 
+export function pinNumberFontSize(pin: Readonly<Pin>, halfPx: Vec2, zoom: number) {
+  const shortHalf = Math.min(halfPx.x, halfPx.y);
+  return !pin.nc && shortHalf * zoom >= 7 ? Math.max(1.1 * shortHalf, 8 / zoom) : undefined;
+}
+
 export const PinLabels = memo(function PinLabels({
   pin,
   x,
@@ -146,8 +151,8 @@ export const PinLabels = memo(function PinLabels({
   const nameOffset =
     (shape === 'circle' ? Math.max(halfPx.x, halfPx.y) : Math.hypot(halfPx.x, halfPx.y)) + 2 / zoom;
   const screenHalf = shortHalf * zoom;
-  const showNumber = !pin.nc && screenHalf >= 7;
-  if (!showNumber && !pin.nc) return null;
+  const numberSize = pinNumberFontSize(pin, halfPx, zoom);
+  if (numberSize === undefined && !pin.nc) return null;
   const textProps = {
     x,
     y,
@@ -157,10 +162,10 @@ export const PinLabels = memo(function PinLabels({
   };
   const labels = (
     <>
-      {showNumber && (
+      {numberSize !== undefined && (
         <SceneText
           {...textProps}
-          fontSize={Math.max(1.1 * shortHalf, 8 / zoom)}
+          fontSize={numberSize}
           fontWeight={500}
           fill={padStyle?.ink ?? 'var(--pad-ink)'}
           textAnchor="middle"

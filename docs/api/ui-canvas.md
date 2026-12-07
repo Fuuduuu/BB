@@ -170,6 +170,7 @@ Screen-aligned bounds, with scene center and half extents along screen axes in s
 export interface LabelObstacle {
     owner: string;
     componentId?: string;
+    role?: 'pin-number';
     center: Vec2;
     half: Vec2;
 }
@@ -195,6 +196,30 @@ export type LayerSpec = {
     hits?(snapshot: Snapshot, zoom: number, sceneTransform: SceneTransform): HitItem[];
     hitsOnQuery?: boolean;
     obstacles?(snapshot: Snapshot, zoom: number, sceneTransform: SceneTransform): LabelObstacle[];
+};
+```
+
+### `MarkLabelPlacement`
+```ts
+export type MarkLabelPlacement = {
+    at: Vec2;
+    leader: {
+        from: Vec2;
+        to: Vec2;
+        dash?: string;
+    } | null;
+};
+```
+
+### `MarkLabelRequest`
+```ts
+export type MarkLabelRequest = {
+    key: string;
+    kind: MarkKind;
+    anchor: Pick<LabelObstacle, 'center' | 'half'>;
+    shape: 'circle' | 'box';
+    sizePx: Vec2;
+    zoom: number;
 };
 ```
 
@@ -297,7 +322,14 @@ export const useCanvasHover: import("zustand").UseBoundStore<import("zustand").S
 
 ### `useLabelObstacles`
 ```ts
-export function useLabelObstacles(): readonly LabelObstacle[];
+export function useLabelObstacles({ includePinNumbers }?: {
+    includePinNumbers?: boolean | undefined;
+}): readonly LabelObstacle[];
+```
+
+### `useMarkLabelPlacement`
+```ts
+export function useMarkLabelPlacement(request: MarkLabelRequest | null): MarkLabelPlacement | null;
 ```
 
 ### `useSceneTransform`

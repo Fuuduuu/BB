@@ -1,7 +1,14 @@
 import type { Snapshot } from '@pcbk/contracts';
 import type { Vec2 } from '@pcbk/domain';
 import { bodyOutline } from '@pcbk/domain/geometry';
-import { monoLabelHalf, sceneTextMatrix, useSceneTransform } from '@pcbk/ui';
+import {
+  monoLabelHalf,
+  sceneTextMatrix,
+  screenToSceneVector,
+  useMarkLabelPlacement,
+  useSceneTransform,
+} from '@pcbk/ui';
+import type { MarkLabelRequest } from '@pcbk/ui';
 import type { LessonTarget } from '../contract';
 import { guideEt as text } from './i18n/et';
 import { findTargetPad } from './lessons';
@@ -13,41 +20,84 @@ function MarkLabel({
   at,
   zoom,
   label,
+  anchor,
+  placementKey,
+  shape,
   confirmation = false,
 }: {
   at: Vec2;
   zoom: number;
   label: string;
+  anchor: MarkLabelRequest['anchor'];
+  placementKey: string;
+  shape: MarkLabelRequest['shape'];
   confirmation?: boolean;
 }) {
   const transform = useSceneTransform();
-  const half = monoLabelHalf(label, 11, 1);
+  const width = monoLabelHalf(label, 11, 1).x * 2 + 12;
+  const horizontal = screenToSceneVector(transform, { x: 1, y: 0 });
+  const vertical = screenToSceneVector(transform, { x: 0, y: 1 });
+  const { half } = anchor;
+  const placement = useMarkLabelPlacement({
+    key: placementKey,
+    kind: 'guide',
+    anchor: {
+      center: anchor.center,
+      half: {
+        x: Math.abs(horizontal.x) * half.x + Math.abs(horizontal.y) * half.y,
+        y: Math.abs(vertical.x) * half.x + Math.abs(vertical.y) * half.y,
+      },
+    },
+    shape,
+    sizePx: { x: width + 1, y: 21 },
+    zoom,
+  });
+  const textOffset = screenToSceneVector(transform, { x: 0.5 / zoom, y: 21.5 / zoom });
+  const origin = placement
+    ? { x: placement.at.x + textOffset.x, y: placement.at.y + textOffset.y }
+    : at;
   return (
-    <g transform={sceneTextMatrix(transform, at)}>
-      <g transform={`translate(${at.x} ${at.y}) scale(${1 / zoom})`}>
-        <rect
-          x={0}
-          y={-21}
-          width={half.x * 2 + 12}
-          height={20}
-          rx={4}
-          fill={confirmation ? underlay : amber}
-          stroke={confirmation ? amber : underlay}
+    <>
+      {placement?.leader && (
+        <line
+          data-marker-leader="guide"
+          x1={placement.leader.from.x}
+          y1={placement.leader.from.y}
+          x2={placement.leader.to.x}
+          y2={placement.leader.to.y}
+          stroke={amber}
+          strokeWidth={1}
+          strokeDasharray={placement.leader.dash}
+          vectorEffect="non-scaling-stroke"
         />
-        <text
-          x={7}
-          y={-11}
-          dominantBaseline="central"
-          fontFamily="var(--f-mono)"
-          fontSize={11}
-          fontWeight={600}
-          fill={confirmation ? amber : 'var(--frame-active-ink)'}
-          style={{ textTransform: 'uppercase' }}
-        >
-          {label}
-        </text>
+      )}
+      <g transform={sceneTextMatrix(transform, origin)}>
+        <g transform={`translate(${origin.x} ${origin.y}) scale(${1 / zoom})`}>
+          <rect
+            data-marker-label="guide"
+            x={0}
+            y={-21}
+            width={width}
+            height={20}
+            rx={4}
+            fill={confirmation ? underlay : amber}
+            stroke={confirmation ? amber : underlay}
+          />
+          <text
+            x={7}
+            y={-11}
+            dominantBaseline="central"
+            fontFamily="var(--f-mono)"
+            fontSize={11}
+            fontWeight={600}
+            fill={confirmation ? amber : 'var(--frame-active-ink)'}
+            style={{ textTransform: 'uppercase' }}
+          >
+            {label}
+          </text>
+        </g>
       </g>
-    </g>
+    </>
   );
 }
 
@@ -106,6 +156,12 @@ export function GuideTargetLayer({
         <rect {...box} fill="none" stroke={amber} strokeWidth={2 / zoom} strokeDasharray={dashed} />
         <MarkLabel
           at={{ x, y: y - 3 / zoom }}
+          placementKey={`guide:area:${component.id}`}
+          anchor={{
+            center: { x: x + box.width / 2, y: y + box.height / 2 },
+            half: { x: box.width / 2 + 2 / zoom, y: box.height / 2 + 2 / zoom },
+          }}
+          shape="box"
           zoom={zoom}
           label={`${text.searchArea} · ${component.ref}`}
         />
@@ -129,6 +185,9 @@ export function GuideTargetLayer({
       />
       <MarkLabel
         at={{ x: pad.at.x + ring.r + 4 / zoom, y: pad.at.y - ring.r }}
+        placementKey={`guide:${mark}:${target.pin.uid}`}
+        anchor={{ center: pad.at, half: { x: ring.r + 3 / zoom, y: ring.r + 3 / zoom } }}
+        shape="circle"
         zoom={zoom}
         label={label}
         confirmation={confirmation}

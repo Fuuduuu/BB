@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useSnapshot } from '@pcbk/client';
 import type { KeyboardEvent } from 'react';
@@ -182,6 +182,11 @@ function Panel({ registry, selection, pinned }: PanelProps) {
       aria-label={et.shell.navigator}
       onKeyDown={returnToCanvas}
     >
+      {pinned
+        .filter((section) => section.placement === 'aboveTabs')
+        .map((section) => (
+          <Fragment key={section.id}>{section.render()}</Fragment>
+        ))}
       <Tabs
         tabs={groups}
         active={active}
@@ -200,7 +205,11 @@ function Panel({ registry, selection, pinned }: PanelProps) {
         aria-labelledby={`pcbk-tab-${active}`}
       >
         {active === 'selected' ? (
-          <SelectedContent registry={registry} selection={selection} pinned={pinned} />
+          <SelectedContent
+            registry={registry}
+            selection={selection}
+            pinned={pinned.filter((section) => section.placement !== 'aboveTabs')}
+          />
         ) : active === 'board' && content ? (
           <>
             <Tabs

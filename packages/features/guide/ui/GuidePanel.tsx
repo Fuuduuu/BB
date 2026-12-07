@@ -61,6 +61,15 @@ export function GuidePanel({
   savedTools,
   meterHelp,
   openers,
+  expanded,
+  onToggle,
+  hintStep,
+  onHint,
+  confirmationLabel,
+  onConfirm,
+  onChooseOther,
+  reflected,
+  onReflect,
   onSaveTools,
   onMeterHelp,
   onPrepared,
@@ -72,13 +81,22 @@ export function GuidePanel({
   savedTools: ToolChoice;
   meterHelp: boolean;
   openers: GuideOpeners;
+  expanded: boolean;
+  onToggle(): void;
+  hintStep: number;
+  onHint(): void;
+  confirmationLabel: string | null;
+  onConfirm(): void;
+  onChooseOther(): void;
+  reflected: boolean;
+  onReflect(): void;
   onSaveTools(tools: GuideTool[]): void;
   onMeterHelp(enabled: boolean): void;
   onPrepared(): void;
   onNext(): void;
 }) {
   const engine = useEngine();
-  const heading = useRef<HTMLHeadingElement>(null);
+  const heading = useRef<HTMLButtonElement>(null);
   const sectionId = useId();
   const [editingTools, setEditingTools] = useState(false);
   const [notice, setNotice] = useState('');
@@ -86,10 +104,7 @@ export function GuidePanel({
   const [outcomeShown, setOutcomeShown] = useState(false);
   const snapshot = engine.snapshot();
   const practice = isPracticeBoard(snapshot);
-  const lessonIndex = progress.lessons.findIndex((item) => item.id === lesson?.id);
-  const result = progress.lessons[lessonIndex];
-  const total = progress.lessons.length;
-  const step = lessonIndex === -1 ? total : lessonIndex + 1;
+  const result = progress.lessons.find((item) => item.id === lesson?.id);
   const done = result?.evidence.status === 'done';
   const preparation = lesson?.id === lessonIds.prepare;
   const photo = lesson?.id === lessonIds.photo;
@@ -97,6 +112,9 @@ export function GuidePanel({
   const pins = lesson?.id === lessonIds.pins;
   const showToolSettings = !savedTools.saved || editingTools;
   const needsSafety = preparation && !done;
+  const help = pins && !practice ? text.boardPinHelp : lesson?.helpSteps;
+  const reflection = lesson?.reflect;
+  const foundLabel = result?.evidence.status === 'done' ? result.evidence.evidence : undefined;
 
   useLayoutEffect(() => {
     if (focusRequest > 0) heading.current?.focus();
@@ -138,183 +156,203 @@ export function GuidePanel({
   }
 
   return (
-    <section className="pcbk-guide" aria-labelledby={sectionId}>
+    <section className="pcbk-guide" aria-label={text.nextLesson}>
       <header className="pcbk-guide__header">
-        <div className="pcbk-guide__heading-row">
+        <button
+          type="button"
+          className="pcbk-guide__toggle"
+          ref={heading}
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-controls={sectionId}
+          aria-label={`${text.title} · ${lesson?.what ?? text.completed}`}
+        >
           <span className="pcbk-guide__name">{text.title}</span>
-          <span className="pcbk-guide__step">
-            {text.step} {step}/{total}
+          <span className="pcbk-guide__summary" title={lesson?.what}>
+            {expanded && !showToolSettings
+              ? (lesson?.title ?? text.done)
+              : (lesson?.what ?? text.completed)}
           </span>
-          <span className="pcbk-guide__dots" aria-hidden="true">
-            {progress.lessons.map((item) => (
-              <span
-                key={item.id}
-                className="pcbk-guide__dot"
-                data-status={
-                  item.evidence.status === 'done' ? 'done' : item.skipped ? 'skipped' : 'pending'
-                }
-                data-current={item === result || undefined}
-              />
-            ))}
-          </span>
-        </div>
-        <div className="pcbk-guide__heading-row">
-          <h2 id={sectionId} tabIndex={-1} ref={heading} className="pcbk-guide__label">
-            {text.nextLesson}
-          </h2>
-          {!showToolSettings && lesson && (
-            <div className="pcbk-guide__statuses">
-              <span className="pcbk-guide__status" data-status={done ? 'done' : 'pending'}>
-                {done ? text.done : text.pending}
-              </span>
-              {result?.skipped && (
-                <span className="pcbk-guide__status" data-status="skipped">
-                  {text.skipped}
-                </span>
-              )}
-            </div>
+          {expanded && lesson && !showToolSettings && (
+            <span className="pcbk-guide__status" data-done={done}>
+              {done ? text.done : result?.skipped ? text.skipped : text.pending}
+            </span>
           )}
-        </div>
+          <span className="pcbk-guide__chevron" aria-hidden="true" />
+        </button>
       </header>
-      {showToolSettings ? (
-        <ToolSettings
-          savedTools={savedTools}
-          onSave={(tools) => {
-            onSaveTools(tools);
-            setEditingTools(false);
-            heading.current?.focus();
-          }}
-        />
-      ) : lesson ? (
-        <>
-          <h3 className="pcbk-guide__title">{lesson.title}</h3>
-          {practice && placing && <p>{practiceBoard.story}</p>}
-          {practice && placing && <p>{lesson.question.text}</p>}
-          <p className="pcbk-guide__lead">
-            <span className="pcbk-guide__label">{text.what}</span>
-            <span>{lesson.what}</span>
-          </p>
-          <dl className="pcbk-guide__details">
-            <div className="pcbk-guide__detail">
-              <dt className="pcbk-guide__label">{text.why}</dt>
-              <dd>{lesson.why}</dd>
-            </div>
-            {needsSafety ? (
-              <div className="pcbk-guide__safety">
-                <dt className="pcbk-guide__label">
-                  <span className="pcbk-guide__warning" aria-hidden="true">
-                    ⚠
-                  </span>
-                  {text.how}
-                </dt>{' '}
-                <dd>
-                  <span>{lesson.how}</span> <span>{text.safety}</span>
-                </dd>
-              </div>
-            ) : (
-              <div className="pcbk-guide__detail">
-                <dt className="pcbk-guide__label">{text.how}</dt>
-                <dd>{lesson.how}</dd>
-              </div>
-            )}
-          </dl>
-          {practice && placing && (done || outcomeShown) && (
-            <p>
-              {practiceBoard.answer}. {practiceBoard.next}.
+      <div id={sectionId} className="pcbk-guide__body" hidden={!expanded}>
+        {showToolSettings ? (
+          <ToolSettings
+            savedTools={savedTools}
+            onSave={(tools) => {
+              onSaveTools(tools);
+              setEditingTools(false);
+              heading.current?.focus();
+            }}
+          />
+        ) : lesson ? (
+          <>
+            <h2 className="pcbk-guide__title">{lesson.what}</h2>
+            {practice && placing && <p>{practiceBoard.story}</p>}
+            {practice && placing && <p>{lesson.question.text}</p>}
+            <p className="pcbk-guide__why">
+              <b>{text.why} · </b>
+              <span>{lesson.why}</span>
             </p>
-          )}
-          {placing && (
-            <details>
-              <summary>{text.place.hint}</summary>
-              <p>{text.place.example}</p>
-            </details>
-          )}
-          {pins && (
-            <>
-              {practice ? (
-                <p>{practiceBoard.next}.</p>
-              ) : (
-                <details>
-                  <summary>{text.showHint}</summary>
-                  <p>{text.selectHint}</p>
-                </details>
-              )}
-            </>
-          )}
-          {!!lesson.hints?.length && (
-            <details>
-              <summary>{text.more}</summary>
-              {lesson.hints.map(({ text: hint, open: openHint }) => (
-                <p key={hint}>
-                  {hint}{' '}
-                  {openHint && <Button onClick={() => open(openHint)}>{text.openTool}</Button>}
-                </p>
-              ))}
-            </details>
-          )}
-          <div className="pcbk-guide__actions">
-            {needsSafety && (
-              <Button variant="primary" onClick={onPrepared}>
-                {text.confirm}
-              </Button>
+            {!done && (
+              <div className={needsSafety ? 'pcbk-guide__safety' : undefined}>
+                <ol className="pcbk-guide__how" aria-label={text.how}>
+                  {lesson.how.split(/(?<=[.!?])\s+/u).map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ol>
+                {needsSafety && <p>{text.safety}</p>}
+              </div>
             )}
-            {photo && !done && (
+            {result?.skipped && done && <p className="pcbk-guide__skipped">{text.skipped}</p>}
+            {practice && placing && (done || outcomeShown) && (
+              <p>
+                {practiceBoard.answer}. {practiceBoard.next}.
+              </p>
+            )}
+            {placing && (
+              <details>
+                <summary>{text.place.hint}</summary>
+                <p>{text.place.example}</p>
+              </details>
+            )}
+            {confirmationLabel && (
+              <div className="pcbk-guide__group">
+                <p>
+                  {text.found}: <b className="pcbk-guide__pin">{confirmationLabel}</b>.{' '}
+                  {text.confirmPin}
+                </p>
+                <div className="pcbk-guide__actions">
+                  <Button variant="primary" onClick={onConfirm}>
+                    {text.acceptPin}
+                  </Button>
+                  <Button onClick={onChooseOther}>{text.chooseOther}</Button>
+                </div>
+              </div>
+            )}
+            {help && (!done || hintStep > 0) && (
+              <div className="pcbk-guide__group">
+                {hintStep > 0 && (
+                  <ol className="pcbk-guide__hints">
+                    {[help.question, help.place, help.answer].slice(0, hintStep).map((value, i) => (
+                      <li key={value}>
+                        <b>{text.helpLabels[i]} · </b>
+                        <span>{value}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {!done && hintStep < 3 && (
+                  <Button onClick={onHint}>
+                    {[text.showHint, text.showPlace, text.showAnswer][hintStep]}
+                  </Button>
+                )}
+              </div>
+            )}
+            {done && reflection && (
               <>
-                <Button onClick={() => open(lesson.open)} disabled={importing}>
-                  {text.photo.add}
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={() => void importPractice()}
-                  disabled={importing}
-                >
-                  {text.practice}
-                </Button>
+                <p className="pcbk-guide__discovery">
+                  <span aria-hidden="true">✓</span> {text.found}:{' '}
+                  <b className="pcbk-guide__pin">{foundLabel}</b>
+                </p>
+                <div className="pcbk-guide__reflect">
+                  <p>
+                    <b>{text.think} · </b>
+                    <span>{reflection.question}</span>
+                  </p>
+                  {reflected ? (
+                    <p>{pins && !practice ? text.boardPinAnswer : reflection.answer}</p>
+                  ) : (
+                    <Button onClick={onReflect}>{text.showAnswer}</Button>
+                  )}
+                </div>
               </>
             )}
-            {placing && !done && <Button onClick={() => open(lesson.open)}>{text.library}</Button>}
-            {practice && placing && !done && !outcomeShown && (
-              <Button onClick={() => setOutcomeShown(true)}>{text.showHint}</Button>
+            {!!lesson.hints?.length && (
+              <details>
+                <summary>{text.more}</summary>
+                {lesson.hints.map(({ text: hint, open: openHint }) => (
+                  <p key={hint}>
+                    {hint}{' '}
+                    {openHint && <Button onClick={() => open(openHint)}>{text.openTool}</Button>}
+                  </p>
+                ))}
+              </details>
             )}
-            {pins && !done && <Button onClick={() => open(lesson.open)}>{text.ownPin}</Button>}
-            {!preparation && (!done || result?.skipped) && (
-              <Button onClick={toggleSkipped}>{result?.skipped ? text.unskip : text.skip}</Button>
+            <div className="pcbk-guide__actions">
+              {needsSafety && (
+                <Button variant="primary" onClick={onPrepared}>
+                  {text.confirm}
+                </Button>
+              )}
+              {photo && !done && (
+                <>
+                  <Button onClick={() => open(lesson.open)} disabled={importing}>
+                    {text.photo.add}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={() => void importPractice()}
+                    disabled={importing}
+                  >
+                    {text.practice}
+                  </Button>
+                </>
+              )}
+              {placing && !done && (
+                <Button onClick={() => open(lesson.open)}>{text.library}</Button>
+              )}
+              {practice && placing && !done && !outcomeShown && (
+                <Button onClick={() => setOutcomeShown(true)}>{text.showHint}</Button>
+              )}
+              {pins && !done && !confirmationLabel && (
+                <Button onClick={() => open(lesson.open)}>{text.ownPin}</Button>
+              )}
+              {!preparation && (!done || result?.skipped) && (
+                <Button onClick={toggleSkipped}>{result?.skipped ? text.unskip : text.skip}</Button>
+              )}
+              {(done || (result?.skipped && !preparation)) && (
+                <Button variant="primary" onClick={onNext}>
+                  {text.nextLesson}
+                </Button>
+              )}
+            </div>
+          </>
+        ) : (
+          <p>{text.completed}</p>
+        )}
+        {savedTools.saved && !editingTools && (
+          <footer className="pcbk-guide__footer">
+            {pins && (
+              <>
+                <label className="pcbk-guide__choice">
+                  <input
+                    type="checkbox"
+                    checked={meterHelp}
+                    onChange={(event) => onMeterHelp(event.currentTarget.checked)}
+                  />
+                  {text.meterHelp}
+                </label>
+                {meterHelp && <p>{text.selectHint}</p>}
+              </>
             )}
-            {(done || (result?.skipped && !preparation)) && (
-              <Button variant="primary" onClick={onNext}>
-                {text.nextLesson}
-              </Button>
-            )}
-          </div>
-        </>
-      ) : (
-        <p>{text.completed}</p>
-      )}
-      {savedTools.saved && !editingTools && (
-        <footer className="pcbk-guide__footer">
-          {pins && (
-            <>
-              <label className="pcbk-guide__choice">
-                <input
-                  type="checkbox"
-                  checked={meterHelp}
-                  onChange={(event) => onMeterHelp(event.currentTarget.checked)}
-                />
-                {text.meterHelp}
-              </label>
-              {meterHelp && <p>{text.selectHint}</p>}
-            </>
-          )}
-          <Button
-            className="pcbk-guide__settings-link"
-            variant="ghost"
-            onClick={() => setEditingTools(true)}
-          >
-            {text.editTools}
-          </Button>
-        </footer>
-      )}
-      {notice && <p role="status">{notice}</p>}
+            <Button
+              className="pcbk-guide__settings-link"
+              variant="ghost"
+              onClick={() => setEditingTools(true)}
+            >
+              {text.editTools}
+            </Button>
+          </footer>
+        )}
+        {notice && <p role="status">{notice}</p>}
+      </div>
     </section>
   );
 }

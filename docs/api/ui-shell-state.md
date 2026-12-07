@@ -246,6 +246,7 @@ export interface PanelSpec extends SlotSpec {
 export interface PinnedSpec {
     id: string;
     order: number;
+    placement?: 'aboveTabs' | 'selected';
     useVisible(): boolean;
     render(): ReactNode;
 }

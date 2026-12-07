@@ -85,6 +85,15 @@ export interface LessonSpec {
         text: string;
         open?: LessonSpec['open'];
     }[];
+    helpSteps?: {
+        question: string;
+        place: string;
+        answer: string;
+    };
+    reflect?: {
+        question: string;
+        answer: string;
+    };
     evidence(snapshot: Snapshot, target: LessonTarget, session: LessonSession): LessonEvidence;
     open(snapshot: Snapshot, target: LessonTarget): LessonOpenResult;
 }

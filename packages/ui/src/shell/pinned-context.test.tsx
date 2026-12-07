@@ -44,6 +44,13 @@ test('visible pinned sections are ordered above selected item sections', () => {
         title: 'Pinned',
         contextPinned: [
           {
+            id: 'lesson',
+            order: -1,
+            placement: 'aboveTabs',
+            useVisible: () => true,
+            render: () => 'Tunnikast',
+          },
+          {
             id: 'second',
             order: 2,
             useVisible: () => useVisible((s) => s.second),
@@ -62,7 +69,11 @@ test('visible pinned sections are ordered above selected item sections', () => {
       },
     ]),
   );
+  const lesson = screen.getByText('Tunnikast');
+  const firstTab = screen.getByRole('tab', { name: 'Teek' });
+  expect(lesson.compareDocumentPosition(firstTab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
+  expect(screen.getByText('Tunnikast')).toBe(lesson);
   const pane = screen.getByRole('tabpanel', { name: 'Valitud' });
   expect(within(pane).getByText(et.shell.contextEmpty)).toBeTruthy();
   act(() => useVisible.setState({ first: true, second: true }));

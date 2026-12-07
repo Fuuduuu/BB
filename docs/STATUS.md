@@ -28,11 +28,11 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 
 [M4 plaan](plans/M4-opetaja.md). Enne M4-t vastu võetud: M3 (`v0.10.0`), hooldusvoor H-1 ja H-2, kujundusvoor K-1 ja K-2; üksikasjad on kaartidel.
 
-- Vastu võetud: [M4-1](tasks/M4-1.md) `d3f674f` (tunnileping, vahelejätt), [M4-2](tasks/M4-2.md) `61a6ba1` (tunnikaart, harjutusplaat, esimene tund), [M4-2b](tasks/M4-2b.md) `5012158` (kaardistuse täpsus), [M4-2c](tasks/M4-2c.md) `44eb74a` (mõõtmise täpsus), [H-3](tasks/H-3.md) `11b679b` (kaks E2E testi stabiilseks, main-i CI roheline).
+- Vastu võetud: [M4-1](tasks/M4-1.md) `d3f674f` (tunnileping, vahelejätt), [M4-2](tasks/M4-2.md) `61a6ba1` (tunnikaart, harjutusplaat, esimene tund), [M4-2b](tasks/M4-2b.md) `5012158` (kaardistuse täpsus), [M4-2c](tasks/M4-2c.md) `44eb74a` (mõõtmise täpsus), [H-3](tasks/H-3.md) `11b679b` (kaks E2E testi stabiilseks, main-i CI roheline), [M4-3a](tasks/M4-3a.md) `8a0a8b0` (õpetajakast vahekaartide kohal, vihjeredel, „Kas see?“ kinnitus, merevaigused märgid).
 - 2026-12-07: [tunni kujundusreeglid](plans/M4-opetaja.md#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) R1–R5 kinnitatud. M4-2 inimkatse: esimene tund sobib. Õpetaja kasti kujundus kinnitatud ([disainilõuend](https://claude.ai/artifact/BgHvmrHenxkSarWPVXvfCf)).
 - M4-3 jagati kolmeks raja A kaardiks: [M4-3a](tasks/M4-3a.md) kast ja esiletõst, M4-3b maandus ja läbivus koos sondimärkidega, M4-3c ühendus, rada ja harjutusplaadi tuvastus.
 
-**Järgmine:** Codex ehitab M4-3a harus `codex/m4-3a`; arhitekti ülevaatus, siis kasutaja visuaalne vastuvõtt 10 pildi põhjal. Seejärel M4-3b ja M4-3c, M4-4 ohutustõend (rada B) ja M4-5 vastuvõtt `v0.11.0`; enne silti teeb Gemini kolm ringi ([M4-5](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b)).
+**Järgmine:** Codex kirjutab M4-3b kaardimustandi (maandus ja läbivus, sondimärgid, Piiksu ankru must märk, olekud 3, 4 ja 7). Seejärel M4-3c, M4-4 ohutustõend (rada B) ja M4-5 vastuvõtt `v0.11.0`; enne silti teeb Gemini kolm ringi ([M4-5](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b)).
 
 ## Lahtised tööd järgmistele kaartidele
 

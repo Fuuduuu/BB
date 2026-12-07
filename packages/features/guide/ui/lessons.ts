@@ -119,10 +119,17 @@ export function createLessons(openers: GuideOpeners): readonly LessonSpec[] {
       level: 1,
       order: 3,
       ...text.pins,
+      helpSteps: text.pinHelp,
+      reflect: text.pinReflection,
       question: { text: text.pins.what, why: text.pins.why },
       outcomes: { found: { answer: text.done, next: text.completed } },
-      evidence: (snapshot, target) =>
-        evidence(!!findTargetPad(snapshot, target), text.done, text.missingPin),
+      evidence: (snapshot, target) => {
+        if (target.kind === 'pin' && findTargetPad(snapshot, target)) {
+          const part = snapshot.doc.components.find(({ id }) => id === target.pin.c);
+          if (part) return { status: 'done', evidence: `${part.ref}.${target.pin.p}` };
+        }
+        return { status: 'pending', missing: text.missingPin };
+      },
       open(snapshot, target) {
         if (target.kind === 'pin')
           return ownerResult(openers.openOwnPin(snapshot, target.pin.c, target.pin));

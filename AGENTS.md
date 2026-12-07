@@ -15,7 +15,7 @@ Ehitaja esitab arhitektuuri, andmemudeli või lepingu vajaliku muudatuse arhitek
 1. Loe [STATUS](docs/STATUS.md): mis on tehtud, mis on pooleli ja mida teha järgmisena.
 2. Loe [WORKFLOW](docs/WORKFLOW.md): töö piir, kontrollid, mälu ja üleandmine.
 3. Tee [SKILLS](docs/SKILLS.md) järgi oskuste valik ja lae asjakohased juhised enne muudatusi.
-4. Kui ülesandel on kaart `docs/tasks/<id>.md`, loe kaart ja selle „Loe“-loend (`bb_task <id>`), rohkem mitte; vt [snaipriülesanded](docs/tasks/README.md). Muul juhul loe ainult ülesannet puudutavad tootedokumendid, lähtekood ja testid; kasuta [dokumendikaarti](docs/README.md).
+4. Kui ülesandel on kaart `docs/tasks/<id>.md`, loe kaart ja selle „Loe“-loend (`bb_task <id>`), rohkem mitte; väljaspool seda üks sümbolihüpe, mis läheb üleandmisse ([reegel 4](docs/tasks/README.md#reeglid)). Kontrollide väljundist loe kokkuvõtet ([WORKFLOW › Lugemise piir](docs/WORKFLOW.md#lugemise-piir)). Muul juhul loe ainult ülesannet puudutavad tootedokumendid, lähtekood ja testid; kasuta [dokumendikaarti](docs/README.md).
 5. Kontrolli päris repo, haru, HEAD-i ja tööpuu muudatusi. STATUS ja vestluse kokkuvõte ei asenda Git-i ega koodi.
 
 See on lühike stardikomplekt. Sama seansi järgmise ülesande puhul kontrolli muutunud seisu ja tee uus oskuste valik; muutumata juhiseid pole vaja uuesti tervikuna laadida. Kõiki spetsifikatsioone, ülevaatusi ja arhiive ei loeta iga kord uuesti.

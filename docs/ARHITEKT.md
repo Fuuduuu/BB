@@ -22,7 +22,7 @@ STATUS-e ja vestluse kokkuvõtte väited kontrolli Git-i vastu. Ära kanna commi
 
 ## 3. Kaardi kirjutamine
 
-1. **Mustandi kirjutab Codex** ([kaartide reegel 12](tasks/README.md#reeglid), kasutaja 2026-12-04): anna kasutajale Codexi tekst plaani ülesande ja kaardi ID-ga. Koodinimede otsimine on ehitaja töö.
+1. **Mustandi kirjutab Codex** ([kaartide reegel 12](tasks/README.md#reeglid), kasutaja 2026-12-04): anna kasutajale Codexi tekst plaani ülesande ja kaardi ID-ga. Koodinimede otsimine on ehitaja töö. Tekstis nimeta lugemise piir: plaani jaotis, mooduli `docs/api` failid ja otsitavad sümbolid (kasutaja 2026-12-07).
 2. Loe mustandit `output/card-draft/<ID>.md`. Otsusta read `Lahtine:`, paranda otsused ja testinimed. Koodi ava ainult kahtlase nime korral (`grep -n`); kaardi vead tulid varem eeldustest (`doc.board.scale` vs `doc.scale`, puuduv alamtee).
 3. Salvesta kaart `docs/tasks/<ID>.md` [malli](tasks/README.md#mall) järgi; päisesse **Rada: A/B**. Rajal A kuni 5 nimega testi, rohkem ainult rajal B või leitud vea korral; „Loe“ ≤ 5 viidet, iga viide eraldi real (`bb_task` loeb rea esimese viite). Väike kaart, mille kirjutamiseks koodi lugeda pole vaja, võib jääda arhitekti kirjutada.
 4. `bb_task <id>` (kas „Loe“ laheneb?) ja `bb_check_docs`.

@@ -40,6 +40,15 @@ Väike UI-käsitleja, mis kutsub dokumenti muutvat käsku, on rada A. Uus või m
 
 Loe täpset sümbolit, veakoodi või jaotist (`rg`, `bb_outline`/`bb_read_section`), mitte terveid faile ega dokumente. Laienda üks sõltuvushüpe ainult konkreetse lahtise riski korral. Mooduliga töös piisab mooduli kaustast, selle testidest ja genereeritud `docs/api/features-<moodul>-*.md`-st: sõltuvusreegel tagab, et teised moodulid ei sõltu selle sisemusest. Rohelist kontrolli ei korrata, kui pärast seda pole muutust ega uut kahtlust.
 
+**Lühike väljund.** Kontrolli väljundist loe kokkuvõtet, mitte iga testi rida (sama mis [ARHITEKT §5](ARHITEKT.md#5-lühiväljundiga-käsud-powershell-tööpuus)). Kukkunud testi korral vaata ainult selle testi väljundit.
+
+```powershell
+pnpm.cmd check 2>&1 | Select-String "Tests |violations|Test Files|rror|warn\]"; "EXIT=$LASTEXITCODE"
+pnpm.cmd format:check 2>&1 | Select-Object -Last 1; pnpm.cmd api:check *> $null; "API=$LASTEXITCODE"
+pnpm.cmd e2e <spec> 2>&1 | Select-Object -Last 2; "E2E=$LASTEXITCODE"
+cargo test --locked --offline 2>&1 | Select-String "^test result" | ForEach-Object { $_.Line }   # kaustas apps\desktop\src-tauri
+```
+
 ## BB MCP: ühised repo tööriistad
 
 Kui BB MCP on aktiivse AI seansi tööriistaloendis, kasuta seda repo lugemiseks ja ühisteks dokumendikontrollideks. Ühendamise juhis ja tööriistade loend on [serveri README-s](../tools/mcp-bb/README.md); kliendiseadistusi siin ei dubleerita.

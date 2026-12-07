@@ -52,7 +52,7 @@ Mõlema teema J29 põhimõõt on `autoRefPinOverlapPx2`. See liidab automaatselt
 1. **Kaart on iseseisev.** Otsused, signatuurid, konstandid, veakoodid ja kasutajale nähtavad tekstid on kaardil välja kirjutatud. Kaart ei ütle „vt 03“.
 2. **„Loe“-loendis on kuni 5 täpset viidet** kujul `dokument#ankur` või `fail:algus-lõpp`. Viide on taust, mitte koht, kust otsuseid otsida.
 3. **Kaart on lühike,** soovitatavalt kuni 80 rida. Kui sisu ei mahu, jaga ülesanne kaheks kaardiks.
-4. **Puuduva info korral küsi, ära otsi laialt.** Ehitaja peatub ja esitab arhitektile ühe täpse küsimuse. Arhitekt vastab ja täiendab kaarti. Vastus läheb kaardile, mitte ainult vestlusesse.
+4. **Puuduva info korral küsi, ära otsi laialt.** Ehitaja peatub ja esitab arhitektile ühe täpse küsimuse. Arhitekt vastab ja täiendab kaarti. Vastus läheb kaardile, mitte ainult vestlusesse. Väljaspool „Loe“-loendit, „Muuda“-faile ja nende teste on lubatud üks sõltuvushüpe sümboli järgi (`rg`, siis ainult leitud read); see fail ja põhjus lähevad üleandmisse.
 5. **Kaardi ja kehtiva dokumendi vastuolu korral kehtib dokument.** Ehitaja nimetab vastuolu ja arhitekt parandab kaardi või dokumendi.
 6. **Olemasolevaid liideseid ei loeta lähtekoodist.** Allikas on kaardi plokk „Otsused ja liidesed“ või genereeritud liideste kokkuvõte `docs/api/` (kaart [TOOL-1](TOOL-1.md)). Kokkuvõte tehakse koodist automaatselt ja kontroll kukub, kui see on aegunud. Seepärast ei ole see käsitsi peetav koodikaart, mis võiks vananeda.
 7. **Üleandmine on kaardi lõpus jaotises „Üleandmine“, kuni 25 rida.** Pikk tõend (logid, ekraanipildid) jääb faili ja sellele viidatakse.
@@ -73,6 +73,7 @@ Mõlema teema J29 põhimõõt on `autoRefPinOverlapPx2`. See liidab automaatselt
     Paranduse ringis teeb ehitaja harule uue commit'i ja lisab üleandmisse rea „Parandus (kuupäev)“. `main`-i liidab ehitaja ainult reegli 13 järgi.
 
 12. **Kaardi mustandi kirjutab ehitaja** (kasutaja otsus 2026-12-04). Arhitekt annab plaani ülesande ja kaardi ID. Ehitaja kirjutab [malli](#mall) järgi mustandi faili `output/card-draft/<ID>.md` (mitte `docs/tasks/`, commit'i ei tee):
+    - loeb ainult plaani ülesande jaotist, arhitekti nimetatud mooduli genereeritud `docs/api/<pakett>.md` faile ja nimetatud sümboleid. Nimed leiab `rg`-ga sümboli järgi ja loeb ainult leitud read (`fail:algus-lõpp`), mitte terveid faile; teiste moodulite sisemust ei ava. Mida nii ei leia, see läheb reale `Lahtine:`;
     - kontrollib koodist tegelikud nimed, failid, ekspordid ja tekstid (`rg`), „Loe“ viited kujul `fail:algus-lõpp`;
     - paneb kirja ainult plaanist tulenevad otsused; avatud valikud märgib reale `Lahtine:` koos variantidega, ise ei vali;
     - kontrollib mustandit käsuga `node tooling/review-card/run.mjs <ID> --plan` pärast faili ajutist kopeerimist kausta `docs/tasks/` ja kustutab koopia.

@@ -120,9 +120,69 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 
 **Testid.** Üks nimega test punkti kohta.
 
+### Tunni kujundusreeglid · M4-3, M4-4 ja v2
+
+**Olek: mustand (arhitekt 2026-12-07), ootab kasutaja kinnitust.** Kirjutatud enne M4-2 inimkatset kasutaja soovil. Katse takerdumiskohad lisanduvad pärast katset jaotisse „Inimkatse järel“; kuni selleni on reeglid M4-3 mustandi alus. Oskused: `progressive-hint-ladder`, `worked-example-fading-designer`, `self-explanation-prompt-designer`, `cognitive-load-analyser`. `cognitive-tutoring-architecture-designer` ei olnud seansis saadaval; selle osa (abi astub tagasi, tõend dokumendist) katavad juba O3, O8 ja O9.
+
+Reeglid ei too uut mootorit, punkte ega hindeid. `LessonSpec` saab kaks valikulist tekstivälja: **vihjeredel** (kolm astet) ja **põhjendamisküsimus** (küsimus ja vastus). Nimed valib ehitaja; O6 `hints` jääb „Täpsemaks“ ridadeks. Kõik vihje- ja küsimuse olekud on seansiolekud, dokumenti neid ei kirjutata.
+
+**R1 · Tunnikaardi tekst (kognitiivne koormus).** Õppija on remonditehnik: multimeeter on tuttav, plaat ja rakendus on uued. Tekst kannab ainult uut osa.
+
+| Väli | Reegel |
+|---|---|
+| Mida | Üks lause, kuni 10 sõna, algab tegusõnaga („Mõõda J1.1 ja TP1 vahel.“). |
+| Miks | Üks lause, kuni 20 sõna. Ütleb, mida tulemus järgmises sammus muudab (O9), mitte üldist teooriat. |
+| Kuidas | Kuni 3 rida, üks tegevus real, tegemise järjekorras. Klahv sulgudes rea lõpus. Ei korda „Mida“ rida. |
+| Täpsemaks | Vaikimisi kokku pandud. Üks rida soovituse kohta (O6). |
+
+- **Üks uus asi tunnis.** Tund toob kuni ühe uue mõõteliigi või ühe uue tööriista. Kui tund vajab kahte, jaga see kaheks tunniks.
+- **Tekst ja lõuend räägivad samast kohast.** Tekst nimetab jala täpselt nagu lõuend (`U1.2`, mitte „kiibi teine jalg“) ja sama jalg on samal ajal esile tõstetud (O10). Tekstis ei ole suunajuhiseid („vaata vasakult“).
+- **Tekst püsib.** Tunnikaart ei kao, kui õppija tegutseb (M4-2 märkus 1); hüpikteadet tunni sisu jaoks ei kasutata.
+- **Arvud ja sõnad.** Näit on sama kujuga kui Mõõda-plokis (`formatReading`: „4,7 kΩ“). Termin on eesti keeles, lühend esimesel korral sulgudes („maa (GND)“). Sõnastus on fakt ja võrdlus (O7).
+
+**R2 · Vihjeredel: küsimus → koht → vastus.** Igal mõõtmist või leidmist küsival tunnil on kolm astet. Nupp „Näita vihjet“ on alati nähtaval (O9: abi ei seota klõpsudega). Iga klõps avab ühe astme; järgmine aste avaneb alles eelmise järel, astet vahele jätta ei saa. Kõik avatud astmed jäävad nähtavale.
+
+1. **Küsimus.** Suunab õigele mõttele, ei nimeta kohta ega vastust. Mõõtetunnis on esimene küsimus alati mõõturi kohta (O9): „Mis sümbol on praegu multimeetri ekraanil?“ Leidmistunnis tunnuse kohta: „Mis on fotol toitepistiku kõrval kirjas?“
+2. **Koht.** Näitab piirkonda, mitte punkti: laiem foto orientiiriga või võrgu esiletõst (O9 „Ma ei leia seda kohta“). Õppija leiab punkti selles piirkonnas ise.
+3. **Vastus.** Tõstab esile täpse jala ja ütleb ühe lausega, miks just see. Mõõtmise ja salvestuse teeb ikka õppija; vastus ei salvesta midagi ega märgi tundi tehtuks.
+
+Nupu tekst on astmeti „Näita vihjet“ → „Näita kohta“ → „Näita vastust“. Ootamatu näidu („Ma ei saanud kindlat näitu“, negatiivne pinge, vale jalg) korral algab redel astmelt 1 sama küsimusega mõõturi kohta (O8). Vihjeaste ei lähe edenemisse ega hinnangusse.
+
+**R3 · „Kuidas“ kahaneb.** Rakenduse kasutamise juhis kahaneb, mõõturi juhis (O10 seade „Multimeetri juhis“) jääb tehniku enda valikuks. Tase tuletatakse dokumendist samast `Snapshot`-ist (O3), mitte loendurist ega klõpsudest.
+
+| Tase | Millal | „Kuidas“ sisaldab |
+|---|---|---|
+| Täis | Harjutusplaat või esimene selle mõõteliigi mõõtmine dokumendis | Kõik read: tööriista avamine, kuhu klõpsata, kuidas salvestada (klahv). |
+| Lühike | Dokumendis on juba sama mõõteliigi kehtiv mõõtmine | Üks rida: tööriist ja klahv („Piiks: ankur → teine jalg, `Shift+Enter`“). |
+| Siht | Sama tunni teine ja järgmised võrgud | „Kuidas“ peidus; nähtav on „Mida“ ja link „Näita, kuidas“. |
+
+- **Kahandatakse lõpust.** Esimesena kaovad salvestamise ja klahvi read, viimasena põhjus, miks just need punktid (R1 „Miks“ ei kahane kunagi).
+- **Tagasi ühe klõpsuga.** „Näita, kuidas“ avab alati täisjuhise (O9: abi saab alati tagasi avada).
+- **Tehnik ei pea läbima kõiki tasemeid.** Kui õppija teeb sammu õigesti enne juhise lugemist, see ongi eesmärk; rakendus ei nõua juhise avamist.
+
+**R4 · Põhjendamisküsimus tunni lõpus.** Kuni üks küsimus tunni kohta (O9), kohe pärast tõendi tekkimist. Küsimus küsib **miks** või **mida see ei tõenda**, mitte „mida sa tegid“. Vastus avaneb ühe vajutusega („Näita vastust“); kirjutamise välja, hinnet ega kohustust pole. Küsimus jääb tunnikaardile, kuni õppija liigub järgmisse tundi.
+
+| Tund | Küsimus (mustand) | Vastus (mustand) |
+|---|---|---|
+| `nets.ground` | Miks valisid maaks just selle jala? Mis juhtuks järgmiste näitudega, kui maa oleks vale? | Iga näit on mõõdetud musta sondi suhtes. Vale võrdluspunkt annab õige välimusega, kuid vale tähendusega arvud. |
+| `measurements.continuity` | Piiksus. Mida sa nende kahe jala kohta nüüd tead ja mida veel mitte? | Nende vahel on madal takistus. Kas see on otse vaskrada või madala takistusega komponent, seda näit üksi ei ütle. |
+| `measurements.connect` | Miks salvestasid näidu eraldi ühendusest? | Näit on mõõdetud fakt, ühendus on sinu järeldus. Eraldi hoides näed hiljem, mis oli mõõdetud ja mis arvatud. |
+| `connections.trace` | Miks ei pea peidetud lõiku joonistama? | Joonis näitab nähtavat vaske. Ühendus on juba tõendatud mõõtmisega; arvatud kuju teeks joonise ebatäpseks. |
+
+Need küsimused vastavad inimkatse küsimustele (O10): „Miks sa just neid punkte mõõtsid?“ ja „Mida saad nüüd plaadi kohta öelda?“. Tekstid kinnitab kasutaja remonditehnikuna enne M4-3 kaarti.
+
+**R5 · M4-2 ülevaatuse neli märkust** (vt M4-3 „Sisend M4-2 ülevaatusest“).
+
+1. **Üks loendur.** Ülariba näitab tehtud tunde: „Õpetaja · 2/6 tehtud“. Tunnikaardil arvu pole, seal on tunni nimi ja avastus (O9). Teist „N/M“ ei kuvata.
+2. **„Leia“-tund vajab õppija toimingut.** Kui tõend on tunni avanemise hetkel juba olemas (nt pinniriba lõi padjandid ise), näitab tund leitud kohta ja küsib „Kas see on õige jalg?“; „Tehtud“ tuleb alles õppija kinnitusega „Jah, see“. Kinnitus on seansiolek nagu `guide.prepare`. Tõend, mis tekib õppija enda toiminguga tunni ajal, ei vaja lisakinnitust.
+3. **Harjutusplaat ei sõltu foto nimest.** Harjutusplaat tuntakse ära foto sisu järgi (fail või räsi, mis on dokumendis juba olemas), mitte nime järgi. Kui sobivat püsivat tunnust dokumendis pole, märgib ehitaja M4-3 mustandis `Lahtine:`; skeemi muudatus vajaks eraldi rada B kaarti.
+4. **Harjutusfoto generaator reposse.** Skript liigub kausta `tooling/` (M4-3 „Muuda“-loend), nii et PNG saab samast allikast uuesti teha. Skript joonistab ainult oma lihtsa 5 V ahela (O9).
+
+**Inimkatse järel.** Siia lisandub pärast M4-2 inimkatset iga takerdumiskoht koos reegliga, mis selle lahendab (või põhjendusega, miks reeglit ei muudeta).
+
 ### M4-3 · Toiteta kaardistus ja GND · rada A
 
-**Enne mustandit: tunni kujundusreeglid (kasutaja 2026-12-06).** Pärast M4-2 inimkatset kirjutab arhitekt siia plaani jaotise „Tunni kujundusreeglid“. Selles on kolmeastmeline vihjeredel (küsimus → koht → täpne vastus), „Kuidas“ juhise kahanemine taseme kaupa ja tunni lõpu põhjendamisküsimus. Abiks on Claude Education Skills Library oskused `progressive-hint-ladder`, `worked-example-fading-designer`, `cognitive-tutoring-architecture-designer`, `cognitive-load-analyser` ja `self-explanation-prompt-designer`. Alus on katse takerdumiskohad. Reeglid kehtivad M4-3, M4-4 ja v2 tunnitekstidele. Tekstid kinnitab kasutaja remonditehnikuna. Lisanduvad ainult tekst ja tunni kirjelduse väljad, uut mootorit ega punktisüsteemi ei tule. Codexi M4-3 mustand järgib neid reegleid.
+**Enne mustandit: tunni kujundusreeglid (kasutaja 2026-12-06).** Reeglite mustand on jaotises [Tunni kujundusreeglid](#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) (arhitekt 2026-12-07). Algne tellimus: arhitekt kirjutab plaani jaotise „Tunni kujundusreeglid“. Selles on kolmeastmeline vihjeredel (küsimus → koht → täpne vastus), „Kuidas“ juhise kahanemine taseme kaupa ja tunni lõpu põhjendamisküsimus. Abiks on Claude Education Skills Library oskused `progressive-hint-ladder`, `worked-example-fading-designer`, `cognitive-tutoring-architecture-designer`, `cognitive-load-analyser` ja `self-explanation-prompt-designer`. Alus on katse takerdumiskohad. Reeglid kehtivad M4-3, M4-4 ja v2 tunnitekstidele. Tekstid kinnitab kasutaja remonditehnikuna. Lisanduvad ainult tekst ja tunni kirjelduse väljad, uut mootorit ega punktisüsteemi ei tule. Codexi M4-3 mustand järgib neid reegleid.
 
 **Sisend M4-2 ülevaatusest (arhitekt 2026-12-06, kasutaja kinnitas).** Reeglid lahendavad ka need neli tähelepanekut:
 

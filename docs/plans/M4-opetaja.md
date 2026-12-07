@@ -122,7 +122,7 @@ Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mit
 
 ### Tunni kujundusreeglid · M4-3, M4-4 ja v2
 
-**Olek: mustand (arhitekt 2026-12-07), ootab kasutaja kinnitust.** Kirjutatud enne M4-2 inimkatset kasutaja soovil. Katse takerdumiskohad lisanduvad pärast katset jaotisse „Inimkatse järel“; kuni selleni on reeglid M4-3 mustandi alus. Oskused: `progressive-hint-ladder`, `worked-example-fading-designer`, `self-explanation-prompt-designer`, `cognitive-load-analyser`. `cognitive-tutoring-architecture-designer` ei olnud seansis saadaval; selle osa (abi astub tagasi, tõend dokumendist) katavad juba O3, O8 ja O9.
+**Olek: kinnitatud (arhitekt 2026-12-07, kasutaja kinnitas 2026-12-07).** Kirjutatud enne M4-2 inimkatset kasutaja soovil. Katse takerdumiskohad lisanduvad pärast katset jaotisse „Inimkatse järel“; kuni selleni on reeglid M4-3 mustandi alus. Oskused: `progressive-hint-ladder`, `worked-example-fading-designer`, `self-explanation-prompt-designer`, `cognitive-load-analyser`. `cognitive-tutoring-architecture-designer` ei olnud seansis saadaval; selle osa (abi astub tagasi, tõend dokumendist) katavad juba O3, O8 ja O9.
 
 Reeglid ei too uut mootorit, punkte ega hindeid. `LessonSpec` saab kaks valikulist tekstivälja: **vihjeredel** (kolm astet) ja **põhjendamisküsimus** (küsimus ja vastus). Nimed valib ehitaja; O6 `hints` jääb „Täpsemaks“ ridadeks. Kõik vihje- ja küsimuse olekud on seansiolekud, dokumenti neid ei kirjutata.
 

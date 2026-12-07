@@ -39,6 +39,8 @@ export interface LessonSpec {
   question: { text: string; why: string };
   outcomes: Readonly<Record<string, { answer: string; next: string }>>;
   hints?: readonly { text: string; open?: LessonSpec['open'] }[];
+  helpSteps?: { question: string; place: string; answer: string };
+  reflect?: { question: string; answer: string };
   evidence(snapshot: Snapshot, target: LessonTarget, session: LessonSession): LessonEvidence;
   open(snapshot: Snapshot, target: LessonTarget): LessonOpenResult;
 }

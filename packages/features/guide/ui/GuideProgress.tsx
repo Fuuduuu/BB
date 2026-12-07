@@ -15,9 +15,10 @@ export function GuideProgress({
       className="pcbk-guide-progress"
       variant="ghost"
       onClick={onOpen}
-      aria-label={`${text.open} (${done}/${total})`}
+      aria-label={`${text.title} · ${text.count(done, total)}`}
     >
-      {text.open} · {done}/{total}
+      <span>{text.title}</span>
+      <span className="pcbk-guide-progress__count"> · {text.count(done, total)}</span>
     </Button>
   );
 }

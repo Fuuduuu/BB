@@ -53,6 +53,7 @@ export interface ContextSectionSpec {
 export interface PinnedSpec {
   id: string;
   order: number;
+  placement?: 'aboveTabs' | 'selected';
   useVisible(): boolean;
   render(): ReactNode;
 }

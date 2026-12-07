@@ -291,6 +291,21 @@ Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-u
 2. **M4-2b ja M4-2c parandused.** Kas auditi leiud on kinni ja kas parandused tõid uusi vigu (võrgud, rollid, ühenduse tasemed, raja joonistus, mõõtmise sihtimine ja väärtuste lugemine)?
 3. **Auditist välja jäänud alad.** Veebi- ja töölauaadapterid, Tauri õigused ja CSP ning CI- ja väljalasketöövood. Leiud lähevad M4.3 „Jagatud faili turve“ kaardile ([teekaart](../07-teekaart.md)).
 
+### M4-6 · Vihik · rada B
+
+**Miks (kasutaja 2026-12-07).** Tehnik kirjutab iga tunniploki juurde oma märkmed ühte vihikusse ja leiab need hiljem otsinguga üles. Tuleb pärast `v0.11.0` silti ega lükka väljalaset edasi. Rada B, sest projekti fail saab uue osa.
+
+**Otsused (arhitekt 2026-12-07, kasutaja kinnitas 2026-12-07).**
+
+1. **Asukoht.** Märkmed on projekti failis ja liiguvad plaadiga kaasa: automaatsalvestus, varukoopiad ja taastamine on samad mis ülejäänud dokumendil. Vana fail avaneb tühja vihikuga. Tundmatu ploki märge (uuema versiooni tund) säilib muutmata.
+2. **Plokid.** Üks tekst ploki kohta: iga õpetaja tund on oma plokk (pealkiri tunni nimest) ning lisaks „Vabad märkmed“. Tühja plokki faili ei kirjutata.
+3. **Omanik.** Vihik on oma moodul, millel on oma käsk ja oma paneel. Õpetaja moodul ei impordi vihiku sisu. Tunnikaardil on väike „Märkus“, mis avab koostest vihiku selle tunni plokil. Tunnikaardile tekstivälja ei tule, sest kast peab jääma väikeseks (R1).
+4. **Salvestus ja ajalugu.** Kirjutamine salvestub automaatselt. Üks kirjutamiskord (paus või fookuse lahkumine) on üks tagasivõtmise samm, mitte iga täht. Kirjutuskaitstud failis on vihik ainult lugemiseks.
+5. **Nupp ja liikumine.** Ülaribal on Õpetaja nupu kõrval aktsentvärviga nupp „Vihik“. Vajutus libistab paneeli paremalt lõuendi peale, teine vajutus või Esc libistab selle tagasi ja fookus naaseb nupule. Lõuendi suurus ei muutu. Kui süsteem palub vähendada liikumist, avaneb paneel ilma efektita.
+6. **Otsing.** Paneeli ülaosas on otsinguväli. See näitab ainult plokke, kus otsitav tekst esineb, tõstab leitud kohad esile ja eristab tähti õ, ä, ö ja ü. Otsing ei võta üle rakenduse üldisi kiirklahve.
+
+**Kaart.** Mustandi kirjutab Codex (failid, liidesed, skeemi versioon, testinimed). Visuaalne vastuvõtt: kasutaja kinnitab nupu, paneeli ja liikumise heledas ja tumedas teemas.
+
 ## V2 lühidalt · M4b, v0.12.0
 
 Kolm sisukaarti ja vastuvõtt. Pingestatud õpe vajab tehniku seansikinnitust. Seda ei salvestata. Kinnitus aegub projekti taasavamisel, remondil ning ühenduse või rolli muutumisel. Tundmatu toite või võrgupinge piir kehtib ka siin.

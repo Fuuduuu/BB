@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { useEngine } from '@pcbk/client';
-import type { IdGen } from '@pcbk/contracts';
+import type { IdGen, Snapshot } from '@pcbk/contracts';
+import type { MeasuredPin } from '@pcbk/domain';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import type { ContextMenuItemSpec, KeySpec, UiModule } from '@pcbk/ui';
-import { BeepHint, createBeepToolSpec } from './BeepTool';
-import { resetBeepTool } from './beep-store';
-import { contactFromSelection } from './contacts';
+import { BEEP_TOOL_ID, BeepHint, createBeepToolSpec } from './BeepTool';
+import { probePosition, type ProbeView } from './beep-probe-position';
+import { resetBeepTool, startBeepPair, useBeepStore } from './beep-store';
+import { contactFromSelection, resolveContact } from './contacts';
 import { measureEt } from './i18n/et';
 import { READING_LABELS_LAYER } from './layers/ReadingLabels';
 import { MeasureAgain } from './MeasureAgain';
@@ -16,6 +18,7 @@ import { isSuspect } from './measurement-filters';
 import { useMeasureStore } from './measure-store';
 import { pickRefToolSpec } from './PickRefTool';
 import { PinMeasurements } from './PinMeasurements';
+import { ProbeMarks } from './ProbeRows';
 import { SCHEMATIC_MEASUREMENT_MARKS_LAYER } from './schematic-measurement-marks-layer';
 
 function useMeasureVisible(): boolean {
@@ -59,6 +62,68 @@ const measureMenuItem: ContextMenuItemSpec = {
   shortcut: { key: measureKey.key },
   run: focusMeasurement,
 };
+
+export function openMeasurement(
+  snapshot: Snapshot,
+  { at, ref, mode }: { at: MeasuredPin; ref: MeasuredPin; mode: 'continuity' },
+): boolean {
+  const session = useSessionStore.getState();
+  if (
+    mode !== 'continuity' ||
+    session.sessionId !== snapshot.sessionId ||
+    at.uid === ref.uid ||
+    !resolveContact(snapshot, at) ||
+    !resolveContact(snapshot, ref)
+  ) {
+    return false;
+  }
+
+  const view = useViewStore.getState().activeView;
+  const targetAt = probePosition(snapshot, at, null, view)?.at ??
+    probePosition(snapshot, ref, null, view)?.at ?? { x: 0, y: 0 };
+  session.setToolId(BEEP_TOOL_ID);
+  startBeepPair(ref, at, targetAt);
+  return true;
+}
+
+function MeasureProbeLayer({
+  snapshot,
+  view,
+  zoom,
+}: {
+  snapshot: Snapshot;
+  view: ProbeView;
+  zoom: number;
+}) {
+  const open = useViewStore((state) => state.navigatorOpen && state.panelTab === 'selected');
+  const at = useMeasureStore((state) => state.measureAt);
+  const ref = useMeasureStore((state) => state.blackProbe);
+  const beepActive = useSessionStore((state) => state.toolId === BEEP_TOOL_ID);
+  const beepAt = useBeepStore((state) => Boolean(state.guard?.pin ?? state.target));
+  const beepRef = useBeepStore((state) => state.anchor !== null);
+  if (!open || !at) return null;
+  return (
+    <ProbeMarks
+      snapshot={snapshot}
+      at={beepActive && beepAt ? null : at}
+      reference={beepActive && beepRef ? null : ref}
+      view={view}
+      zoom={zoom}
+    />
+  );
+}
+
+type ProbeLayerSpec = NonNullable<UiModule['canvasLayers']>[number];
+
+function measureProbeLayer(view: ProbeView): ProbeLayerSpec {
+  return {
+    id: 'measurements.probes',
+    z: 90,
+    render: ({ snapshot, zoom }) => (
+      <MeasureProbeLayer snapshot={snapshot} view={view} zoom={zoom} />
+    ),
+  };
+}
 
 export function createMeasurementsUi(ids: IdGen): UiModule {
   return {
@@ -109,8 +174,8 @@ export function createMeasurementsUi(ids: IdGen): UiModule {
     schematicKeys: [measureKey],
     contextMenu: [measureMenuItem],
     schematicContextMenu: [measureMenuItem],
-    canvasLayers: [READING_LABELS_LAYER],
-    schematicLayers: [SCHEMATIC_MEASUREMENT_MARKS_LAYER],
+    canvasLayers: [READING_LABELS_LAYER, measureProbeLayer('board')],
+    schematicLayers: [SCHEMATIC_MEASUREMENT_MARKS_LAYER, measureProbeLayer('schematic')],
     onSessionReset() {
       useMeasureStore.getState().reset();
       resetBeepTool();

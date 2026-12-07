@@ -62,6 +62,19 @@ export function GuideTargetLayer({
   zoom: number;
   mark?: 'area' | 'target' | 'confirm';
 }) {
+  if (target.kind === 'pair') {
+    const pins =
+      mark === 'area' && target.ref.c === target.at.c ? [target.ref] : [target.ref, target.at];
+    return pins.map((pin) => (
+      <GuideTargetLayer
+        key={pin.uid}
+        snapshot={snapshot}
+        target={{ kind: 'pin', pin }}
+        zoom={zoom}
+        mark={mark}
+      />
+    ));
+  }
   if (target.kind !== 'pin' && target.kind !== 'component') return null;
   const componentId = target.kind === 'pin' ? target.pin.c : target.id;
   const component = snapshot.doc.components.find(({ id }) => id === componentId);

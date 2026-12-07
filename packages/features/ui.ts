@@ -3,9 +3,9 @@ import { createComponentsUi, openComponentLibrary, openComponentOwnPin } from '.
 import { connectionPoints, createConnectionsUi } from './connections/ui';
 import { createGuideUi } from './guide/ui';
 import { pinReadingText } from './measurements/contract';
-import { createMeasurementsUi } from './measurements/ui';
+import { createMeasurementsUi, openMeasurement } from './measurements/ui';
 import { netInfo, netPadStyle, netRoleColor } from './nets/contract';
-import { createNetsUi, hideSchematicAirLine } from './nets/ui';
+import { createNetsUi, hideSchematicAirLine, openNetRole } from './nets/ui';
 import { createProjectUi } from './project/ui';
 import { createPhotoUiWithOpeners } from './photo/ui';
 import { affectedMeasurementIds } from './repair/engine/stale';
@@ -31,6 +31,9 @@ export const uiFeatures = (
       ...photo.openers,
       openLibrary: openComponentLibrary,
       openOwnPin: openComponentOwnPin,
+      openContinuity: (snapshot, ref, at) =>
+        openMeasurement(snapshot, { at, ref, mode: 'continuity' }),
+      openNetRole,
     }),
   ];
 };

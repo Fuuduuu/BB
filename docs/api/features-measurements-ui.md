@@ -8,3 +8,12 @@ Sisenemispunkt: `packages/features/measurements/ui/index.tsx`
 ```ts
 export function createMeasurementsUi(ids: IdGen): UiModule;
 ```
+
+### `openMeasurement`
+```ts
+export function openMeasurement(snapshot: Snapshot, { at, ref, mode }: {
+    at: MeasuredPin;
+    ref: MeasuredPin;
+    mode: 'continuity';
+}): boolean;
+```

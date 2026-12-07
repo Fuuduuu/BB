@@ -53,7 +53,7 @@ test('guard_confirm_skips_already_joined_pins', () => {
   expect.soft(counts(engine)).toEqual({ measurements: 1, connections: 3 });
   expect.soft(screen.queryByRole('dialog', { name: question })).toBeNull();
   expect.soft(screen.queryByText('Mõõtmist või jalga ei leitud.')).toBeNull();
-  expect.soft(screen.getByText('Must sond · U1.1').closest('svg')).toBe(svg);
+  expect.soft(screen.getByText('MUST · U1.1').closest('svg')).toBe(svg);
   expect(host.drainJournal().map(({ commandId }) => commandId)).toEqual([
     'beep.record',
     'nets.join',
@@ -101,17 +101,17 @@ test('beep_state_expires_with_undo', () => {
 
   fireEvent.keyDown(svg, { key: 'b' });
   addAndClickJ8Pin();
-  expect(screen.getByText('Must sond · J8.1').closest('svg')).toBe(svg);
+  expect(screen.getByText('MUST · J8.1').closest('svg')).toBe(svg);
   expect(counts(engine)).toEqual({ measurements: 0, connections: 0 });
   undo(svg);
   expect(engine.snapshot().doc.components.find(({ id }) => id === 'cmp_j8')?.pins).toEqual([]);
-  expect.soft(screen.queryByText('Must sond · J8.1')).toBeNull();
-  expect.soft(svg.querySelector('circle[stroke="var(--bottom)"]')).toBeNull();
+  expect.soft(screen.queryByText('MUST · J8.1')).toBeNull();
+  expect.soft(svg.querySelector('[data-beep-probes] [data-probe-mark="black"]')).toBeNull();
   expect.soft(screen.queryByText('Klõpsa jalal, kus on must sond')).not.toBeNull();
   expect(counts(engine)).toEqual({ measurements: 0, connections: 0 });
 
   clickPin('1');
-  expect.soft(screen.queryByText('Must sond · R1.1')?.closest('svg')).toBe(svg);
+  expect.soft(screen.queryByText('MUST · R1.1')?.closest('svg')).toBe(svg);
   expect.soft(screen.queryByRole('button', { name: connect })).toBeNull();
   expect(counts(engine)).toEqual({ measurements: 0, connections: 0 });
 
@@ -124,8 +124,8 @@ test('beep_state_expires_with_undo', () => {
   expect(screen.getByRole('button', { name: connect })).toBeTruthy();
   undo(svg);
   expect.soft(screen.queryByRole('button', { name: connect })).toBeNull();
-  expect.soft(svg.querySelector('circle[stroke="var(--danger)"]')).toBeNull();
-  expect(screen.getByText('Must sond · R1.1').closest('svg')).toBe(svg);
+  expect.soft(svg.querySelector('[data-beep-probes] [data-probe-mark="red"]')).toBeNull();
+  expect(screen.getByText('MUST · R1.1').closest('svg')).toBe(svg);
   expect(counts(engine)).toEqual({ measurements: 0, connections: 0 });
 
   clickPin('2');
@@ -137,6 +137,6 @@ test('beep_state_expires_with_undo', () => {
   expect.soft(screen.queryByRole('dialog', { name: question })).toBeNull();
   expect.soft(screen.queryByRole('button', { name: confirm })).toBeNull();
   expect.soft(screen.queryByText('Mõõtmist või jalga ei leitud.')).toBeNull();
-  expect(screen.getByText('Must sond · R1.1').closest('svg')).toBe(svg);
+  expect(screen.getByText('MUST · R1.1').closest('svg')).toBe(svg);
   expect(counts(engine)).toEqual({ measurements: 0, connections: 0 });
 });

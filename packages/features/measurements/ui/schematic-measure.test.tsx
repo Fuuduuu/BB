@@ -257,8 +257,10 @@ test('probe_and_beep_work_on_schematic', async () => {
   clickAt({ x: target.x + 0.75, y: target.y });
   const connect = screen.getByRole('button', { name: /^Piiksub ja ühenda/u });
   const hud = connect.closest<HTMLElement>('[data-canvas-hud]')!;
-  const anchorMark = screen.getByText('Must sond · U1.4');
-  const ring = anchorMark.closest('g')?.querySelector('circle[stroke="var(--bottom)"]');
+  const anchorMark = screen.getByText('MUST · U1.4');
+  const probe = anchorMark.closest('[data-probe-mark="black"]');
+  const ring = probe?.querySelector('circle[stroke="#0d0f0e"]');
+  expect(probe?.querySelector('circle[stroke="#f4f3ed"]')).toBeTruthy();
   function checkPlacement(zoom: number) {
     expect(Number.parseFloat(hud.style.left)).toBeCloseTo(target.x * zoom + 8);
     expect(Number.parseFloat(hud.style.top)).toBeCloseTo(target.y * zoom + 8);

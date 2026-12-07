@@ -151,7 +151,9 @@ test('beep_probe_shows_at_clicked_pad', () => {
   fireEvent.keyDown(svg, { key: 'b' });
   click(svg, 147.3, 100);
   click(svg, 198.1, 100);
-  const ring = svg.querySelector('circle[stroke="var(--danger)"]');
+  const marker = svg.querySelector('[data-beep-probes] [data-probe-mark="red"]');
+  const ring = marker?.querySelector('circle[stroke="#ff5a4a"]');
+  expect(marker?.querySelector('circle[stroke="#0d0f0e"]')).toBeTruthy();
   const hud = screen
     .getByRole('button', { name: connectName })
     .closest<HTMLElement>('[data-canvas-hud]');

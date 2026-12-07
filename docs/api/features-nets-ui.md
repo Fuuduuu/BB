@@ -13,3 +13,8 @@ export function createNetsUi(ids: IdGen, connectionPoints: ConnectionPoints, sav
 ```ts
 export function hideSchematicAirLine(snapshot: Snapshot, memberKey: string): boolean;
 ```
+
+### `openNetRole`
+```ts
+export function openNetRole(snapshot: Snapshot, pin: MeasuredPin): boolean;
+```

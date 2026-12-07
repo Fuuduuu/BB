@@ -24,8 +24,10 @@ test('beep_view_switch_clears_target_and_guard_while_preserving_valid_anchor', a
     await mountSchematicMeasure(guardedDoc(), { view: 'Plaat' });
 
   function expectAnchor(pin: string) {
-    const label = screen.getByText(`Must sond · U1.${pin}`);
-    const ring = label.closest('g')?.querySelector('circle[stroke="var(--bottom)"]');
+    const label = screen.getByText(`MUST · U1.${pin}`);
+    const probe = label.closest('[data-probe-mark="black"]');
+    const ring = probe?.querySelector('circle[stroke="#0d0f0e"]');
+    expect(probe?.querySelector('circle[stroke="#f4f3ed"]')).toBeTruthy();
     expect(ring?.closest('svg')).toBe(getSvg());
     expect(Number(ring?.getAttribute('cx'))).toBeCloseTo(pinAt(pin).x);
     expect(Number(ring?.getAttribute('cy'))).toBeCloseTo(pinAt(pin).y);
@@ -34,7 +36,7 @@ test('beep_view_switch_clears_target_and_guard_while_preserving_valid_anchor', a
   function expectClosed() {
     expect(screen.queryByRole('button', { name: connect })).toBeNull();
     expect(screen.queryByRole('button', { name: confirm })).toBeNull();
-    expect(getSvg().querySelector('circle[stroke="var(--danger)"]')).toBeNull();
+    expect(getSvg().querySelector('[data-beep-probes] [data-probe-mark="red"]')).toBeNull();
   }
 
   key('b');
@@ -75,7 +77,7 @@ test('beep_view_switch_clears_target_and_guard_while_preserving_valid_anchor', a
   expectClosed();
   expectAnchor('1');
   key('Escape');
-  expect(screen.queryByText('Must sond · U1.1')).toBeNull();
+  expect(screen.queryByText('MUST · U1.1')).toBeNull();
   expect(useSessionStore.getState().toolId).toBe('select');
 
   key('b');
@@ -89,7 +91,7 @@ test('beep_view_switch_clears_target_and_guard_while_preserving_valid_anchor', a
   expectAnchor('1');
   expect(engine.snapshot()).toBe(beforeEscape);
   key('Escape');
-  expect(screen.queryByText('Must sond · U1.1')).toBeNull();
+  expect(screen.queryByText('MUST · U1.1')).toBeNull();
   expect(useSessionStore.getState().toolId).toBe('select');
 
   key('b');
@@ -97,7 +99,7 @@ test('beep_view_switch_clears_target_and_guard_while_preserving_valid_anchor', a
   key('t');
   expect(useSessionStore.getState().toolId).toBe('connections.trace');
   key('b');
-  expect(screen.queryByText('Must sond · U1.1')).toBeNull();
+  expect(screen.queryByText('MUST · U1.1')).toBeNull();
   clickPin('3');
   expectAnchor('3');
 
@@ -108,16 +110,16 @@ test('beep_view_switch_clears_target_and_guard_while_preserving_valid_anchor', a
   await openProject(next);
   expect(engine.snapshot().doc.name).toBe(next.name);
   key('b');
-  expect(screen.queryByText('Must sond · U1.3')).toBeNull();
+  expect(screen.queryByText('MUST · U1.3')).toBeNull();
   clickPin('1');
   expectAnchor('1');
   openView('Skeem');
   act(() => {
     expect(engine.execute('components.removePin', { id: 'cmp_u1', pinId: '1' }).ok).toBe(true);
   });
-  expect(screen.queryByText('Must sond · U1.1')).toBeNull();
+  expect(screen.queryByText('MUST · U1.1')).toBeNull();
   openView('Plaat');
-  expect(screen.queryByText('Must sond · U1.1')).toBeNull();
+  expect(screen.queryByText('MUST · U1.1')).toBeNull();
   clickPin('2');
   expectAnchor('2');
   expectClosed();

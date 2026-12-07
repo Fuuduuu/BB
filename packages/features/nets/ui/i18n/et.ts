@@ -20,6 +20,7 @@ export const netsEt = {
   nominalVoltage: 'Nimipinge (V)',
   color: 'Värv',
   roleKinds: { ground: 'Maandus', power: 'Toide', signal: 'Signaal', unknown: 'Teadmata' },
+  roleWithKind: (kind: string, label: string) => (kind === label ? label : `${kind} (${label})`),
   memberCount: (count: number) => `${count} ${count === 1 ? 'liige' : 'liiget'}`,
   junctionCount: (count: number) => `Liitepunkte ${count}`,
   junction: 'liitepunkt',

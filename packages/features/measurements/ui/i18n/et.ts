@@ -38,6 +38,12 @@ export const measureEt = {
   },
   redProbe: 'Punane sond',
   blackProbe: 'Must sond',
+  ground: 'Maandus',
+  otherGroundPin: 'Teine jalg',
+  probeMark: {
+    red: (pin: string) => `PUNANE · ${pin}`,
+    black: (pin: string) => `MUST · ${pin}`,
+  },
   pickBlack: 'Vali musta sondi jalg',
   pickingBlack: 'Klõpsa plaadil musta sondi jalal',
   pickingBlackSchematic: 'Klõpsa skeemil musta sondi jalal',
@@ -104,7 +110,6 @@ export const toleranceText = {
 
 export const beepEt = {
   tool: 'Piiks',
-  anchorLabel: (ref: string) => `Must sond · ${ref}`,
   hintStart: 'Klõpsa jalal, kus on must sond',
   hintNext: 'Klõpsa jalal, mida punane sond puudutab · Shift+klõps: uus must sond · Esc lõpetab',
   connect: 'Piiksub ja ühenda',

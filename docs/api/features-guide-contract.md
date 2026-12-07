@@ -43,6 +43,7 @@ export type LessonEvidence = {
     status: 'done';
     evidence: string;
     measuredNetKeys?: readonly string[];
+    measurementId?: string;
 };
 ```
 
@@ -109,6 +110,10 @@ export type LessonTarget = {
 } | {
     kind: 'pin';
     pin: MeasuredPin;
+} | {
+    kind: 'pair';
+    ref: MeasuredPin;
+    at: MeasuredPin;
 } | {
     kind: 'net';
     key: string;

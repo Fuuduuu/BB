@@ -43,7 +43,7 @@ test('measure_again_button_opens_beep_with_both_probes', () => {
   fireEvent.click(start);
 
   expect(useSessionStore.getState().toolId).toBe('measurements.beep');
-  expect(screen.getByText('Must sond · U1.4').closest('svg')).toBe(svg);
+  expect(screen.getByText('MUST · U1.4').closest('svg')).toBe(svg);
   const action = screen.getByRole('button', { name: 'Piiksub ja ühenda' });
   expect(action.closest('[data-canvas-hud]')).toBeTruthy();
   expect(action.textContent).toContain('Enter');

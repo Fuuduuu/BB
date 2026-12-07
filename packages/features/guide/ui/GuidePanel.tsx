@@ -1,10 +1,10 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useEngine } from '@pcbk/client';
-import { Button, useSessionStore } from '@pcbk/ui';
-import type { GuideProgress, LessonOpenResult, LessonSpec } from '../contract';
+import { Button } from '@pcbk/ui';
+import type { GuideProgress, LessonOpenResult, LessonSpec, LessonTarget } from '../contract';
 import { guideEt as text } from './i18n/et';
-import { isPracticeBoard, lessonIds, lessonTargets, projectTarget } from './lessons';
+import { isPracticeBoard, lessonIds, measurementHow, pinLabel, projectTarget } from './lessons';
 import type { GuideOpeners } from './lessons';
 import { practiceBoard, practicePhoto } from './practice';
 import { guideTools } from './preferences';
@@ -56,6 +56,11 @@ function ToolSettings({
 
 export function GuidePanel({
   lesson,
+  target = projectTarget,
+  readingBeep,
+  unexpected = false,
+  manualHelp = false,
+  onUncertain,
   progress,
   focusRequest,
   savedTools,
@@ -76,6 +81,11 @@ export function GuidePanel({
   onNext,
 }: {
   lesson: LessonSpec | undefined;
+  target?: LessonTarget;
+  readingBeep?: boolean;
+  unexpected?: boolean;
+  manualHelp?: boolean;
+  onUncertain?(): void;
   progress: GuideProgress;
   focusRequest: number;
   savedTools: ToolChoice;
@@ -102,6 +112,7 @@ export function GuidePanel({
   const [notice, setNotice] = useState('');
   const [importing, setImporting] = useState(false);
   const [outcomeShown, setOutcomeShown] = useState(false);
+  const [fullHow, setFullHow] = useState(false);
   const snapshot = engine.snapshot();
   const practice = isPracticeBoard(snapshot);
   const result = progress.lessons.find((item) => item.id === lesson?.id);
@@ -110,11 +121,54 @@ export function GuidePanel({
   const photo = lesson?.id === lessonIds.photo;
   const placing = lesson?.id === lessonIds.place;
   const pins = lesson?.id === lessonIds.pins;
+  const ground = lesson?.id === lessonIds.ground;
+  const continuity = lesson?.id === lessonIds.continuity;
   const showToolSettings = !savedTools.saved || editingTools;
   const needsSafety = preparation && !done;
-  const help = pins && !practice ? text.boardPinHelp : lesson?.helpSteps;
-  const reflection = lesson?.reflect;
+  function fillPair(line: string) {
+    return target.kind === 'pair'
+      ? line
+          .replace('{ref}', () => pinLabel(snapshot, target.ref))
+          .replace('{at}', () => pinLabel(snapshot, target.at))
+      : line
+          .replace(' {ref} ja {at} vahel', '')
+          .replace('{ref}', 'must sond')
+          .replace('{at}', 'teine jalg');
+  }
+  const missingTarget = continuity && target.kind !== 'pair';
+  const what = missingTarget
+    ? practice
+      ? text.missingCathode
+      : text.missingPair
+    : fillPair(lesson?.what ?? text.completed);
+  const help =
+    pins && !practice
+      ? text.boardPinHelp
+      : ground && !practice
+        ? { ...text.ground.help, answer: text.ground.boardAnswer }
+        : lesson?.helpSteps;
+  const reflection =
+    continuity && readingBeep === false ? text.continuity.reflects.silent : lesson?.reflect;
   const foundLabel = result?.evidence.status === 'done' ? result.evidence.evidence : undefined;
+  const hasGround =
+    ground &&
+    !practice &&
+    snapshot.derived.nets?.list.some(
+      (net) =>
+        !net.roleConflict &&
+        snapshot.doc.roles.some((role) => role.id === net.roleId && role.kind === 'ground'),
+    );
+  const how = fullHow
+    ? 'full'
+    : continuity
+      ? measurementHow(snapshot, target)
+      : hasGround
+        ? 'short'
+        : 'full';
+  const howLines =
+    how === 'short'
+      ? [continuity ? text.continuity.shortHow : text.ground.shortHow]
+      : (lesson?.how ?? '').split(ground || continuity ? '\n' : /(?<=[.!?])\s+/u);
 
   useLayoutEffect(() => {
     if (focusRequest > 0) heading.current?.focus();
@@ -125,10 +179,7 @@ export function GuidePanel({
   }
 
   function open(action: LessonSpec['open']) {
-    const current = engine.snapshot();
-    const { selection } = useSessionStore.getState();
-    const target = lessonTargets(current, selection).get(lesson?.id ?? '') ?? projectTarget;
-    showResult(action(current, target));
+    showResult(action(engine.snapshot(), target));
   }
 
   async function importPractice() {
@@ -156,7 +207,7 @@ export function GuidePanel({
   }
 
   return (
-    <section className="pcbk-guide" aria-label={text.nextLesson}>
+    <section className="pcbk-guide" aria-label={text.nextLesson} data-lesson={lesson?.id}>
       <header className="pcbk-guide__header">
         <button
           type="button"
@@ -165,13 +216,11 @@ export function GuidePanel({
           onClick={onToggle}
           aria-expanded={expanded}
           aria-controls={sectionId}
-          aria-label={`${text.title} · ${lesson?.what ?? text.completed}`}
+          aria-label={`${text.title} · ${what}`}
         >
           <span className="pcbk-guide__name">{text.title}</span>
-          <span className="pcbk-guide__summary" title={lesson?.what}>
-            {expanded && !showToolSettings
-              ? (lesson?.title ?? text.done)
-              : (lesson?.what ?? text.completed)}
+          <span className="pcbk-guide__summary" title={what}>
+            {expanded && !showToolSettings ? (lesson?.title ?? text.done) : what}
           </span>
           {expanded && lesson && !showToolSettings && (
             <span className="pcbk-guide__status" data-done={done}>
@@ -193,20 +242,33 @@ export function GuidePanel({
           />
         ) : lesson ? (
           <>
-            <h2 className="pcbk-guide__title">{lesson.what}</h2>
+            <h2 className="pcbk-guide__title">{what}</h2>
             {practice && placing && <p>{practiceBoard.story}</p>}
             {practice && placing && <p>{lesson.question.text}</p>}
             <p className="pcbk-guide__why">
               <b>{text.why} · </b>
               <span>{lesson.why}</span>
             </p>
-            {!done && (
-              <div className={needsSafety ? 'pcbk-guide__safety' : undefined}>
-                <ol className="pcbk-guide__how" aria-label={text.how}>
-                  {lesson.how.split(/(?<=[.!?])\s+/u).map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ol>
+            {!done && !missingTarget && (
+              <div className={needsSafety ? 'pcbk-guide__safety' : undefined} data-guide-how={how}>
+                {how === 'target' ? (
+                  <a
+                    className="pcbk-guide__settings-link"
+                    href={`#${sectionId}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      setFullHow(true);
+                    }}
+                  >
+                    {text.showHow}
+                  </a>
+                ) : (
+                  <ol className="pcbk-guide__how" aria-label={text.how}>
+                    {howLines.map((line) => (
+                      <li key={line}>{fillPair(line)}</li>
+                    ))}
+                  </ol>
+                )}
                 {needsSafety && <p>{text.safety}</p>}
               </div>
             )}
@@ -236,6 +298,7 @@ export function GuidePanel({
                 </div>
               </div>
             )}
+            {unexpected && <p role="status">{text.unexpectedReading}</p>}
             {help && (!done || hintStep > 0) && (
               <div className="pcbk-guide__group">
                 {hintStep > 0 && (
@@ -243,12 +306,12 @@ export function GuidePanel({
                     {[help.question, help.place, help.answer].slice(0, hintStep).map((value, i) => (
                       <li key={value}>
                         <b>{text.helpLabels[i]} · </b>
-                        <span>{value}</span>
+                        <span>{missingTarget && i === 2 ? what : fillPair(value)}</span>
                       </li>
                     ))}
                   </ol>
                 )}
-                {!done && hintStep < 3 && (
+                {(!done || manualHelp) && hintStep < 3 && (
                   <Button onClick={onHint}>
                     {[text.showHint, text.showPlace, text.showAnswer][hintStep]}
                   </Button>
@@ -314,6 +377,13 @@ export function GuidePanel({
               {pins && !done && !confirmationLabel && (
                 <Button onClick={() => open(lesson.open)}>{text.ownPin}</Button>
               )}
+              {ground && !done && !confirmationLabel && target.kind === 'pin' && (
+                <Button onClick={() => open(lesson.open)}>{text.openNetRole}</Button>
+              )}
+              {continuity && !done && target.kind === 'pair' && (
+                <Button onClick={() => open(lesson.open)}>{text.openContinuity}</Button>
+              )}
+              {continuity && <Button onClick={onUncertain}>{text.uncertain}</Button>}
               {!preparation && (!done || result?.skipped) && (
                 <Button onClick={toggleSkipped}>{result?.skipped ? text.unskip : text.skip}</Button>
               )}

@@ -192,6 +192,11 @@ Need küsimused vastavad inimkatse küsimustele (O10): „Miks sa just neid punk
 4. **Esiletõst lõuendil.** Merevaik = kust otsida: vihje ala „Otsi siit“ (katkendlik ala) ja tunni siht (rõngas). Katkendlik merevaigune rõngas = „Kas see?“ kinnitus (R5.2). Punane ja must rõngas koos sildiga = sondid (O10). Igal märgil on tume alusjoon (mustal hele), et see loeks mõlemal teemal ja fotol; märgid ei püüa klõpse.
 5. **Muudatus praeguses koodis.** Tunni siht ei kasuta enam punast `--danger` rõngast (`guide/ui/GuideTargetLayer.tsx`), sest punane tähendab „Kahtlane“ ja punast sondi. Piiksu ankru sinine rõngas sildiga „Must sond“ muutub samaks mustaks sondimärgiks; kui see puudutab mõõtmismooduli faile, märgib ehitaja M4-3 mustandis `Lahtine:` (võib jääda eraldi kaardiks).
 
+**Jaotus (arhitekt 2026-12-07, Codexi mustandi järel).** M4-3 ehitatakse kolme raja A kaardina, igaüks oma tõendi ja vastuvõtuga:
+- **M4-3a · Õpetajakast ja esiletõst** ([kaart](../tasks/M4-3a.md)): kast vahekaartide kohal (`PinnedSpec.placement`), üks loendur, vihjeredel ja „Mõtle“ väljad, R5.2 kinnitus, kolm merevaigust märki. Näidatakse M4-2 tundidega; visuaalne vastuvõtt olekutest 1, 2, 5, 6 ja 8.
+- **M4-3b · Maandus ja läbivus:** tunnid `nets.ground` ja `measurements.continuity`, `groundCandidates`, `openMeasurement`, sondimärgid (punane ja must) ning Piiksu ankru sama must märk. Visuaalne vastuvõtt olekutest 3, 4 ja 7.
+- **M4-3c · Ühendus, rada ja harjutusplaat:** tunnid `measurements.connect` ja `connections.trace`, harjutusplaadi tuvastus foto sisu järgi (R5.3) ja generaator `tooling/` alla (R5.4).
+
 **Sisend M4-2 ülevaatusest (arhitekt 2026-12-06, kasutaja kinnitas).** Reeglid lahendavad ka need neli tähelepanekut:
 
 1. Ülariba „Ava õpetaja · N/M“ loeb tehtud tunde, tunnikaardi „Samm N/M“ jooksvat sammu. Kõrvuti on kaks eri arvu; vali üks tähendus ja sõnasta see.

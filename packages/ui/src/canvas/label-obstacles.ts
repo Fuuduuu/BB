@@ -1,6 +1,6 @@
 import type { Vec2 } from '@pcbk/domain';
 import { MONO_ADVANCE_EM } from '@pcbk/domain/schematic';
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { sceneToScreenVector } from './stage';
 import type { SceneTransform } from './stage';
 
@@ -8,6 +8,7 @@ import type { SceneTransform } from './stage';
 export interface LabelObstacle {
   owner: string;
   componentId?: string;
+  role?: 'pin-number';
   center: Vec2;
   half: Vec2;
 }
@@ -26,8 +27,15 @@ export function monoLabelHalf(text: string, fontSize: number, zoom: number, halo
 
 export const LabelObstaclesContext = createContext<readonly LabelObstacle[]>([]);
 
-export function useLabelObstacles(): readonly LabelObstacle[] {
-  return useContext(LabelObstaclesContext);
+export function useLabelObstacles({ includePinNumbers = false } = {}): readonly LabelObstacle[] {
+  const obstacles = useContext(LabelObstaclesContext);
+  return useMemo(
+    () =>
+      includePinNumbers || !obstacles.some(({ role }) => role === 'pin-number')
+        ? obstacles
+        : obstacles.filter(({ role }) => role !== 'pin-number'),
+    [includePinNumbers, obstacles],
+  );
 }
 
 export function screenBoxesOverlap(

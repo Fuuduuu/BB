@@ -18,6 +18,7 @@ import { ContextMenu } from './ContextMenu';
 import { CommandPalette } from './CommandPalette';
 import { createHitIndex } from './hit-index';
 import { LabelObstaclesContext } from './label-obstacles';
+import { MarkLabelProvider } from './mark-label-placement';
 import { useCanvasContextMenu } from './use-canvas-context-menu';
 import { useCanvasControls } from './use-canvas-controls';
 import { useCanvasHitIndex } from './use-canvas-hit-index';
@@ -358,14 +359,22 @@ export function Canvas({
             )}
             <SceneTransformContext.Provider value={sceneTransform}>
               <LabelObstaclesContext.Provider value={layerData.obstacles}>
-                <Layers
-                  layers={visibleLayers}
-                  snapshot={snapshot}
-                  preview={preview}
-                  lodZoom={lodZoom}
-                />
-                {!peeking && <SelectionFrameLayer preview={preview} />}
-                {!peeking && active.overlay?.(api)}
+                <MarkLabelProvider
+                  viewport={viewport}
+                  viewGroup={viewGroup}
+                  scene={scene}
+                  transform={sceneTransform}
+                  sessionId={sessionId}
+                >
+                  <Layers
+                    layers={visibleLayers}
+                    snapshot={snapshot}
+                    preview={preview}
+                    lodZoom={lodZoom}
+                  />
+                  {!peeking && <SelectionFrameLayer preview={preview} />}
+                  {!peeking && active.overlay?.(api)}
+                </MarkLabelProvider>
               </LabelObstaclesContext.Provider>
             </SceneTransformContext.Provider>
           </g>

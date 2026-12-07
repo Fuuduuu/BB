@@ -28,15 +28,14 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 
 [M4 plaan](plans/M4-opetaja.md). Enne M4-t vastu võetud: M3 (`v0.10.0`), hooldusvoor H-1 ja H-2, kujundusvoor K-1 ja K-2; üksikasjad on kaartidel.
 
-- Vastu võetud: [M4-1](tasks/M4-1.md) `d3f674f` (tunnileping, vahelejätt), [M4-2](tasks/M4-2.md) `61a6ba1` (tunnikaart, harjutusplaat, esimene tund), [M4-2b](tasks/M4-2b.md) `5012158` (kaardistuse täpsus), [M4-2c](tasks/M4-2c.md) `44eb74a` (mõõtmise täpsus), [H-3](tasks/H-3.md) `11b679b` (kaks E2E testi stabiilseks, main-i CI roheline), [M4-3a](tasks/M4-3a.md) `8a0a8b0` (õpetajakast vahekaartide kohal, vihjeredel, „Kas see?“ kinnitus, merevaigused märgid), [M4-3b](tasks/M4-3b.md) `6e709c3` (maandus- ja läbivustund, maandusvalija, punane ja must sondimärk), [M4-3c](tasks/M4-3c.md) `3aa3805` (ühenduse ja raja tund, harjutusfoto tuvastus sisu järgi, generaator `tooling/` all).
+- Vastu võetud: [M4-1](tasks/M4-1.md) `d3f674f` (tunnileping, vahelejätt), [M4-2](tasks/M4-2.md) `61a6ba1` (tunnikaart, harjutusplaat, esimene tund), [M4-2b](tasks/M4-2b.md) `5012158` (kaardistuse täpsus), [M4-2c](tasks/M4-2c.md) `44eb74a` (mõõtmise täpsus), [H-3](tasks/H-3.md) `11b679b` (kaks E2E testi stabiilseks, main-i CI roheline), [M4-3a](tasks/M4-3a.md) `8a0a8b0` (õpetajakast vahekaartide kohal, vihjeredel, „Kas see?“ kinnitus, merevaigused märgid), [M4-3b](tasks/M4-3b.md) `6e709c3` (maandus- ja läbivustund, maandusvalija, punane ja must sondimärk), [M4-3c](tasks/M4-3c.md) `3aa3805` (ühenduse ja raja tund, harjutusfoto tuvastus sisu järgi, generaator `tooling/` all), [M4-3d](tasks/M4-3d.md) `cb64cf1` (märkide sildid väldivad tähiseid ja jalanumbreid, juhtjoon).
 - 2026-12-07: [tunni kujundusreeglid](plans/M4-opetaja.md#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) R1–R5 kinnitatud. M4-2 inimkatse: esimene tund sobib. Õpetaja kasti kujundus kinnitatud ([disainilõuend](https://claude.ai/artifact/BgHvmrHenxkSarWPVXvfCf)).
 - M4-3 jagati kolmeks raja A kaardiks: [M4-3a](tasks/M4-3a.md) kast ja esiletõst, M4-3b maandus ja läbivus koos sondimärkidega, M4-3c ühendus, rada ja harjutusplaadi tuvastus.
 
-**Järgmine:** Märkide siltide paigutuse kaart (rada A), seejärel M4-4 ohutustõend (rada B) ja M4-5 vastuvõtt `v0.11.0`; enne silti teeb Gemini kolm ringi ([M4-5](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b)).
+**Järgmine:** M4-4 ohutustõend (rada B): Codex kirjutab kaardimustandi. Seejärel M4-5 vastuvõtt `v0.11.0`; enne silti teeb Gemini kolm ringi ([M4-5](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b)).
 
 ## Lahtised tööd järgmistele kaartidele
 
-- Märkide siltide paigutus (järgmine kaart, rada A): õpetaja ja sondimärkide sildid ei kata plaadi tähiseid ega jalanumbreid (kasutaja 2026-12-07).
 - M4-5 suitsuloendisse töölauarakenduses ümbernimetatud harjutusfoto äratundmine (fotoprotokolli kaudu räsi, M4-3c).
 - M3 osa D lükkus edasi (kasutaja 2026-12-04). Ootel on [tehniku töölauakatse](plans/M2-4-toolauakatse.md) päris sondidega ja 50 jala ajavõtt.
 - Salvestuse kaart, hiljemalt M4.3: leid 13 (algfaili taastamine), salvestuse leiud 04–06, lühinimega tee normaliseerimine (`absolute()`, M2-1-12).
@@ -57,7 +56,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 ## Kasutaja otsustada
 
 - Koodiallkirjastamine enne laiemat jagamist (v1.0 tingimuslik, A2).
-- Jõudluskaart: tihedal plaadil käsust kaadrini 220/121 ms, piir 100 ms ([H-2](tasks/H-2.md)).
+- Jõudluskaart: tihedal plaadil käsust kaadrini 220/121 ms, piir 100 ms ([H-2](tasks/H-2.md)); mõõtmisel arvesta M4-3d jalanumbrite takistusi.
 - ARHITEKT §7 saab tööpuu-seansi lõksu (md-auditi ettepanek 2026-11-17).
 - Koristamiseks (kasutaja võib kustutada): `%TEMP%\bb-m2-1-katse\`, `%TEMP%\bb-m1-4-katse\` (pärast varukoopia kontrolli), `%TEMP%\bb030-m1411\`, `%TEMP%\bb-m1-3-katse\v0.2.0-worktree\` ja `%TEMP%\bb-m1-2-katse\v0.1.1-worktree\`.
 

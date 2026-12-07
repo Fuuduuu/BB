@@ -15,6 +15,8 @@ export {
   useLabelObstacles,
 } from './label-obstacles';
 export type { LabelObstacle } from './label-obstacles';
+export { useMarkLabelPlacement } from './mark-label-placement';
+export type { MarkLabelPlacement, MarkLabelRequest } from './mark-label-placement';
 export { SceneText, useSceneTransform } from './scene-text';
 export { sceneTextMatrix, sceneToScreenVector, screenToSceneVector } from './stage';
 export type { SceneTransform } from './stage';

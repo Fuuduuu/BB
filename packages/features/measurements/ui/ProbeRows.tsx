@@ -4,6 +4,7 @@ import type { MeasuredPin } from '@pcbk/domain';
 import {
   Button,
   screenToSceneVector,
+  useMarkLabelPlacement,
   useSceneTransform,
   useSessionStore,
   useViewStore,
@@ -141,10 +142,14 @@ const probeColors = {
 function ProbeRing({
   position,
   color,
+  uid,
+  view,
   zoom,
 }: {
   position: NonNullable<ReturnType<typeof probePosition>>;
   color: keyof typeof probeColors;
+  uid: string;
+  view: ProbeView;
   zoom: number;
 }) {
   const { at, radius, ref } = position;
@@ -154,11 +159,29 @@ function ProbeRing({
   const markerRadius = radius + (color === 'red' ? 3 : 6) / zoom;
   const x = screenToSceneVector(sceneTransform, { x: 1, y: 0 });
   const y = screenToSceneVector(sceneTransform, { x: 0, y: 1 });
-  const labelOffset = screenToSceneVector(sceneTransform, {
-    x: markerRadius + 5 / zoom,
-    y: (color === 'red' ? -5 : 12) / zoom,
-  });
-  const labelTransform = `matrix(${x.x} ${x.y} ${y.x} ${y.y} ${at.x + labelOffset.x} ${at.y + labelOffset.y})`;
+  const badgeWidth = Array.from(label).length * 7.25 + 12;
+  const badgeStroke = border === 'none' ? 0 : 1;
+  const markerEdge = markerRadius + 2.5 / zoom;
+  const placement = useMarkLabelPlacement(
+    view === 'board'
+      ? {
+          key: `${color}:${uid}`,
+          kind: color,
+          anchor: { center: at, half: { x: markerEdge, y: markerEdge } },
+          shape: 'circle',
+          sizePx: { x: badgeWidth + badgeStroke, y: 19 + badgeStroke },
+          zoom,
+        }
+      : null,
+  );
+  const origin = placement?.at ?? at;
+  const labelOffset = screenToSceneVector(
+    sceneTransform,
+    placement
+      ? { x: badgeStroke / (2 * zoom), y: (13 + badgeStroke / 2) / zoom }
+      : { x: markerRadius + 5 / zoom, y: (color === 'red' ? -5 : 12) / zoom },
+  );
+  const labelTransform = `matrix(${x.x} ${x.y} ${y.x} ${y.y} ${origin.x + labelOffset.x} ${origin.y + labelOffset.y})`;
   const circle = {
     cx: at.x,
     cy: at.y,
@@ -170,11 +193,25 @@ function ProbeRing({
     <g data-probe-mark={color} pointerEvents="none">
       <circle {...circle} stroke={outline} strokeWidth={5} />
       <circle {...circle} stroke={ring} strokeWidth={3} />
+      {placement?.leader && (
+        <line
+          data-marker-leader={color}
+          x1={placement.leader.from.x}
+          y1={placement.leader.from.y}
+          x2={placement.leader.to.x}
+          y2={placement.leader.to.y}
+          stroke={ring}
+          strokeWidth={1}
+          strokeDasharray={placement.leader.dash}
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
       <g transform={labelTransform}>
         <rect
+          data-marker-label={color}
           x={0}
           y={-13 / zoom}
-          width={(Array.from(label).length * 7.25 + 12) / zoom}
+          width={badgeWidth / zoom}
           height={19 / zoom}
           rx={3 / zoom}
           fill={badge}
@@ -210,8 +247,10 @@ export function ProbeMarks({
   const red = probePosition(snapshot, at, atPad, view);
   return (
     <>
-      {black && <ProbeRing position={black} color="black" zoom={zoom} />}
-      {red && <ProbeRing position={red} color="red" zoom={zoom} />}
+      {black && reference && (
+        <ProbeRing position={black} color="black" uid={reference.uid} view={view} zoom={zoom} />
+      )}
+      {red && at && <ProbeRing position={red} color="red" uid={at.uid} view={view} zoom={zoom} />}
     </>
   );
 }

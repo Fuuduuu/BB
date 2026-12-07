@@ -1,12 +1,13 @@
 import type { Snapshot } from '@pcbk/contracts';
 import { boardPads, bodyOutline } from '@pcbk/domain/geometry';
-import { screenToSceneVector } from '@pcbk/ui';
+import { monoLabelHalf, screenToSceneVector } from '@pcbk/ui';
 import type { HitItem, LabelObstacle, SceneTransform } from '@pcbk/ui';
 import {
   componentLabelPlacements,
   isComponentLabelVisible,
   LABEL_DRAG_OWNER,
 } from './label-placement';
+import { pinNumberFontSize } from './PinMarker';
 
 export { componentLabelBox, componentLabelLayout, LABEL_DRAG_OWNER } from './label-placement';
 
@@ -98,6 +99,24 @@ export function componentLabelObstacles(
   const obstacles: LabelObstacle[] = [];
   for (const { box, textSize } of componentLabelPlacements(doc, zoom, transform).values()) {
     if (isComponentLabelVisible(textSize, zoom)) obstacles.push(box);
+  }
+  for (const { id, board, pins } of doc.components) {
+    if (!board) continue;
+    const pinsById = new Map(pins.map((pin) => [pin.id, pin]));
+    const pads = boardPads(board, [...pinsById.keys()], doc.scale.pxPerMm);
+    for (const { pinId, at, halfPx } of pads) {
+      const pin = pinsById.get(pinId);
+      if (!pin) continue;
+      const fontSize = pinNumberFontSize(pin, halfPx, zoom);
+      if (fontSize === undefined) continue;
+      obstacles.push({
+        owner: 'components.label',
+        componentId: id,
+        center: at,
+        half: monoLabelHalf(pin.id, fontSize, zoom, 0),
+        role: 'pin-number',
+      });
+    }
   }
   return obstacles;
 }

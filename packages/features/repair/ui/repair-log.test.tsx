@@ -99,6 +99,6 @@ test('repair_log_orders_and_selects', () => {
   fireEvent.click(within(repairs[1]!).getByRole('button', { name: 'Eemalda' }));
   expect(host.drainJournal().map(({ commandId }) => commandId)).toEqual(['repair.remove']);
   expect(log.queryByText('Rada')).toBeNull();
-  expect(engine.snapshot().doc.measurements[0]?.staleByRepairId).toBeUndefined();
+  expect(engine.snapshot().doc.measurements[0]?.staleByRepairId).toBe('rep_board');
   expect(screen.getByText('4 remonti · 2 ala')).toBeTruthy();
 });

@@ -44,7 +44,7 @@ function action(affects: RepairAction['affects'], id = current): RepairAction {
   return { id, action: 'replaced', at: time, text: '', affects };
 }
 
-function fixture() {
+function fixture(previousRepairAt = time) {
   const doc = newBoardDoc('Sünteetiline remondiplaat');
   doc.components.push(
     component(own.c, 'C1', [own]),
@@ -55,7 +55,7 @@ function fixture() {
     { id: 'con_c1', a: { pin: { c: own.c, p: own.p } }, b: junction, basis: 'assumed' },
     { id: 'con_r1', a: junction, b: { pin: { c: neighbour.c, p: neighbour.p } }, basis: 'assumed' },
   );
-  doc.repairs.push(action({ wholeBoard: true }, previous));
+  doc.repairs.push({ ...action({ wholeBoard: true }, previous), at: previousRepairAt });
   doc.measurements.push(
     measurement('msr_own', own),
     measurement('msr_other_component', neighbour),
@@ -109,7 +109,7 @@ test('repair_nets_whole_board_and_nothing', () => {
 });
 
 test('repair_undo_and_remove_restore_measurements', () => {
-  const engine = fixture();
+  const engine = fixture('2026-12-03T09:59:59Z');
   const before = repairState(engine);
   expect(engine.execute('repair.add', action({ wholeBoard: true }))).toMatchObject({ ok: true });
   const repaired = repairState(engine);
@@ -127,4 +127,46 @@ test('repair_undo_and_remove_restore_measurements', () => {
   expect(repairState(engine)).toStrictEqual(before);
   expect(engine.undo()).toMatchObject({ ok: true });
   expect(repairState(engine)).toStrictEqual(repaired);
+});
+
+test('repair_remove_keeps_measurement_stale_while_another_repair_affects_it', () => {
+  const takenAt = '2026-12-03T10:00:00.0002Z';
+  const doc = newBoardDoc('Sünteetiline remondiplaat');
+  doc.components.push(component(own.c, 'C1', [own]));
+  doc.measurements.push({ ...measurement('msr_own', own), takenAt });
+  const { engine, host } = createEngine({
+    modules: engineFeatures,
+    reserved: RESERVED_FIELDS,
+    clock: { now: () => time },
+  });
+  host.load('repair-test', doc, false);
+
+  const affects = { component: own.c };
+  const repairs = [
+    { ...action(affects, 'rep_removed'), at: '2026-12-03T10:00:00.0003Z' },
+    { ...action(affects, 'rep_later'), at: '2026-12-03T10:00:00.0004Z' },
+    { ...action(affects, 'rep_z_equal'), at: takenAt },
+    { ...action(affects, 'rep_a_equal'), at: takenAt },
+    { ...action(affects, 'rep_earlier'), at: '2026-12-03T10:00:00.0001Z' },
+    { ...action({ nothing: true }, 'rep_unrelated'), at: '2026-12-03T10:00:00.0005Z' },
+  ];
+  for (const repair of repairs) {
+    expect(engine.execute('repair.add', repair)).toMatchObject({ ok: true });
+  }
+
+  const staleByRepairId = () => engine.snapshot().doc.measurements[0]?.staleByRepairId;
+  expect(staleByRepairId()).toBe('rep_removed');
+  for (const [id, replacement] of [
+    ['rep_removed', 'rep_z_equal'],
+    ['rep_z_equal', 'rep_a_equal'],
+    ['rep_a_equal', 'rep_later'],
+  ] as const) {
+    expect(engine.execute('repair.remove', { id })).toMatchObject({ ok: true });
+    expect.soft(staleByRepairId(), `replacement after removing ${id}`).toBe(replacement);
+  }
+
+  expect(engine.execute('repair.remove', { id: 'rep_later' })).toMatchObject({ ok: true });
+  expect.soft(staleByRepairId()).toBeUndefined();
+  expect(engine.undo()).toMatchObject({ ok: true });
+  expect.soft(staleByRepairId()).toBe('rep_later');
 });

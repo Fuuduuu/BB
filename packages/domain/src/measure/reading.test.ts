@@ -11,15 +11,15 @@ test('parse_reading_si_suffixes', () => {
   const readings = [
     ['5m', 0.005],
     ['5 mV', 0.005],
-    ['4.7k', 4700],
-    ['4k7', 4700],
+    ['4.7k', null],
+    ['4k7', null],
     ['3m3 V', 0.0033],
-    ['1,2M', 1_200_000],
-    ['2M2v', 2_200_000],
+    ['1,2M', null],
+    ['2M2v', null],
   ] as const;
 
   for (const [text, value] of readings) {
-    expect(parseReading(text, 'voltage')).toEqual({ value });
+    expect(parseReading(text, 'voltage')).toEqual(value === null ? null : { value });
   }
 });
 
@@ -34,9 +34,9 @@ test('space_before_unit_or_suffix_is_allowed', () => {
     ['5 mV', 0.005],
     ['3,5 V', 3.5],
     [' 4,98V ', 4.98],
-    ['10 k', 10_000],
+    ['10 k', null],
   ] as const) {
-    expect(parseReading(text, 'voltage'), text).toEqual({ value });
+    expect(parseReading(text, 'voltage'), text).toEqual(value === null ? null : { value });
   }
 });
 
@@ -150,10 +150,12 @@ test('parse_reading_overload_only_for_resistance_and_diode', () => {
 
 test('invalid_resistance_and_diode_return_null', () => {
   for (const mode of ['resistance', 'diode'] as const) {
-    for (const text of ['3 5', '3 ,5', '3. 5', '1 000', '', 'k', '5K', '-0', 'O L', 'OL1']) {
+    for (const text of ['3 5', '3 ,5', '3. 5', '1 000', '', 'k', '-0', 'O L', 'OL1']) {
       expect(parseReading(text, mode), text).toBeNull();
     }
   }
+  expect(parseReading('5K', 'resistance')).toEqual({ value: 5000 });
+  expect(parseReading('5K', 'diode')).toBeNull();
   expect(parseReading('10 kV', 'resistance')).toBeNull();
   expect(parseReading('OL Ω', 'resistance')).toBeNull();
   expect(parseReading('5Ω', 'diode')).toBeNull();
@@ -179,4 +181,28 @@ test('format_reading_resistance_diode_and_overload', () => {
   for (const mode of ['resistance', 'diode', 'voltage'] as const) {
     expect(formatReading({ overload: true }, mode)).toBe('OL');
   }
+});
+
+test('resistance_markings_and_multiplier_mode_limits', () => {
+  for (const [input, value, display] of [
+    ['10K', 10_000, '10 kΩ'],
+    ['4K7', 4700, '4,7 kΩ'],
+    ['4R7', 4.7, '4,7 Ω'],
+    ['4r7', 4.7, '4,7 Ω'],
+    ['1M2', 1_200_000, '1,2 MΩ'],
+  ] as const) {
+    const reading = parseReading(input, 'resistance');
+    expect.soft(reading, input).toEqual({ value });
+    expect.soft(reading && formatReading(reading, 'resistance'), input).toBe(display);
+  }
+
+  for (const mode of ['voltage', 'diode'] as const) {
+    for (const input of ['5k', '5K', '1M', '4R7', '4r7']) {
+      expect.soft(parseReading(input, mode), `${mode} ${input}`).toBeNull();
+    }
+    expect.soft(parseReading('5 mV', mode), mode).toEqual({ value: 0.005 });
+  }
+  expect.soft(parseReading('OL', 'voltage')).toBeNull();
+  expect.soft(parseReading('OL', 'resistance')).toEqual({ overload: true });
+  expect.soft(parseReading('OL', 'diode')).toEqual({ overload: true });
 });

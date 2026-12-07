@@ -1,4 +1,5 @@
 import { RepairActionSchema, type RepairAction } from '@pcbk/domain';
+import { compareTimestamps } from '@pcbk/domain/rules';
 import { CommandTargetNotFound, type CommandSpec } from '@pcbk/engine';
 import { RemoveRepairSchema, type RemoveRepairParams } from '../contract';
 import { affectedMeasurementIds } from './stale';
@@ -28,9 +29,24 @@ const remove: CommandSpec<RemoveRepairParams> = {
     const index = doc.repairs.findIndex((repair) => repair.id === id);
     if (index < 0) throw new CommandTargetNotFound(id);
     doc.repairs.splice(index, 1);
-    for (const measurement of doc.measurements) {
-      if (measurement.staleByRepairId === id) delete measurement.staleByRepairId;
+
+    const toReassign = new Map(
+      doc.measurements
+        .filter((measurement) => measurement.staleByRepairId === id)
+        .map((measurement) => [measurement.id, measurement]),
+    );
+    if (toReassign.size === 0) return;
+    const repairsByTime = [...doc.repairs].sort((a, b) => compareTimestamps(a.at, b.at));
+    for (const repair of repairsByTime) {
+      for (const measurementId of affectedMeasurementIds(doc, repair.affects)) {
+        const measurement = toReassign.get(measurementId);
+        if (!measurement || compareTimestamps(repair.at, measurement.takenAt) < 0) continue;
+        measurement.staleByRepairId = repair.id;
+        toReassign.delete(measurementId);
+      }
+      if (toReassign.size === 0) return;
     }
+    for (const measurement of toReassign.values()) delete measurement.staleByRepairId;
   },
 };
 

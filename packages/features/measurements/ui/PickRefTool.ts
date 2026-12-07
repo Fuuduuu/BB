@@ -1,5 +1,5 @@
 import type { MeasuredPin, Vec2 } from '@pcbk/domain';
-import { useSessionStore } from '@pcbk/ui';
+import { pickHit, useSessionStore, useViewStore } from '@pcbk/ui';
 import type { CanvasTool, ToolSpec } from '@pcbk/ui';
 import { contactFromItem, resolveContact } from './contacts';
 import { measureEt } from './i18n/et';
@@ -16,7 +16,10 @@ function createPickRefTool(): CanvasTool {
   return {
     id: PICK_REF_TOOL_ID,
     cursor: 'crosshair',
-    onPointerDown({ hit, screen }, api) {
+    onPointerDown({ world, screen }, api) {
+      const { activeView, boardView, schematicView } = useViewStore.getState();
+      const zoom = activeView === 'schematic' ? (schematicView?.zoom ?? 1) : boardView.zoom;
+      const hit = pickHit(api.hitIndex, world, zoom, 'pin');
       const contact = contactFromItem(api.snapshot(), hit);
       gesture = contact ? { contact, screen, dragged: false } : undefined;
     },

@@ -45,7 +45,7 @@ function currentMember(
 
 function measuredValue({ mode, overload, value, beep }: Measurement) {
   if (overload) return netsEt.overload;
-  if (mode === 'voltage' && value !== undefined) return formatReading({ value }, mode);
+  if (mode !== 'continuity' && value !== undefined) return formatReading({ value }, mode);
   if (mode === 'continuity' && beep !== undefined) {
     return beep ? netsEt.beepResult.yes : netsEt.beepResult.no;
   }

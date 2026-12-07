@@ -16,7 +16,7 @@ import { measureShortcutHints } from './measure-shortcuts';
 import { MeasurementList } from './MeasurementList';
 import { isSuspect } from './measurement-filters';
 import { useMeasureStore } from './measure-store';
-import { pickRefToolSpec } from './PickRefTool';
+import { PICK_REF_TOOL_ID, pickRefToolSpec } from './PickRefTool';
 import { PinMeasurements } from './PinMeasurements';
 import { ProbeMarks } from './ProbeRows';
 import { SCHEMATIC_MEASUREMENT_MARKS_LAYER } from './schematic-measurement-marks-layer';
@@ -65,17 +65,35 @@ const measureMenuItem: ContextMenuItemSpec = {
 
 export function openMeasurement(
   snapshot: Snapshot,
-  { at, ref, mode }: { at: MeasuredPin; ref: MeasuredPin; mode: 'continuity' },
+  {
+    at,
+    ref,
+    mode,
+  }: { at: MeasuredPin; ref: MeasuredPin; mode: 'continuity' | 'resistance' | 'diode' },
 ): boolean {
   const session = useSessionStore.getState();
   if (
-    mode !== 'continuity' ||
+    (mode !== 'continuity' && mode !== 'resistance' && mode !== 'diode') ||
     session.sessionId !== snapshot.sessionId ||
     at.uid === ref.uid ||
     !resolveContact(snapshot, at) ||
     !resolveContact(snapshot, ref)
   ) {
     return false;
+  }
+
+  if (mode !== 'continuity') {
+    if (session.toolId === BEEP_TOOL_ID || session.toolId === PICK_REF_TOOL_ID) {
+      session.setToolId('select');
+    }
+    useMeasureStore.setState(({ focusTick }) => ({
+      measureAt: at,
+      blackProbe: ref,
+      mode,
+      focusTick: focusTick + 1,
+    }));
+    useViewStore.getState().openSelected();
+    return true;
   }
 
   const view = useViewStore.getState().activeView;

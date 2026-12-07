@@ -296,6 +296,108 @@ export class RuleTargetNotFound extends Error {
 }
 ```
 
+### `SafetyGap`
+```ts
+export type SafetyGap = (typeof gapOrder)[number];
+```
+
+### `SafetyNet`
+```ts
+export interface SafetyNet {
+    key: string;
+    name: string;
+    kind?: NetRole['kind'];
+}
+```
+
+### `SafetyReading`
+```ts
+export interface SafetyReading {
+    id: string;
+    mode: Exclude<Measurement['mode'], 'voltage'>;
+    at: MeasuredPin;
+    ref: MeasuredPin;
+    atLabel: string;
+    refLabel: string;
+    takenAt: string;
+    power: Measurement['power'];
+    value?: number;
+    overload?: boolean;
+    beep?: boolean;
+    verdict?: Verdict;
+    evidence: boolean;
+    missing: readonly SafetyGap[];
+    conflictRoles: readonly string[];
+}
+```
+
+### `SafetyReadSnapshot`
+```ts
+export interface SafetyReadSnapshot {
+    doc: {
+        components: readonly {
+            id: string;
+            ref: string;
+            pins: readonly {
+                id: string;
+                uid: string;
+            }[];
+        }[];
+        roles: readonly Readonly<Pick<NetRole, 'id' | 'label' | 'kind'>>[];
+        measurements: readonly Readonly<Measurement>[];
+        guide: {
+            skipped: readonly string[];
+        };
+    };
+    derived: {
+        nets?: {
+            list: readonly NetInfo[];
+            netOf: Readonly<Record<string, string>>;
+        };
+        measurementVerdicts?: Readonly<Record<string, {
+            verdict: Verdict;
+        }>>;
+    };
+}
+```
+
+### `SafetyRow`
+```ts
+export interface SafetyRow {
+    key: string;
+    kind: 'rail' | 'pair' | 'between-rails' | 'empty';
+    rail?: SafetyNet;
+    reference?: SafetyNet;
+    at?: MeasuredPin;
+    ref?: MeasuredPin;
+    suggestedGround?: SafetyNet;
+    readings: readonly SafetyReading[];
+    evidence: boolean;
+    missing: readonly SafetyGap[];
+    conflictRoles: readonly string[];
+    skipped: boolean;
+}
+```
+
+### `safetyRows`
+```ts
+export function safetyRows({ doc, derived }: SafetyReadSnapshot, targets: readonly SafetyTarget[]): readonly SafetyRow[];
+```
+
+### `SafetyTarget`
+```ts
+export type SafetyTarget = {
+    kind: 'rail';
+    netKey: string;
+    at?: MeasuredPin;
+    ref?: MeasuredPin;
+} | {
+    kind: 'pair';
+    at: MeasuredPin;
+    ref: MeasuredPin;
+};
+```
+
 ### `scaleFromPins`
 ```ts
 export function scaleFromPins(doc: BoardDoc, { componentId, pinA, pinB, targetA, targetB, mm, }: {

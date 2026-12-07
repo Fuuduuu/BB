@@ -1,7 +1,8 @@
 import type { Snapshot } from '@pcbk/contracts';
 import type { EndRef, MeasuredPin } from '@pcbk/domain';
 import { boardPads } from '@pcbk/domain/geometry';
-import { endKey, pinKey } from '@pcbk/domain/rules';
+import { endKey, pinKey, safetyRows } from '@pcbk/domain/rules';
+import type { SafetyTarget } from '@pcbk/domain/rules';
 import type { Selection } from '@pcbk/ui';
 import type { LessonEvidence, LessonOpenResult, LessonSpec, LessonTarget } from '../contract';
 import { guideEt as text } from './i18n/et';
@@ -17,6 +18,14 @@ export interface GuideOpeners {
   openLibrary(snapshot: Snapshot): boolean;
   openOwnPin(snapshot: Snapshot, componentId: string, pin?: MeasuredPin): boolean;
   openContinuity?(snapshot: Snapshot, ref: MeasuredPin, at: MeasuredPin): boolean;
+  openSafetyMeasurement?(
+    snapshot: Snapshot,
+    pair: { at: MeasuredPin; ref: MeasuredPin; mode: 'resistance' | 'diode' },
+  ): boolean;
+  formatSafetyReading?(
+    reading: { value: number } | { overload: true },
+    mode: 'resistance' | 'diode',
+  ): string;
   openNetRole?(snapshot: Snapshot, pin: MeasuredPin): boolean;
   openTrace?(snapshot: Snapshot, from: TraceFrom): boolean;
   photoDigest?(photoId: string): Promise<string | null>;
@@ -31,6 +40,7 @@ export const lessonIds = {
   continuity: 'measurements.continuity',
   connect: 'measurements.connect',
   trace: 'connections.trace',
+  safety: 'guide.safety',
 } as const;
 
 export const projectTarget: LessonTarget = { kind: 'project' };
@@ -293,6 +303,7 @@ function ownerResult(opened: boolean): LessonOpenResult {
 export function createLessons(
   openers: GuideOpeners,
   practiceFor: (snapshot: Snapshot) => boolean = () => false,
+  safetyTargets: () => readonly SafetyTarget[] = () => [],
 ): readonly LessonSpec[] {
   function openPair(snapshot: Snapshot, target: LessonTarget): LessonOpenResult {
     if (target.kind !== 'pair')
@@ -420,7 +431,7 @@ export function createLessons(
       ...text.trace,
       helpSteps: text.trace.help,
       question: { text: text.trace.what, why: text.trace.why },
-      outcomes: { traced: { answer: text.done, next: text.finished } },
+      outcomes: { traced: { answer: text.done, next: text.safetyEvidence.what } },
       hints: [{ text: text.trace.more }],
       evidence: traceEvidence,
       open(snapshot, target) {
@@ -431,6 +442,41 @@ export function createLessons(
           ? { connectionId: connection.id }
           : { end: { pin: { c: target.at.c, p: target.at.p } } };
         return ownerResult(openers.openTrace?.(snapshot, from) ?? false);
+      },
+    },
+    {
+      id: lessonIds.safety,
+      level: 3,
+      order: 8,
+      title: text.safetyEvidence.title,
+      what: text.safetyEvidence.what,
+      why: text.safetyEvidence.why,
+      how: text.safetyEvidence.how.join('\n'),
+      helpSteps: text.safetyEvidence.help,
+      reflect: text.safetyEvidence.reflect,
+      question: { text: text.safetyEvidence.what, why: text.safetyEvidence.why },
+      outcomes: {
+        reviewed: { answer: text.safetyEvidence.decision, next: text.safetyEvidence.stop },
+      },
+      evidence(snapshot) {
+        const rails = safetyRows(snapshot, safetyTargets()).filter(
+          (row) => row.kind === 'rail' && row.rail?.kind === 'power',
+        );
+        return evidence(
+          rails.length > 0 && rails.every((row) => row.evidence),
+          text.safetyEvidence.scope(rails.length),
+          text.safetyEvidence.what,
+        );
+      },
+      open(snapshot, target) {
+        if (target.kind !== 'pair') return { opened: false, reason: text.missingPair };
+        return ownerResult(
+          openers.openSafetyMeasurement?.(snapshot, {
+            at: target.at,
+            ref: target.ref,
+            mode: 'resistance',
+          }) ?? false,
+        );
       },
     },
   ];

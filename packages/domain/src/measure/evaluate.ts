@@ -65,7 +65,9 @@ function activeEvaluation(
   if (m.overload || value === undefined || !Number.isFinite(value)) return { verdict: 'none' };
   if (m.mode !== 'voltage') {
     const threshold = m.mode === 'resistance' ? 1 : 0.05;
-    return { verdict: at.kind !== ref.kind && value < threshold ? 'short' : 'none' };
+    const differentPowerRails = at.kind === 'power' && ref.kind === 'power' && at.id !== ref.id;
+    const short = (at.kind !== ref.kind || differentPowerRails) && value < threshold;
+    return { verdict: short ? 'short' : 'none' };
   }
 
   if (m.power !== 'on' || at.nominalV === undefined || ref.nominalV === undefined) {

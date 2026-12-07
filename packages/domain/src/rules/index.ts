@@ -23,6 +23,15 @@ export type { ConnectionLevel } from './levels';
 export * from './nets';
 export { describeNets, describeSnapshotNets } from './net-info';
 export type { NetInfo, NetsDerived } from './net-info';
+export { safetyRows } from './safety-evidence';
+export type {
+  SafetyGap,
+  SafetyNet,
+  SafetyReading,
+  SafetyReadSnapshot,
+  SafetyRow,
+  SafetyTarget,
+} from './safety-evidence';
 export { pinSpacingMm, scaleFromPins } from './scale-from-pins';
 export type { PhysicalPin } from './scale-from-pins';
 export { endsAcceptSchematic, schematicEndpoints, schematicPath } from './schematic-drawing';

@@ -151,6 +151,37 @@ test('evaluate_resistance_and_diode_short_suspicion', () => {
   expect(read({ mode: 'diode', at: ground, ref: five, value: 0.02 })).toEqual({ verdict: 'short' });
 });
 
+test('evaluate_passive_short_between_distinct_power_roles', () => {
+  const doc = board();
+  doc.netLabels.push({
+    id: 'lbl_same_supply',
+    anchor: end(unlabeled),
+    roleId: 'rol_12v',
+    source: 'user',
+  });
+  const groundRole = doc.roles.find(({ id }) => id === 'rol_gnd')!;
+  doc.roles.push({ ...groundRole, id: 'rol_analog_ground', label: 'Analoogmaa' });
+  doc.netLabels.find(({ id }) => id === `lbl_${otherGround.c}`)!.roleId = 'rol_analog_ground';
+  const read = evaluator(doc);
+
+  for (const [mode, below, threshold] of [
+    ['resistance', 0.6, 1],
+    ['diode', 0.02, 0.05],
+  ] as const) {
+    const pair = { mode, at: twelve, ref: three, power: 'off' } as const;
+    expect.soft(read({ ...pair, value: below })).toEqual({ verdict: 'short' });
+    expect.soft(read({ ...pair, at: three, ref: twelve, value: below })).toEqual({
+      verdict: 'short',
+    });
+    expect.soft(read({ ...pair, ref: unlabeled, value: below })).toEqual({ verdict: 'none' });
+    expect.soft(read({ ...pair, at: ground, ref: otherGround, value: below })).toEqual({
+      verdict: 'none',
+    });
+    expect.soft(read({ ...pair, value: threshold })).toEqual({ verdict: 'none' });
+    expect.soft(read({ ...pair, value: undefined, overload: true })).toEqual({ verdict: 'none' });
+  }
+});
+
 test('evaluate_continuity_between_roles', () => {
   const read = evaluator();
   expect(read({ mode: 'continuity', at: twelve, ref: five, beep: true })).toEqual({

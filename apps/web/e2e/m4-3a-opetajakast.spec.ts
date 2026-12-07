@@ -76,7 +76,7 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
   const mark = canvas(page).locator('[data-layer="guide.target"]');
   await expect(mark).toHaveAttribute('data-mark', 'confirm');
   await expect(panel.getByRole('button', { name: 'Jah, see' })).toBeVisible();
-  await expect(progress).toHaveText('Õpetaja · 3/8 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 3/9 tehtud');
   await capturePair(page, '06-leitud-enne-tundi');
 
   await header(page).click();
@@ -98,14 +98,14 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
   await expect(mark).toHaveAttribute('data-mark', 'target');
   for (const hint of [question, place, answer])
     await expect(panel.getByText(hint, { exact: true })).toBeVisible();
-  await expect(progress).toHaveText('Õpetaja · 3/8 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 3/9 tehtud');
   await capturePair(page, '05-vihjeredel-lopuni');
 
   const pin = canvas(page).locator('[data-layer="components.pins"] [data-pin="1"]');
   await clickMarker(page, pin);
   await expect(pin.locator('[stroke="var(--sel)"]')).toBeVisible();
   await panel.getByRole('button', { name: 'Jah, see' }).click();
-  await expect(progress).toHaveText('Õpetaja · 4/8 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 4/9 tehtud');
   await expect(panel.getByText(reflection, { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Näita vastust', exact: true }).click();
   await expect(

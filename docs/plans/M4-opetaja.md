@@ -178,7 +178,7 @@ Need küsimused vastavad inimkatse küsimustele (O10): „Miks sa just neid punk
 3. **Harjutusplaat ei sõltu foto nimest.** Harjutusplaat tuntakse ära foto sisu järgi (fail või räsi, mis on dokumendis juba olemas), mitte nime järgi. Kui sobivat püsivat tunnust dokumendis pole, märgib ehitaja M4-3 mustandis `Lahtine:`; skeemi muudatus vajaks eraldi rada B kaarti.
 4. **Harjutusfoto generaator reposse.** Skript liigub kausta `tooling/` (M4-3 „Muuda“-loend), nii et PNG saab samast allikast uuesti teha. Skript joonistab ainult oma lihtsa 5 V ahela (O9).
 
-**Inimkatse järel.** Siia lisandub pärast M4-2 inimkatset iga takerdumiskoht koos reegliga, mis selle lahendab (või põhjendusega, miks reeglit ei muudeta).
+**Inimkatse järel (kasutaja 2026-12-07).** M4-2 esimene tund harjutusplaadil (`main` `806c886`, veebiäpp): „esimene tund sobib“. Takerdumiskohti ei teatatud, seega reeglid R1–R5 jäävad muutmata ja M4-3 mustand võib alata. Kahe loenduri märkus (R5 punkt 1) oli teada ja parandatakse M4-3-s.
 
 ### M4-3 · Toiteta kaardistus ja GND · rada A
 

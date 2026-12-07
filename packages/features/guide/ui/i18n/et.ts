@@ -82,7 +82,7 @@ export const guideEt = {
         'Mitte tingimata. Tabel näitab ainult kaardistatud rööpaid ja salvestatud näite. Ootuspärast väärtust ja kontroll-loendit hindad sina.',
     },
     scope: (count: number) =>
-      `Tabelis ${count} toiterööbast. Kaardistamata rööpaid rakendus ei näe.`,
+      `Tabelis ${count} ${count === 1 ? 'toiterööbas' : 'toiterööbast'}. Kaardistamata rööpaid rakendus ei näe.`,
     finding:
       'Salvestasid nende punktide vahel madala takistuse. Kas see on sellel plaadil ootuspärane?',
     noReference: 'Võrdlusalust pole: ootuspärast takistust rakendus ei tea.',

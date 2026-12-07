@@ -13,6 +13,10 @@ const replacedGround = { ...ground, uid: 'retired-ground' };
 const missingGround = { c: 'J3', p: '2', uid: 'missing-ground' };
 const roleless = { c: 'J4', p: '2', uid: 'named-only' };
 const conflict = { c: 'J5', p: '2', uid: 'role-conflict' };
+const retiredConflict = { ...conflict, uid: 'retired-conflict-pin' };
+const otherRoleless = { c: 'J6', p: '2', uid: 'other-roleless' };
+const signal = { c: 'J7', p: '1', uid: 'signal' };
+const otherSignal = { c: 'J8', p: '1', uid: 'other-signal' };
 const thirdRail = { c: 'U3', p: '1', uid: 'unmeasured-rail' };
 
 function measurement(id: string, changes: Partial<Measurement> = {}): Measurement {
@@ -52,18 +56,31 @@ function snapshot(measurements: readonly Measurement[] = []): SafetyReadSnapshot
     network(otherGround, 'Maa B', 'gnd'),
     network(roleless, 'GND'),
     network(conflict, 'Vastuolu', undefined, ['12v', 'gnd']),
+    network(otherRoleless, 'Tähistamata'),
+    network(signal, 'Signaal A', 'signal'),
+    network(otherSignal, 'Signaal B', 'signal'),
     network(thirdRail, '5 V', '5v'),
   ];
   return {
     doc: {
-      components: [rail, otherRail, ground, otherGround, roleless, conflict, thirdRail].map(
-        ({ c, p, uid }) => ({ id: c, ref: c, pins: [{ id: p, uid }] }),
-      ),
+      components: [
+        rail,
+        otherRail,
+        ground,
+        otherGround,
+        roleless,
+        conflict,
+        otherRoleless,
+        signal,
+        otherSignal,
+        thirdRail,
+      ].map(({ c, p, uid }) => ({ id: c, ref: c, pins: [{ id: p, uid }] })),
       roles: [
         { id: '12v', label: '12 V', kind: 'power' },
         { id: '3v3', label: '3,3 V', kind: 'power' },
         { id: '5v', label: '5 V', kind: 'power' },
         { id: 'gnd', label: 'Maandus', kind: 'ground' },
+        { id: 'signal', label: 'Signaal', kind: 'signal' },
       ],
       measurements,
       guide: { skipped: ['guide.safety'] },
@@ -113,6 +130,12 @@ test('safety_evidence_rule_table', () => {
     missing: ['unmeasured'],
   });
 
+  const beepReading = {
+    mode: 'continuity',
+    value: undefined,
+    power: 'unknown',
+    beep: true,
+  } as const;
   const measurements = [
     measurement('numeric', { takenAt: '2026-01-15T12:00:00.0010Z' }),
     measurement('ol', {
@@ -143,9 +166,17 @@ test('safety_evidence_rule_table', () => {
       beep: true,
     }),
     measurement('between', { ref: otherRail, value: 0.6 }),
-    measurement('named-only', { ref: roleless, value: 2 }),
+    measurement('named-only', { at: roleless, ref: rail, value: 2 }),
+    measurement('rail-roleless-beep', { ...beepReading, at: otherRoleless, ref: rail }),
+    measurement('roleless-beep', { ...beepReading, at: roleless, ref: otherRoleless }),
+    measurement('signal-beep', { ...beepReading, at: signal, ref: otherSignal }),
+    measurement('retired-rail-beep', {
+      ...beepReading,
+      at: { ...rail, uid: 'retired-rail' },
+      ref: roleless,
+    }),
     measurement('bad', {
-      at: { ...conflict, uid: 'retired-conflict-pin' },
+      at: retiredConflict,
       ref: roleless,
       power: 'on',
       overload: true,
@@ -156,7 +187,7 @@ test('safety_evidence_rule_table', () => {
   const targets: SafetyTarget[] = [
     { kind: 'rail', netKey: '12 V', at: rail, ref: ground },
     { kind: 'rail', netKey: '3,3 V', at: otherRail, ref: ground },
-    { kind: 'pair', at: rail, ref: roleless },
+    { kind: 'pair', at: retiredConflict, ref: roleless },
   ];
   const rows = safetyRows(snapshot(measurements), targets);
   const rowWith = (id: string) =>
@@ -225,9 +256,22 @@ test('safety_evidence_rule_table', () => {
   });
   expect(rowWith('named-only')).toMatchObject({
     kind: 'pair',
+    at: rail,
+    ref: roleless,
     evidence: false,
     missing: ['missing_role'],
   });
+  expect(rowWith('rail-roleless-beep')).toMatchObject({
+    kind: 'pair',
+    at: rail,
+    ref: otherRoleless,
+    evidence: false,
+    readings: [{ mode: 'continuity', beep: true }],
+    missing: ['power_unconfirmed', 'missing_role', 'unmeasured'],
+  });
+  expect(rowWith('roleless-beep')).toBeUndefined();
+  expect(rowWith('signal-beep')).toBeUndefined();
+  expect(rowWith('retired-rail-beep')).toBeUndefined();
   expect(rowWith('bad')).toMatchObject({
     evidence: false,
     conflictRoles: ['12 V', 'Maandus'],

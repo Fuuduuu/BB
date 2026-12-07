@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { Snapshot } from '@pcbk/contracts';
 import { pinKey } from '@pcbk/domain/rules';
+import type { SafetyTarget } from '@pcbk/domain/rules';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { SafetyEvidence } from './SafetyEvidence';
@@ -95,11 +96,12 @@ function panel(
   snapshot: Snapshot,
   openMeasurement = vi.fn(() => true),
   formatReading = vi.fn(() => '4,7 kΩ'),
+  selectedTargets: readonly SafetyTarget[] = targets,
 ) {
   return (
     <SafetyEvidence
       snapshot={snapshot}
-      targets={targets}
+      targets={selectedTargets}
       onTargetsChange={vi.fn()}
       openMeasurement={openMeasurement}
       formatReading={formatReading}
@@ -162,6 +164,18 @@ test('safety_panel_shows_measurements_and_missing_evidence_together', () => {
   view.rerender(panel(roleChanged, openMeasurement));
   const railRow = within(screen.getByRole('table')).getAllByRole('row')[0]!;
   expect(within(railRow).queryByRole('button', { name: 'Ava mõõtmine' })).toBeNull();
+
+  const oneRail: Snapshot = {
+    ...snapshot,
+    doc: {
+      ...snapshot.doc,
+      roles: snapshot.doc.roles.filter(({ id }) => id !== 'supply-3'),
+    },
+  };
+  view.rerender(panel(oneRail, openMeasurement, formatReading, [targets[0]]));
+  expect(screen.getByRole('table').querySelector('caption')?.textContent).toBe(
+    'Tabelis 1 toiterööbas. Kaardistamata rööpaid rakendus ei näe.',
+  );
 });
 
 test('safety_checklist_never_offers_power_on', () => {

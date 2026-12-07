@@ -312,7 +312,10 @@ export function safetyRows(
     if (claimed.has(key)) continue;
     const records = [...slots.values()];
     const { at, ref } = records[0]!;
-    const reverse = netOf(at)?.kind !== 'power' && netOf(ref)?.kind === 'power';
+    const atPower = isActive(at) && netOf(at)?.kind === 'power';
+    const refPower = isActive(ref) && netOf(ref)?.kind === 'power';
+    if (!atPower && !refPower) continue;
+    const reverse = !atPower && refPower;
     rows.push(readPair(key, reverse ? ref : at, reverse ? at : ref, false, records));
   }
 

@@ -28,6 +28,7 @@ import { schematicEditingLayer } from './schematic-editing-layer';
 import { resetWireTool } from './wire-store';
 
 export { connectionPoints } from './connection-geometry';
+export { openTrace } from './TraceTool';
 
 function idsOfKind(selection: Selection, kind: string): string[] {
   return selection.items.filter((item) => item.kind === kind).map(({ id }) => id);

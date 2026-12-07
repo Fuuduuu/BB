@@ -10,7 +10,7 @@ import { guideProgress } from '../contract';
 import { guideEt as text } from './i18n/et';
 import { createGuideUi } from './index';
 import { createLessons, lessonIds } from './lessons';
-import { practiceBoard } from './practice';
+import { PRACTICE_PHOTO_SHA256, practiceBoard } from './practice';
 
 const componentId = 'cmp_j1';
 const pin = { c: componentId, p: '1', uid: 'pin_j1_1' };
@@ -70,6 +70,7 @@ function mount(doc = board()) {
     importPhoto: vi.fn(opened),
     openLibrary: vi.fn(() => true),
     openOwnPin: vi.fn(() => true),
+    photoDigest: vi.fn(async (id: string) => (id === 'photo_led' ? PRACTICE_PHOTO_SHA256 : null)),
   };
   const registry = new UiRegistry([
     {
@@ -159,11 +160,12 @@ function click(panel: ReturnType<typeof within>, name: string | RegExp) {
 function header() {
   return lesson().getByRole('button', { name: /^Õpetaja · / });
 }
-function enterPinsLesson() {
+async function enterPinsLesson(practice = true) {
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
   click(lesson(), text.confirm);
   next();
   next();
+  if (practice) await lesson().findByText(practiceBoard.story);
   next();
 }
 function selectPin(id = pin.p) {
@@ -185,10 +187,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('guide_panel_keeps_why_and_how_when_target_changes', () => {
+test('guide_panel_keeps_why_and_how_when_target_changes', async () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
   const { engine, svg, layers } = mount();
-  enterPinsLesson();
+  await enterPinsLesson();
 
   fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
   const heading = header();
@@ -312,6 +314,7 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
   next();
 
   const photographed = engine.snapshot();
+  await lesson().findByText(practiceBoard.story);
   expect(lesson().getByText('Kust plaat toite saab?')).toBeDefined();
   click(lesson(), 'Ava Teek');
   expect(openers.openLibrary).toHaveBeenCalledWith(photographed);
@@ -331,7 +334,7 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
     [lessonIds.pins, { kind: 'pin', pin: { ...pin, uid: 'another_pin' } } as const],
   ]);
   const progress = guideProgress(ready, createLessons(openers), targets, { prepared: false });
-  expect(progress.lessons).toHaveLength(6);
+  expect(progress.lessons).toHaveLength(8);
   expect(progress.lessons.slice(0, 4).map(({ evidence }) => evidence.status)).toEqual([
     'pending',
     'done',
@@ -377,38 +380,40 @@ test('guide_card_stays_above_tabs_and_respects_collapse', () => {
   expect(card.textContent).not.toMatch(/\d+\/\d+/);
 });
 
-test('guide_find_lesson_waits_only_for_preexisting_evidence', () => {
+test('guide_find_lesson_waits_only_for_preexisting_evidence', async () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
   const { engine, execute, svg } = mount();
-  enterPinsLesson();
+  await enterPinsLesson();
   expect(lesson().queryByText(text.done)).toBeNull();
-  expect(screen.getByRole('button', { name: 'Õpetaja · 3/6 tehtud' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Õpetaja · 3/8 tehtud' })).toBeDefined();
   click(lesson(), text.chooseOther);
   expect(lesson().queryByRole('button', { name: text.acceptPin })).toBeNull();
   expect(svg.querySelector('[data-mark="confirm"]')).toBeNull();
   selectPin();
   click(lesson(), text.acceptPin);
-  expect(screen.getByRole('button', { name: 'Õpetaja · 4/6 tehtud' })).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Õpetaja · 4/8 tehtud' })).toBeDefined();
   expect(lesson().getByText(text.done)).toBeDefined();
   const original = engine.snapshot();
   act(() => engine.replace({ ...original, sessionId: 'session-next' }));
-  enterPinsLesson();
+  await enterPinsLesson();
   expect(lesson().getByRole('button', { name: text.acceptPin })).toBeDefined();
   act(() =>
     engine.replace({ ...original, doc: board(true, true, false), sessionId: 'session-empty' }),
   );
-  enterPinsLesson();
+  await enterPinsLesson();
   expect(lesson().queryByRole('button', { name: text.acceptPin })).toBeNull();
   act(() => engine.replace({ ...original, rev: 1, sessionId: 'session-empty' }));
   expect(lesson().getByText(text.done)).toBeDefined();
   expect(lesson().queryByRole('button', { name: text.acceptPin })).toBeNull();
   const ownBoard = board();
   ownBoard.photos[0]!.name = 'Minu plaat.png';
+  ownBoard.photos[0]!.id = 'photo_own';
+  ownBoard.activePhotoId = 'photo_own';
   const pads = ownBoard.components[0]!.board!.customPads;
   pads['2'] = { ...pads['1']!, local: { x: 4, y: 0 } };
   act(() => engine.replace({ ...original, doc: ownBoard, sessionId: 'session-own' }));
   selectPin();
-  enterPinsLesson();
+  await enterPinsLesson(false);
   click(lesson(), text.chooseOther);
   selectPin('2');
   expect(lesson().getByText(text.done)).toBeDefined();
@@ -416,11 +421,11 @@ test('guide_find_lesson_waits_only_for_preexisting_evidence', () => {
   expect(execute).not.toHaveBeenCalled();
 });
 
-test('guide_hint_ladder_reveals_steps_in_order', () => {
+test('guide_hint_ladder_reveals_steps_in_order', async () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
   const { engine, execute } = mount();
   const original = engine.snapshot();
-  enterPinsLesson();
+  await enterPinsLesson();
   const answers = [text.pinHelp.question, text.pinHelp.place, text.pinHelp.answer];
   const buttons = [text.showHint, text.showPlace, text.showAnswer];
   for (const [i, button] of buttons.entries()) {

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { useEngine, useSnapshot } from '@pcbk/client';
 import type { Snapshot } from '@pcbk/contracts';
 import type { MeasuredPin } from '@pcbk/domain';
@@ -15,14 +15,16 @@ import {
   createLessons,
   findTargetPad,
   groundUids,
-  isPracticeBoard,
   latestPairReading,
   lessonIds,
   lessonTargets,
+  pairConnection,
   projectTarget,
+  traceHintTarget,
 } from './lessons';
 import type { GuideOpeners } from './lessons';
 import { readGuideTools, readMeterHelp, saveGuideTools, saveMeterHelp } from './preferences';
+import { isPracticeBoard, practicePhotoId } from './practice';
 import './guide-panel.css';
 
 function isSelectedPin(target: LessonTarget | undefined, selection: Selection) {
@@ -36,7 +38,7 @@ function isSelectedPin(target: LessonTarget | undefined, selection: Selection) {
 }
 
 export function createGuideUi(openers: GuideOpeners): UiModule {
-  const lessons = createLessons(openers);
+  const lessons = createLessons(openers, practiceFor);
   const pinStep = lessons.findIndex((lesson) => lesson.id === lessonIds.pins);
   const groundStep = lessons.findIndex((lesson) => lesson.id === lessonIds.ground);
   const sessionDefaults = {
@@ -53,12 +55,38 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     groundPin: null as MeasuredPin | null,
     unexpectedId: null as string | null,
     manualHint: false,
+    digestSession: null as string | null,
+    photoDigests: new Map<string, string | null>() as ReadonlyMap<string, string | null>,
   };
   const state = createStore(() => ({
     ...sessionDefaults,
     savedTools: readGuideTools(),
     meterHelp: readMeterHelp(),
   }));
+  let digestRequests = new Set<string>();
+
+  function practiceFor(snapshot: Snapshot) {
+    const { digestSession, photoDigests } = state.getState();
+    return snapshot.sessionId === digestSession && isPracticeBoard(snapshot, photoDigests);
+  }
+
+  function requestDigest(sessionId: string, photoId: string) {
+    if (!openers.photoDigest || useSessionStore.getState().sessionId !== sessionId) return;
+    if (state.getState().digestSession !== sessionId) {
+      digestRequests = new Set<string>();
+      state.setState({ digestSession: sessionId, photoDigests: new Map() });
+    }
+    if (digestRequests.has(photoId)) return;
+    const requests = digestRequests;
+    requests.add(photoId);
+    const save = (digest: string | null) => {
+      if (requests !== digestRequests || useSessionStore.getState().sessionId !== sessionId) return;
+      state.setState(({ photoDigests }) => ({
+        photoDigests: new Map(photoDigests).set(photoId, digest),
+      }));
+    };
+    void openers.photoDigest(photoId).then(save, () => save(null));
+  }
 
   function focusLesson() {
     useViewStore.getState().setNavigatorOpen(true);
@@ -82,7 +110,12 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     const snapshot = useSnapshot((value) => value);
     const selection = useSessionStore((value) => value.selection);
     const current = useStore(state);
-    const targets = lessonTargets(snapshot, selection, current.groundPin);
+    const photoId = practicePhotoId(snapshot);
+    useEffect(() => {
+      if (photoId !== undefined) requestDigest(snapshot.sessionId, photoId);
+    }, [snapshot.sessionId, photoId, current.digestSession]);
+    const practice = practiceFor(snapshot);
+    const targets = lessonTargets(snapshot, selection, current.groundPin, practice);
     const progress = guideProgress(snapshot, lessons, targets, current);
     const activeId = lessons[current.step]?.id;
     const target = targets.get(activeId ?? '') ?? projectTarget;
@@ -108,6 +141,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
       confirmationLabel,
       target,
       snapshot,
+      practice,
       progress: { ...progress, done, lessons: visibleLessons },
     };
   }
@@ -116,7 +150,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     const current = state.getState();
     const step = current.step + 1;
     const selection = useSessionStore.getState().selection;
-    const targets = lessonTargets(snapshot, selection, current.groundPin);
+    const targets = lessonTargets(snapshot, selection, current.groundPin, practiceFor(snapshot));
     let groundPin = current.groundPin;
     if (current.step === groundStep) {
       const ground = targets.get(lessonIds.ground);
@@ -151,23 +185,31 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
   function Panel() {
     const engine = useEngine();
     const current = useStore(state);
-    const { progress, confirmationLabel, target, snapshot } = useProgress();
+    const { progress, confirmationLabel, target, snapshot, practice } = useProgress();
     const lesson = lessons[current.step];
+    const connecting = lesson?.id === lessonIds.connect;
     const reading =
-      lesson?.id === lessonIds.continuity ? latestPairReading(snapshot, target) : undefined;
+      connecting || lesson?.id === lessonIds.continuity
+        ? latestPairReading(snapshot, target)
+        : undefined;
+    const connected = connecting && !!pairConnection(snapshot, target);
     const unexpected =
-      isPracticeBoard(snapshot) && reading?.beep === false ? reading.id : undefined;
+      reading?.beep === false && (connecting ? connected : practice) ? reading.id : undefined;
     useLayoutEffect(() => {
-      if (unexpected && unexpected !== state.getState().unexpectedId)
+      const previous = state.getState().unexpectedId;
+      if (unexpected && unexpected !== previous)
         state.setState({ unexpectedId: unexpected, hintStep: 1, manualHint: false });
-    }, [unexpected]);
+      else if (connecting && !unexpected && previous) state.setState({ unexpectedId: null });
+    }, [connecting, unexpected]);
     return (
       <GuidePanel
         key={current.step}
         lesson={lesson}
         target={target}
+        practice={practice}
+        connected={connected}
         readingBeep={reading?.beep}
-        unexpected={!!unexpected && !current.manualHint}
+        unexpected={!!unexpected && (connecting || !current.manualHint)}
         manualHelp={current.manualHint}
         onUncertain={() => state.setState({ hintStep: 1, manualHint: true })}
         progress={progress}
@@ -243,11 +285,18 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
             !lesson ||
             (current.step !== pinStep &&
               current.step !== groundStep &&
-              lesson.id !== lessonIds.continuity)
+              lesson.id !== lessonIds.continuity &&
+              lesson.id !== lessonIds.connect &&
+              lesson.id !== lessonIds.trace)
           )
             return null;
-          if (lesson.id === lessonIds.continuity && current.hintStep < 2) return null;
-          const target = lessonTargets(snapshot, selection, current.groundPin).get(lesson.id);
+          if (current.step > groundStep && current.hintStep < 2) return null;
+          const target = lessonTargets(
+            snapshot,
+            selection,
+            current.groundPin,
+            practiceFor(snapshot),
+          ).get(lesson.id);
           if (!target) return null;
           const { waitingForPick, needsConfirmation } = pinStatus(current, target, selection);
           if (current.hintStep < 2 && waitingForPick) return null;
@@ -257,10 +306,19 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
               : needsConfirmation && current.hintStep < 2
                 ? 'confirm'
                 : 'target';
-          return <GuideTargetLayer snapshot={snapshot} target={target} zoom={zoom} mark={mark} />;
+          const markedTarget =
+            lesson.id === lessonIds.trace && mark === 'target'
+              ? traceHintTarget(snapshot, target)
+              : target;
+          return (
+            <GuideTargetLayer snapshot={snapshot} target={markedTarget} zoom={zoom} mark={mark} />
+          );
         },
       },
     ],
-    onSessionReset: () => state.setState(sessionDefaults),
+    onSessionReset: () => {
+      digestRequests = new Set<string>();
+      state.setState(sessionDefaults);
+    },
   };
 }

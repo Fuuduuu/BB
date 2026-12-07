@@ -19,6 +19,7 @@ export function createPhotoUi(): UiModule;
 export function createPhotoUiWithOpeners(): {
     module: UiModule;
     openers: PhotoOpeners;
+    photoDigest(photoId: string): Promise<string | null>;
 };
 ```
 

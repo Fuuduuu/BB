@@ -17,3 +17,8 @@ export function createConnectionsUi(ids: IdGen, { roleColor, netInfo, hideSchema
     hideSchematicAirLine?: HideSchematicAirLine;
 }): UiModule;
 ```
+
+### `openTrace`
+```ts
+export function openTrace(snapshot: Snapshot, from: TraceSource): boolean;
+```

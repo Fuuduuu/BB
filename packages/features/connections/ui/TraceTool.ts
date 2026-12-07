@@ -3,20 +3,34 @@ import type { EndRef, Vec2 } from '@pcbk/domain';
 import { branchConnection, endAcceptsDrawing, endKey, RuleRejected } from '@pcbk/domain/rules';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import type { CanvasPointer, CanvasTool, HitIndex, HitMatch, ToolApi, ToolSpec } from '@pcbk/ui';
-import { createElement } from 'react';
+import { createElement, useLayoutEffect } from 'react';
+import { create } from 'zustand';
 import { TRACE_WIDTH_MM, WIRE_WIDTH_MM } from '../contract';
 import { connectionEndpoint } from './connection-geometry';
 import { connectionsEt } from './i18n/et';
 import { tracePathCrossing } from './trace-crossing';
 import { distance, drawingHits, endpointHit, snappedWaypoint } from './trace-geometry';
 import type { Drawing, DrawingHit, EndpointHit } from './trace-geometry';
-import { resetTraceTool, TRACE_TOOL_ID, useTraceStore } from './trace-store';
+import { resetTraceTool as resetTraceDraft, TRACE_TOOL_ID, useTraceStore } from './trace-store';
 import type { TraceDraft, TraceMode } from './trace-store';
 import { TraceOverlay } from './TraceOverlay';
 
-export { resetTraceTool } from './trace-store';
+export function resetTraceTool() {
+  setPendingTraceStart(null);
+  resetTraceDraft();
+}
 
 type Doc = Snapshot['doc'];
+type TraceSource = { end: EndRef } | { connectionId: string };
+type TraceOpenRequest = { sessionId: string; from: TraceSource; unsubscribe: () => void };
+const usePendingTraceStart = create<{ request: TraceOpenRequest | null }>(() => ({
+  request: null,
+}));
+
+function setPendingTraceStart(request: TraceOpenRequest | null): void {
+  usePendingTraceStart.getState().request?.unsubscribe();
+  usePendingTraceStart.setState({ request });
+}
 type EndTarget = { kind: 'end'; hit: EndpointHit; at: Vec2; accepted: boolean };
 type BranchTarget = { kind: 'branch'; hit: DrawingHit; at: Vec2; accepted: boolean };
 type Target = EndTarget | BranchTarget;
@@ -54,8 +68,8 @@ function savedConnection(doc: Doc, id: string) {
   return doc.connections.find((connection) => connection.id === id && !connection.board);
 }
 
-function begin(doc: Doc, start: EndRef, existingId?: string) {
-  const mode = startMode(doc, start, getTrace().mode);
+function begin(doc: Doc, start: EndRef, existingId?: string, preferredMode = getTrace().mode) {
+  const mode = startMode(doc, start, preferredMode);
   const at = connectionEndpoint(doc, start);
   updateTrace({
     mode,
@@ -65,27 +79,75 @@ function begin(doc: Doc, start: EndRef, existingId?: string) {
   });
 }
 
-export function startTraceFrom(api: ToolApi, end: EndRef): boolean {
-  const { doc } = api.snapshot();
-  if (!connectionEndpoint(doc, end)) return false;
-  begin(doc, end);
-  useSessionStore.getState().setToolId(TRACE_TOOL_ID);
-  return true;
-}
-
-export function startExistingTrace(api: ToolApi, id: string): boolean {
-  const { doc } = api.snapshot();
-  const connection = savedConnection(doc, id);
+function traceStart(doc: Doc, from: TraceSource) {
+  if ('end' in from) {
+    return connectionEndpoint(doc, from.end) ? { end: from.end } : undefined;
+  }
+  const connection = savedConnection(doc, from.connectionId);
   if (
     !connection ||
     !connectionEndpoint(doc, connection.a) ||
     !connectionEndpoint(doc, connection.b)
   ) {
-    return false;
+    return undefined;
   }
-  begin(doc, connection.a, connection.id);
+  return { end: connection.a, existingId: connection.id };
+}
+
+function beginFrom(doc: Doc, from: TraceSource, preferredMode?: TraceMode): boolean {
+  const start = traceStart(doc, from);
+  if (!start) return false;
+  begin(doc, start.end, start.existingId, preferredMode);
+  return true;
+}
+
+function startWithTool(api: ToolApi, from: TraceSource): boolean {
+  if (!beginFrom(api.snapshot().doc, from)) return false;
   useSessionStore.getState().setToolId(TRACE_TOOL_ID);
   return true;
+}
+
+export function startTraceFrom(api: ToolApi, end: EndRef): boolean {
+  return startWithTool(api, { end });
+}
+
+export function startExistingTrace(api: ToolApi, id: string): boolean {
+  return startWithTool(api, { connectionId: id });
+}
+
+export function openTrace(snapshot: Snapshot, from: TraceSource): boolean {
+  const session = useSessionStore.getState();
+  if (session.sessionId !== snapshot.sessionId || !traceStart(snapshot.doc, from)) return false;
+
+  const view = useViewStore.getState();
+  if (view.activeView !== 'board') view.setActiveView('board');
+  const unsubscribe = useSessionStore.subscribe((next, prev) => {
+    const leftTrace = prev.toolId === TRACE_TOOL_ID && next.toolId !== TRACE_TOOL_ID;
+    if (leftTrace || next.sessionId !== snapshot.sessionId) setPendingTraceStart(null);
+  });
+  setPendingTraceStart({ sessionId: snapshot.sessionId, from, unsubscribe });
+  session.setToolId(TRACE_TOOL_ID);
+  return true;
+}
+
+function TraceActivation({ api, resetGesture }: { api: ToolApi; resetGesture: () => void }) {
+  const request = usePendingTraceStart((state) => state.request);
+  useLayoutEffect(() => {
+    if (!request || usePendingTraceStart.getState().request !== request) return;
+    const session = useSessionStore.getState();
+    if (session.toolId !== TRACE_TOOL_ID || useViewStore.getState().activeView !== 'board') return;
+
+    setPendingTraceStart(null);
+    const snapshot = api.snapshot();
+    if (
+      session.sessionId === request.sessionId &&
+      snapshot.sessionId === request.sessionId &&
+      beginFrom(snapshot.doc, request.from, { kind: 'trace', layer: getTrace().mode.layer })
+    ) {
+      resetGesture();
+    }
+  }, [api, request, resetGesture]);
+  return createElement(TraceOverlay);
 }
 
 function branchInput(hit: DrawingHit, draft: TraceDraft, board: Drawing, ids?: IdGen) {
@@ -323,6 +385,11 @@ function createTraceTool(ids: IdGen): CanvasTool {
   let down: Vec2 | undefined;
   let cursor: CanvasPointer | undefined;
   let dragged = false;
+  function resetGesture() {
+    down = undefined;
+    cursor = undefined;
+    dragged = false;
+  }
   return {
     id: TRACE_TOOL_ID,
     cursor: 'crosshair',
@@ -360,11 +427,10 @@ function createTraceTool(ids: IdGen): CanvasTool {
       }
       return true;
     },
-    overlay: () => createElement(TraceOverlay),
+    overlay: (api) => createElement(TraceActivation, { api, resetGesture }),
     onCancel() {
-      down = undefined;
-      cursor = undefined;
-      resetTraceTool();
+      resetGesture();
+      resetTraceDraft();
     },
   };
 }

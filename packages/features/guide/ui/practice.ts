@@ -1,3 +1,22 @@
+import type { Snapshot } from '@pcbk/contracts';
+
+export const PRACTICE_PHOTO_SHA256 =
+  '927604ef290e36791bcbf35021bcdc04d38323c5ec7422ef62dc645275a1cb24';
+
+export function activePhoto(snapshot: Snapshot) {
+  return snapshot.doc.photos.find(({ id }) => id === snapshot.doc.activePhotoId);
+}
+
+export function practicePhotoId(snapshot: Snapshot) {
+  const photo = activePhoto(snapshot);
+  return photo?.widthPx === 1200 && photo.heightPx === 760 ? photo.id : undefined;
+}
+
+export function isPracticeBoard(snapshot: Snapshot, digests: ReadonlyMap<string, string | null>) {
+  const id = practicePhotoId(snapshot);
+  return id !== undefined && digests.get(id) === PRACTICE_PHOTO_SHA256;
+}
+
 export const practiceBoard = {
   photoName: 'led-board.png',
   story: 'LED ei põle, uurime miks',

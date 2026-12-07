@@ -1,6 +1,6 @@
 import type { AppHost, IdGen } from '@pcbk/contracts';
 import { createComponentsUi, openComponentLibrary, openComponentOwnPin } from './components/ui';
-import { connectionPoints, createConnectionsUi } from './connections/ui';
+import { connectionPoints, createConnectionsUi, openTrace } from './connections/ui';
 import { createGuideUi } from './guide/ui';
 import { pinReadingText } from './measurements/contract';
 import { createMeasurementsUi, openMeasurement } from './measurements/ui';
@@ -34,6 +34,8 @@ export const uiFeatures = (
       openContinuity: (snapshot, ref, at) =>
         openMeasurement(snapshot, { at, ref, mode: 'continuity' }),
       openNetRole,
+      openTrace,
+      photoDigest: photo.photoDigest,
     }),
   ];
 };

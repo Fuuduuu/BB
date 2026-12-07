@@ -49,6 +49,15 @@ export const guideEt = {
   showHow: 'Näita, kuidas',
   uncertain: 'Ma ei saanud kindlat näitu',
   unexpectedReading: 'Salvestasid „Ei piiksu“. Ootasid piiksu.',
+  connectUnexpected: 'Ühendus on olemas, kuid viimane näit ei piiksunud. Mõõda uuesti.',
+  measurementLabel: 'Mõõtmine',
+  connectionLabel: 'Ühendus',
+  beeped: 'Piiksus',
+  silent: 'Ei piiksunud',
+  openTrace: 'Joonista rada fotol',
+  traceJunction: 'harupunkt',
+  traceRecorded: 'Rada on fotole joonistatud.',
+  finished: 'Toiteta õpitee on läbitud.',
   missingCathode: 'Paiguta D1 ja vali selle katood.',
   missingPair: 'Vali teine mõõdetav jalg.',
   missingGround: 'Määra valitud jala võrgule roll „Maandus“.',
@@ -149,6 +158,48 @@ export const guideEt = {
         answer:
           'Otsest madala takistusega teed pole. Jalad võivad siiski olla seotud komponendi kaudu.',
       },
+    },
+  },
+  connect: {
+    title: 'Ühendus',
+    what: 'Märgi kindlaks tehtud ühendus.',
+    why: 'Hiljem näed, miks {ref} ja {at} on samas võrgus.',
+    how: [
+      'Kontrolli, et paar piiksub.',
+      'Kinnita seos vaskraja või skeemi järgi.',
+      'Vali „Piiksub ja ühenda“ (Enter).',
+    ].join('\n'),
+    shortHow: 'Piiksub ja ühenda (Enter).',
+    more: 'Kahtluse korral vali „Ainult mõõtmine“ (Shift+Enter).',
+    help: {
+      question: 'Mis sümbol on praegu multimeetri ekraanil?',
+      place: 'Vaata märgitud võrku fotol või skeemil.',
+      answer: '{ref} ja {at} on samal vaskrajal. Piiks üksi võib tulla ka läbi komponendi.',
+    },
+    reflect: {
+      question: 'Miks salvestasid näidu eraldi ühendusest?',
+      answer:
+        'Näit on mõõdetud fakt, ühendus on sinu järeldus. Eraldi hoides näed hiljem, mis oli mõõdetud ja mis arvatud.',
+    },
+  },
+  trace: {
+    title: 'Rada',
+    what: 'Joonista fotol nähtav rada.',
+    why: 'Raja kuju aitab sama ühenduse plaadil uuesti üles leida.',
+    how: ['Ava „Joonista rada fotol“.', 'Alusta jalast {start}.', 'Järgi nähtavat vaske.'].join(
+      '\n',
+    ),
+    shortHow: 'Joonista rada → järgi nähtavat vaske.',
+    more: 'Peidetud lõigu jäta lahtiseks.',
+    help: {
+      question: 'Milline osa vaskrajast on fotol selgelt näha?',
+      place: 'Vaata võrgu märgitud ala.',
+      answer: 'Alusta jalast {start} ja järgi vaske kuni teise jalani.',
+    },
+    reflect: {
+      question: 'Miks ei pea peidetud lõiku joonistama?',
+      answer:
+        'Joonis näitab nähtavat vaske. Ühendus on juba tõendatud mõõtmisega; arvatud kuju teeks joonise ebatäpseks.',
     },
   },
 } as const;

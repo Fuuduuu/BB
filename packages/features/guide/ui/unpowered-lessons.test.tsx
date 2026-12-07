@@ -1,10 +1,30 @@
+import { EngineProvider } from '@pcbk/client';
 import type { Snapshot } from '@pcbk/contracts';
 import type { MeasuredPin } from '@pcbk/domain';
 import { pinKey } from '@pcbk/domain/rules';
+import { useSessionStore, useViewStore } from '@pcbk/ui';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
+import {
+  FakeEngine,
+  FakeProjects,
+  snapshot as emptySnapshot,
+} from '../../../client/src/__tests__/fakes';
+import { openTrace as openOwnedTrace } from '../../connections/ui';
+import { guideProgress } from '../contract';
 import type { LessonTarget } from '../contract';
-import { createLessons, groundUids, lessonIds, lessonTargets, measurementHow } from './lessons';
-import { practiceBoard } from './practice';
+import { GuidePanel } from './GuidePanel';
+import {
+  createLessons,
+  groundUids,
+  latestPairReading,
+  lessonIds,
+  lessonTargets,
+  measurementHow,
+  pairConnection,
+  traceHow,
+} from './lessons';
+import { isPracticeBoard, PRACTICE_PHOTO_SHA256, practiceBoard, practicePhotoId } from './practice';
 
 const ground = { c: 'j1', p: '2', uid: 'ground' } as const;
 const cathode = { c: 'd1', p: '1', uid: 'cathode' } as const;
@@ -14,10 +34,19 @@ const session = { prepared: true };
 
 function board(practice = false) {
   const measurements: Snapshot['doc']['measurements'][number][] = [];
+  const connections: Snapshot['doc']['connections'][number][] = [];
+  const photoId = practice ? 'practice-photo' : 'photo';
   const snapshot = {
     doc: {
-      activePhotoId: 'photo',
-      photos: [{ id: 'photo', name: practice ? practiceBoard.photoName : 'Oma plaat.png' }],
+      activePhotoId: photoId,
+      photos: [
+        {
+          id: photoId,
+          name: practice ? practiceBoard.photoName : 'Oma plaat.png',
+          widthPx: 1200,
+          heightPx: 760,
+        },
+      ],
       components: [
         { id: 'j1', ref: 'J1', pins: [{ id: '2', uid: ground.uid }] },
         {
@@ -32,7 +61,7 @@ function board(practice = false) {
       ],
       measurements,
       roles: [{ id: 'role-ground', label: 'Maandus', kind: 'ground', color: '#000000' }],
-      connections: [],
+      connections,
     },
     derived: {
       nets: {
@@ -45,7 +74,7 @@ function board(practice = false) {
       },
     },
   } as unknown as Snapshot;
-  return { snapshot, measurements };
+  return { snapshot, measurements, connections };
 }
 
 function measure(id: string, at: MeasuredPin, ref: MeasuredPin, beep: boolean, second = 0) {
@@ -66,24 +95,39 @@ function measure(id: string, at: MeasuredPin, ref: MeasuredPin, beep: boolean, s
 function lessons() {
   const openContinuity = vi.fn(() => true);
   const openNetRole = vi.fn(() => true);
-  return {
+  const openTrace = vi.fn(() => true);
+  const photoDigest = vi.fn(async (id: string) =>
+    id === 'practice-photo' ? PRACTICE_PHOTO_SHA256 : null,
+  );
+  const digests = new Map<string, string | null>();
+  const openers = {
+    openPhoto: () => ({ opened: true as const }),
+    openCalibration: () => ({ opened: true as const }),
+    importPhoto: () => ({ opened: true as const }),
+    openLibrary: () => true,
+    openOwnPin: () => true,
     openContinuity,
     openNetRole,
-    specs: createLessons({
-      openPhoto: () => ({ opened: true }),
-      openCalibration: () => ({ opened: true }),
-      importPhoto: () => ({ opened: true }),
-      openLibrary: () => true,
-      openOwnPin: () => true,
-      openContinuity,
-      openNetRole,
-    }),
+    openTrace,
+    photoDigest,
+  };
+  return {
+    openers,
+    openContinuity,
+    openNetRole,
+    openTrace,
+    async classifyPractice(snapshot: Snapshot) {
+      const id = practicePhotoId(snapshot);
+      if (id) digests.set(id, await photoDigest(id));
+      return isPracticeBoard(snapshot, digests);
+    },
+    specs: createLessons(openers, (snapshot) => isPracticeBoard(snapshot, digests)),
   };
 }
 
-test('guide_requires_ground_role_and_continuity_for_the_exact_pair', () => {
+test('guide_requires_ground_role_and_continuity_for_the_exact_pair', async () => {
   const { snapshot, measurements } = board();
-  const { specs, openContinuity, openNetRole } = lessons();
+  const { specs, openContinuity, openNetRole, classifyPractice } = lessons();
   const continuity = specs.find(({ id }) => id === lessonIds.continuity)!;
   const groundLesson = specs.find(({ id }) => id === lessonIds.ground)!;
   const selected = { items: [{ kind: 'pin' as const, id: cathode.p, componentId: cathode.c }] };
@@ -127,9 +171,12 @@ test('guide_requires_ground_role_and_continuity_for_the_exact_pair', () => {
   expect(snapshot.doc.connections).toEqual([]);
 
   const practice = board(true);
-  expect(lessonTargets(practice.snapshot, { items: [] }).get(lessonIds.continuity)).toEqual(pair);
+  const recognized = await classifyPractice(practice.snapshot);
+  expect(
+    lessonTargets(practice.snapshot, { items: [] }, null, recognized).get(lessonIds.continuity),
+  ).toEqual(pair);
   practice.measurements.push(measure('silence', cathode, ground, false, 2));
-  expect(measurementHow(practice.snapshot, pair)).toBe('full');
+  expect(measurementHow(practice.snapshot, pair, recognized)).toBe('full');
   expect(continuity.evidence(practice.snapshot, pair, session)).toEqual({
     status: 'pending',
     missing: 'Salvestasid „Ei piiksu“. Ootasid piiksu.',
@@ -138,4 +185,164 @@ test('guide_requires_ground_role_and_continuity_for_the_exact_pair', () => {
   expect(continuity.evidence(practice.snapshot, pair, session)).toMatchObject({
     measurementId: 'beep',
   });
+});
+
+function link(id: string, a: MeasuredPin, b: MeasuredPin, drawn = false) {
+  return {
+    id,
+    a: { pin: { c: a.c, p: a.p } },
+    b: { pin: { c: b.c, p: b.p } },
+    ...(drawn && { board: { kind: 'trace' } }),
+  } as Snapshot['doc']['connections'][number];
+}
+
+test('guide_teaches_measure_only_before_connect', () => {
+  const { snapshot, measurements, connections } = board();
+  const { specs, openers, openContinuity } = lessons();
+  const connect = specs.find(({ id }) => id === lessonIds.connect)!;
+  const fixture = emptySnapshot();
+  const engine = new FakeEngine({
+    ...fixture,
+    ...snapshot,
+    doc: { ...snapshot.doc, guide: fixture.doc.guide },
+  });
+  const projects = new FakeProjects();
+  const targets = new Map([[connect.id, pair]]);
+  const noop = () => {};
+  const panel = () => (
+    <EngineProvider engine={engine} projects={projects}>
+      <GuidePanel
+        lesson={connect}
+        target={pair}
+        connected={!!pairConnection(snapshot, pair)}
+        readingBeep={latestPairReading(snapshot, pair)?.beep}
+        progress={guideProgress(engine.snapshot(), [connect], targets, session)}
+        focusRequest={0}
+        savedTools={{ tools: ['multimeter'], saved: true }}
+        meterHelp={false}
+        openers={openers}
+        expanded
+        onToggle={noop}
+        hintStep={0}
+        onHint={noop}
+        confirmationLabel={null}
+        onConfirm={noop}
+        onChooseOther={noop}
+        reflected={false}
+        onReflect={noop}
+        onSaveTools={noop}
+        onMeterHelp={noop}
+        onPrepared={noop}
+        onNext={noop}
+      />
+    </EngineProvider>
+  );
+  expect(connect.open(snapshot, pair)).toEqual({ opened: true });
+  expect(openContinuity).toHaveBeenCalledExactlyOnceWith(snapshot, ground, cathode);
+  expect(connections).toHaveLength(0);
+  measurements.push(measure('measure-only', cathode, ground, true));
+  expect(connect.evidence(snapshot, pair, session).status).toBe('pending');
+  expect(connections).toHaveLength(0);
+  const measured = renderToStaticMarkup(panel());
+  expect(measured).toContain('<p>Mõõtmine · Piiksus</p>');
+  expect(measured).not.toContain('<p>Ühendus ·');
+
+  connections.push(link('wrong', ground, other), link('indirect', other, cathode));
+  expect(connect.evidence(snapshot, pair, session).status).toBe('pending');
+  connections.push(link('pair', ground, cathode));
+  expect(connect.evidence(snapshot, pair, session)).toMatchObject({
+    status: 'done',
+    measurementId: 'measure-only',
+  });
+  expect(connections).toHaveLength(3);
+  const connected = renderToStaticMarkup(panel());
+  expect(connected).toContain('<p>Mõõtmine · Piiksus</p>');
+  expect(connected).toContain('<p>Ühendus · J1.2 → D1.1</p>');
+  measurements.push(measure('silence', ground, cathode, false, 1));
+  expect(connect.evidence(snapshot, pair, session)).toEqual({
+    status: 'pending',
+    missing: 'Ühendus on olemas, kuid viimane näit ei piiksunud. Mõõda uuesti.',
+  });
+});
+
+test('guide_tracks_connections_and_visible_traces_per_net', () => {
+  const { snapshot, connections } = board();
+  const { specs, openTrace } = lessons();
+  const trace = specs.find(({ id }) => id === lessonIds.trace)!;
+  const netOf = {
+    [pinKey(ground)]: 'signal',
+    [pinKey(cathode)]: 'signal',
+    [pinKey(other)]: 'other',
+  };
+  const networked = {
+    ...snapshot,
+    derived: { ...snapshot.derived, nets: { ...snapshot.derived.nets!, netOf } },
+    doc: {
+      ...snapshot.doc,
+      junctions: [],
+      components: snapshot.doc.components.map((component, index) => ({
+        ...component,
+        board: {
+          footprint: 'header1',
+          params: { pins: 2, pitch: 2.54 },
+          center: { x: 120 + index * 100, y: 100 },
+          rotationDeg: 0,
+          side: 'top',
+          scaleX: 1,
+          scaleY: 1,
+          customPads: {},
+        },
+      })),
+      scale: { pxPerMm: 10 },
+    },
+  } as unknown as Snapshot;
+  expect(traceHow(networked, pair)).toBe('full');
+  expect(trace.open(networked, { kind: 'project' }).opened).toBe(false);
+  expect(openTrace).not.toHaveBeenCalled();
+  expect(trace.open(networked, pair)).toEqual({ opened: true });
+  expect(openTrace).toHaveBeenLastCalledWith(networked, { end: { pin: { c: 'd1', p: '1' } } });
+
+  const unplaced = { c: 'absent', p: '1', uid: 'unplaced' };
+  connections.push(link('schematic-only', cathode, unplaced));
+  expect(trace.open(networked, pair)).toEqual({ opened: true });
+  expect(openTrace).toHaveBeenLastCalledWith(networked, { end: { pin: { c: 'd1', p: '1' } } });
+  connections.push(link('existing', ground, cathode));
+  expect(trace.open(networked, pair)).toEqual({ opened: true });
+  expect(openTrace).toHaveBeenLastCalledWith(networked, { connectionId: 'existing' });
+  expect(trace.evidence(networked, pair, session).status).toBe('pending');
+
+  const placed = { ...networked, sessionId: 'session-trace' };
+  const { sessionId, toolId } = useSessionStore.getState();
+  const { activeView } = useViewStore.getState();
+  try {
+    useSessionStore.setState({ sessionId: placed.sessionId, toolId: 'select' });
+    useViewStore.setState({ activeView: 'schematic' });
+    expect(openOwnedTrace(placed, { connectionId: 'missing' })).toBe(false);
+    expect(openOwnedTrace(placed, { end: { pin: { c: 'unknown', p: '1' } } })).toBe(false);
+    expect(useSessionStore.getState().toolId).toBe('select');
+    expect(useViewStore.getState().activeView).toBe('schematic');
+    expect(openOwnedTrace(placed, { connectionId: 'existing' })).toBe(true);
+    expect(useSessionStore.getState().toolId).toBe('connections.trace');
+    expect(useViewStore.getState().activeView).toBe('board');
+    expect(openOwnedTrace(placed, { end: { pin: { c: cathode.c, p: cathode.p } } })).toBe(true);
+  } finally {
+    useSessionStore.setState({ sessionId, toolId });
+    useViewStore.setState({ activeView });
+  }
+
+  const far = { c: 'j2', p: '1', uid: 'far' };
+  const withOtherNet = {
+    ...networked,
+    derived: {
+      ...networked.derived,
+      nets: { ...networked.derived.nets!, netOf: { ...netOf, [pinKey(far)]: 'other' } },
+    },
+  };
+  connections.push(link('other-net', other, far, true));
+  expect(trace.evidence(withOtherNet, pair, session).status).toBe('pending');
+  expect(traceHow(withOtherNet, pair)).toBe('target');
+  expect(traceHow(withOtherNet, pair, true)).toBe('full');
+  connections.splice(0, connections.length, link('drawn', ground, cathode, true));
+  expect(trace.evidence(withOtherNet, pair, session)).toMatchObject({ status: 'done' });
+  expect(traceHow(withOtherNet, pair)).toBe('short');
 });

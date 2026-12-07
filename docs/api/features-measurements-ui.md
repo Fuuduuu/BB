@@ -11,9 +11,9 @@ export function createMeasurementsUi(ids: IdGen): UiModule;
 
 ### `openMeasurement`
 ```ts
-export function openMeasurement(snapshot: Snapshot, { at, ref, mode }: {
+export function openMeasurement(snapshot: Snapshot, { at, ref, mode, }: {
     at: MeasuredPin;
     ref: MeasuredPin;
-    mode: 'continuity';
+    mode: 'continuity' | 'resistance' | 'diode';
 }): boolean;
 ```

@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect } from 'react';
 import { useEngine, useSnapshot } from '@pcbk/client';
 import type { Snapshot } from '@pcbk/contracts';
 import type { MeasuredPin } from '@pcbk/domain';
+import { safetyRows } from '@pcbk/domain/rules';
+import type { SafetyTarget } from '@pcbk/domain/rules';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import type { Selection, UiModule } from '@pcbk/ui';
 import { createStore, useStore } from 'zustand';
@@ -10,6 +12,7 @@ import type { LessonTarget } from '../contract';
 import { GuidePanel } from './GuidePanel';
 import { GuideProgress } from './GuideProgress';
 import { GuideTargetLayer } from './GuideTargetLayer';
+import { SafetyEvidence, safetyHintRow } from './SafetyEvidence';
 import { guideEt as text } from './i18n/et';
 import {
   createLessons,
@@ -38,7 +41,7 @@ function isSelectedPin(target: LessonTarget | undefined, selection: Selection) {
 }
 
 export function createGuideUi(openers: GuideOpeners): UiModule {
-  const lessons = createLessons(openers, practiceFor);
+  const lessons = createLessons(openers, practiceFor, () => state.getState().safetyTargets);
   const pinStep = lessons.findIndex((lesson) => lesson.id === lessonIds.pins);
   const groundStep = lessons.findIndex((lesson) => lesson.id === lessonIds.ground);
   const sessionDefaults = {
@@ -57,6 +60,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     manualHint: false,
     digestSession: null as string | null,
     photoDigests: new Map<string, string | null>() as ReadonlyMap<string, string | null>,
+    safetyTargets: [] as readonly SafetyTarget[],
   };
   const state = createStore(() => ({
     ...sessionDefaults,
@@ -201,6 +205,25 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
         state.setState({ unexpectedId: unexpected, hintStep: 1, manualHint: false });
       else if (connecting && !unexpected && previous) state.setState({ unexpectedId: null });
     }, [connecting, unexpected]);
+    if (lesson?.id === lessonIds.safety) {
+      return (
+        <SafetyEvidence
+          key={snapshot.sessionId}
+          snapshot={snapshot}
+          targets={current.safetyTargets}
+          onTargetsChange={(safetyTargets) => state.setState({ safetyTargets })}
+          openMeasurement={openers.openSafetyMeasurement}
+          formatReading={openers.formatSafetyReading}
+          expanded={current.expanded}
+          onToggle={() => state.setState(({ expanded }) => ({ expanded: !expanded }))}
+          focusRequest={current.focusRequest}
+          hintStep={current.hintStep}
+          onHint={() => state.setState(({ hintStep }) => ({ hintStep: Math.min(3, hintStep + 1) }))}
+          reflected={current.reflected}
+          onReflect={() => state.setState({ reflected: true })}
+        />
+      );
+    }
     return (
       <GuidePanel
         key={current.step}
@@ -281,6 +304,17 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
           const current = useStore(state);
           const selection = useSessionStore((s) => s.selection);
           const lesson = lessons[current.step];
+          if (lesson?.id === lessonIds.safety) {
+            if (current.hintStep < 3) return null;
+            const row = safetyHintRow(safetyRows(snapshot, current.safetyTargets));
+            const target =
+              row?.at && row.ref
+                ? { kind: 'pair' as const, at: row.at, ref: row.ref }
+                : row?.at && { kind: 'pin' as const, pin: row.at };
+            return target ? (
+              <GuideTargetLayer snapshot={snapshot} target={target} zoom={zoom} />
+            ) : null;
+          }
           if (
             !lesson ||
             (current.step !== pinStep &&

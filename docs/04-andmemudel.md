@@ -272,7 +272,7 @@ Kontrollväärtused (`packages/domain/src/measure/evaluate.test.ts`, vaikeseaded
 
 **Jala hinnang** (`latestVerdicts`): iga jala jaoks loetakse viimane kehtiv (mitte aegunud ega ajalooline) mõõtmine, kus jalg on `at` või (takistuse, dioodi ja läbivuse puhul) `ref`.
 
-**Väärtuse lugemisel** (`parseReading(text, mode)`) on koma ja punkt võrdsed. Tühik kahe numbri või numbri ja kümnendmärgi vahel teeb sisendi vigaseks (`3 5 V`, `3 ,5`, `1 000`). Tühik on lubatud alguses, lõpus ning numbri ja kordaja või ühiku vahel (` 4,98V `, `5 mV`, `10 k`). Kordajad on `m` (10⁻³), `k`, `M`. Ka kuju `4k7` = 4700. Ühik võib olla lõpus (`4,98V`, `10 kΩ`). Takistuse ja dioodi puhul tähendab `OL` (suur- või väiketähtedega) `overload = true`. Vigane sisend annab `null`. Sama parserit kasutavad Mõõda-plokk ja import.
+**Väärtuse lugemisel** (`parseReading(text, mode)`) on koma ja punkt võrdsed. Tühik kahe numbri või numbri ja kümnendmärgi vahel teeb sisendi vigaseks (`3 5 V`, `3 ,5`, `1 000`). Tühik on lubatud alguses, lõpus ning numbri ja kordaja või ühiku vahel (` 4,98V `, `5 mV`, `10 kΩ`). Kordaja `m` tähendab 10⁻³. Takistuses tähendavad `k` ja `K` 10³ ning `M` 10⁶. Numbrite vahel toimib kordaja ka kümnendmärgina (`4K7` = 4700 Ω, `1M2` = 1 200 000 Ω). `R` ja `r` tähistavad samas kohas kümnendmärki oomides (`4R7` = 4,7 Ω). Pinge- ja dioodirežiimis on `k`, `K`, `M`, `R` ja `r` vigased. Ühik võib olla lõpus (`4,98V`, `10 kΩ`). Takistuse ja dioodi puhul tähendab `OL` (suur- või väiketähtedega) `overload = true`. Vigane sisend annab `null`. Sama parserit kasutavad Mõõda-plokk, võrgu pinge väli, tolerants ja import.
 
 ## Remont ja aegumine
 
@@ -286,6 +286,8 @@ Käsk `repair.add({ affects, action, text })`:
 3. avaldab sündmuse `repair.added` koos mõjutatud jalgade loendiga (remondimoodul pakub „Mõõda uuesti“).
 
 Remondi aknas valib kasutaja mõju alati ise. Komponendiga remondi puhul on vaikimisi valitud see komponent, rajaparanduse puhul palub äpp valida võrgud. Komponendita remont ei jäta muljet, et varasemad tulemused on kindlasti endiselt kehtivad.
+
+`repair.remove` hindab uuesti eemaldatud remondi ID-ga aegumismärke. Mõju määratakse praeguste võrkude ja jalgade UID-de järgi. Kui mõõtmist mõjutab veel remont, mille aeg on mõõtmisega võrdne või sellest hilisem, viitab märge neist varaseimale. Võrdsete remondiaegade korral valitakse dokumendi järjekorras esimene. Sobiva remondi puudumisel märge eemaldatakse. Remondi eemaldamine ja aegumismärgete uuendamine on üks tagasivõetav samm.
 
 ## Valmidus (`computeProgress`)
 

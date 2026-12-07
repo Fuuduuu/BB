@@ -23,13 +23,14 @@ export function parseReading(text: string, mode: ReadingMode): ParsedReading | n
   if (/\d\s+[\d.,]|[.,]\s+\d/.test(input)) return null;
 
   const unit = mode === 'resistance' ? /(?:Ω|ohm)$/iu : /[Vv]$/;
-  const normalized = input
-    .replace(unit, '')
-    .replace(/\s/g, '')
-    .replace(/^([+-]?\d+)([mkM])(\d+)$/, '$1.$3$2')
-    .replace(',', '.');
+  let compact = input.replace(unit, '').replace(/\s/g, '');
+  if (mode === 'resistance') {
+    compact = compact.replace(/K/g, 'k').replace(/^(\+?\d+)[Rr](\d+)$/, '$1.$2');
+  }
+  const normalized = compact.replace(/^([+-]?\d+)([mkM])(\d+)$/, '$1.$3$2').replace(',', '.');
   const [, decimal, multiplier] = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))([mkM])?$/.exec(normalized) ?? [];
   if (decimal === undefined) return null;
+  if (mode !== 'resistance' && (multiplier === 'k' || multiplier === 'M')) return null;
 
   const exponent = multiplier === undefined ? 0 : siExponents[multiplier];
   const value = Number(`${decimal}e${exponent}`);

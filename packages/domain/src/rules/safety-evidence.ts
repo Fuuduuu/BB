@@ -70,6 +70,7 @@ export interface SafetyReading {
 export interface SafetyRow {
   key: string;
   kind: 'rail' | 'pair' | 'between-rails' | 'empty';
+  powerRail: boolean;
   rail?: SafetyNet;
   reference?: SafetyNet;
   at?: MeasuredPin;
@@ -85,6 +86,7 @@ export interface SafetyRow {
 type PairedReading = Readonly<Measurement> & { mode: SafetyReading['mode']; ref: MeasuredPin };
 type Network = SafetyNet & {
   roleId?: string;
+  hasPowerRole: boolean;
   roleConflict: boolean;
   conflictingRoles: readonly string[];
 };
@@ -142,11 +144,16 @@ export function safetyRows(
   const roles = new Map(doc.roles.map((role) => [role.id, role]));
   const networks = new Map<string, Network>();
   for (const net of derived.nets?.list ?? []) {
+    const kind = net.roleId && !net.roleConflict ? roles.get(net.roleId)?.kind : undefined;
+    const hasPowerRole = net.roleConflict
+      ? net.conflictingRoles.some((id) => roles.get(id)?.kind === 'power')
+      : kind === 'power';
     networks.set(net.key, {
       key: net.key,
       name: net.name,
-      kind: net.roleId && !net.roleConflict ? roles.get(net.roleId)?.kind : undefined,
+      kind,
       roleId: net.roleId,
+      hasPowerRole,
       roleConflict: net.roleConflict,
       conflictingRoles: net.conflictingRoles.map((id) => roles.get(id)?.label ?? id),
     });
@@ -154,7 +161,7 @@ export function safetyRows(
   const grounds = [...networks.values()].filter((net) => net.kind === 'ground');
   const railTargets = new Map<string, Extract<SafetyTarget, { kind: 'rail' }>>();
   for (const net of networks.values()) {
-    if (net.kind === 'power') railTargets.set(net.key, { kind: 'rail', netKey: net.key });
+    if (net.hasPowerRole) railTargets.set(net.key, { kind: 'rail', netKey: net.key });
   }
   for (const target of targets) {
     if (target.kind === 'rail') railTargets.set(target.netKey, target);
@@ -237,6 +244,7 @@ export function safetyRows(
     return {
       key: input.key,
       kind,
+      powerRail: kind === 'rail' && rail?.hasPowerRole === true,
       at,
       ref,
       rail: publicNet(rail),

@@ -284,7 +284,7 @@ export function SafetyEvidence({
   }, [focusRequest]);
 
   const rows = safetyRows(snapshot, targets);
-  const rails = rows.filter((row) => row.kind === 'rail' && row.rail?.kind === 'power');
+  const rails = rows.filter((row) => row.powerRail);
   const showReflection =
     rails.length > 0 &&
     rails.every((row) => row.evidence) &&

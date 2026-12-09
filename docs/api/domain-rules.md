@@ -366,6 +366,7 @@ export interface SafetyReadSnapshot {
 export interface SafetyRow {
     key: string;
     kind: 'rail' | 'pair' | 'between-rails' | 'empty';
+    powerRail: boolean;
     rail?: SafetyNet;
     reference?: SafetyNet;
     at?: MeasuredPin;

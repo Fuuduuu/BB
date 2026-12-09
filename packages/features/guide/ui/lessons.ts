@@ -459,9 +459,7 @@ export function createLessons(
         reviewed: { answer: text.safetyEvidence.decision, next: text.safetyEvidence.stop },
       },
       evidence(snapshot) {
-        const rails = safetyRows(snapshot, safetyTargets()).filter(
-          (row) => row.kind === 'rail' && row.rail?.kind === 'power',
-        );
+        const rails = safetyRows(snapshot, safetyTargets()).filter((row) => row.powerRail);
         return evidence(
           rails.length > 0 && rails.every((row) => row.evidence),
           text.safetyEvidence.scope(rails.length),

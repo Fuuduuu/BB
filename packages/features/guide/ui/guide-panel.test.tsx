@@ -271,6 +271,90 @@ test('guide_topbar_returns_keyboard_focus_to_current_lesson', () => {
   }
 });
 
+test('guide_progress_button_toggles_box_and_keeps_lesson_state', async () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const { execute } = mount();
+  const top = screen.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ });
+  const box = () => screen.queryByRole('region', { name: text.nextLesson });
+  expect(box()).toBeNull();
+  const initiallyPressed = top.getAttribute('aria-pressed');
+
+  await enterPinsLesson();
+  const heading = header();
+  const title = heading.getAttribute('aria-label');
+  const openedPressed = top.getAttribute('aria-pressed');
+  fireEvent.click(heading);
+  expect(heading.getAttribute('aria-expanded')).toBe('false');
+  top.focus();
+  fireEvent.click(top);
+  expect(box()).toBeNull();
+  expect(document.activeElement).toBe(top);
+  expect(top.getAttribute('aria-pressed')).toBe('false');
+  expect(initiallyPressed).toBe('false');
+  expect(openedPressed).toBe('true');
+
+  fireEvent.click(top);
+  expect(header().getAttribute('aria-label')).toBe(title);
+  expect(header().getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(header());
+  expect(top.getAttribute('aria-pressed')).toBe('true');
+  expect(execute).not.toHaveBeenCalled();
+});
+
+test('guide_return_to_lesson_never_hides_box', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const { svg } = mount();
+  const top = screen.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ });
+  const box = () => screen.queryByRole('region', { name: text.nextLesson });
+  const showModal = HTMLDialogElement.prototype.showModal;
+  const close = HTMLDialogElement.prototype.close;
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+
+  function returnToLesson() {
+    fireEvent.keyDown(svg, { key: 'k', ctrlKey: true });
+    const dialog = within(screen.getByRole('dialog', { name: 'Käsud' }));
+    const command = dialog.getByRole('combobox');
+    fireEvent.change(command, { target: { value: 'jooksva tunni' } });
+    expect(dialog.getByRole('option', { name: /Mine jooksva tunni juurde/ })).toBeDefined();
+    fireEvent.keyDown(command, { key: 'Enter' });
+    expect(document.activeElement).toBe(header());
+  }
+
+  try {
+    fireEvent.click(top);
+    returnToLesson();
+    expect(box()).not.toBeNull();
+
+    fireEvent.click(top);
+    expect(box()).toBeNull();
+    returnToLesson();
+    expect(box()).not.toBeNull();
+  } finally {
+    HTMLDialogElement.prototype.showModal = showModal;
+    HTMLDialogElement.prototype.close = close;
+  }
+});
+
+test('guide_target_layer_hidden_while_box_hidden', async () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const { svg } = mount();
+  const top = screen.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ });
+  const target = () => svg.querySelector('[data-layer="guide.target"]');
+
+  await enterPinsLesson();
+  expect(target()?.textContent).toBe('Kas see? · J1.1');
+  fireEvent.click(top);
+  expect(target()).toBeNull();
+
+  fireEvent.click(top);
+  expect(target()?.textContent).toBe('Kas see? · J1.1');
+});
+
 test('guide_moves_focus_to_next_step_when_lesson_completes', () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
   const { engine, openers } = mount(board(false, false));

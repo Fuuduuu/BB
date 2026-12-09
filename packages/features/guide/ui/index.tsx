@@ -45,6 +45,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
   const pinStep = lessons.findIndex((lesson) => lesson.id === lessonIds.pins);
   const groundStep = lessons.findIndex((lesson) => lesson.id === lessonIds.ground);
   const sessionDefaults = {
+    visible: false,
     prepared: false,
     step: 0,
     focusRequest: 0,
@@ -94,7 +95,15 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
 
   function focusLesson() {
     useViewStore.getState().setNavigatorOpen(true);
-    state.setState(({ focusRequest }) => ({ focusRequest: focusRequest + 1 }));
+    state.setState(({ focusRequest }) => ({ visible: true, focusRequest: focusRequest + 1 }));
+  }
+
+  function toggleLesson() {
+    if (state.getState().visible) {
+      state.setState({ visible: false });
+    } else {
+      focusLesson();
+    }
   }
 
   function pinStatus(
@@ -277,7 +286,15 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
 
   function Progress() {
     const { progress } = useProgress();
-    return <GuideProgress done={progress.done} total={lessons.length} onOpen={focusLesson} />;
+    const visible = useStore(state, (s) => s.visible);
+    return (
+      <GuideProgress
+        done={progress.done}
+        total={lessons.length}
+        visible={visible}
+        onToggle={toggleLesson}
+      />
+    );
   }
 
   return {
@@ -288,7 +305,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
         id: 'guide.lesson',
         placement: 'aboveTabs',
         order: -10,
-        useVisible: () => useStore(state, (s) => s.focusRequest > 0),
+        useVisible: () => useStore(state, (s) => s.visible),
         render: () => <Panel />,
       },
     ],
@@ -303,6 +320,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
         render: function Target({ snapshot, zoom }) {
           const current = useStore(state);
           const selection = useSessionStore((s) => s.selection);
+          if (!current.visible) return null;
           const lesson = lessons[current.step];
           if (lesson?.id === lessonIds.safety) {
             if (current.hintStep < 3) return null;

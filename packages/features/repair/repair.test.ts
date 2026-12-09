@@ -170,3 +170,100 @@ test('repair_remove_keeps_measurement_stale_while_another_repair_affects_it', ()
   expect(engine.undo()).toMatchObject({ ok: true });
   expect.soft(staleByRepairId()).toBe('rep_later');
 });
+
+test('repair_remove_keeps_stale_while_later_repair_remains', () => {
+  const measuredPin = { c: 'cmp_u1', p: '1', uid: 'pin_u1' };
+  const measureId = 'msr_u1';
+  const removed = action({ component: neighbour.c }, 'rep_first');
+  const second = {
+    ...action({ component: neighbour.c }, 'rep_second'),
+    at: '2026-12-03T10:00:01Z',
+  };
+  const other = {
+    ...action({ component: 'cmp_c9' }, 'rep_other_component'),
+    at: '2026-12-03T10:00:01Z',
+  };
+  const cases: {
+    name: string;
+    deleteComponent?: boolean;
+    remaining: RepairAction[];
+    expected?: string;
+  }[] = [
+    {
+      name: 'R1 was removed; fallback sorts by time then document order',
+      deleteComponent: true,
+      remaining: [
+        { ...second, id: 'rep_later', at: '2026-12-03T10:00:02Z' },
+        second,
+        { ...second, id: 'rep_equal_time' },
+      ],
+      expected: second.id,
+    },
+    { name: 'R1 lost its connections', remaining: [second], expected: second.id },
+    { name: 'only C9 was repaired later', remaining: [other], expected: other.id },
+    {
+      name: 'repair at the reading time is eligible',
+      remaining: [{ ...other, at: time }],
+      expected: other.id,
+    },
+    {
+      name: 'an affecting repair takes priority over an earlier fallback',
+      remaining: [
+        other,
+        {
+          ...second,
+          id: 'rep_u1',
+          at: '2026-12-03T10:00:02Z',
+          affects: { component: measuredPin.c },
+        },
+      ],
+      expected: 'rep_u1',
+    },
+    {
+      name: 'only a nothing repair remains',
+      remaining: [{ ...second, affects: { nothing: true } }],
+    },
+    {
+      name: 'only a repair before the reading remains',
+      remaining: [{ ...other, at: '2026-12-03T09:59:59Z' }],
+    },
+  ];
+
+  for (const { name, deleteComponent, remaining, expected } of cases) {
+    const doc = newBoardDoc('Sünteetiline remondiplaat');
+    doc.components.push(
+      component(measuredPin.c, 'U1', [measuredPin]),
+      component(neighbour.c, 'R1', [neighbour]),
+      component('cmp_c9', 'C9', []),
+    );
+    doc.connections.push({
+      id: 'con_u1_r1',
+      a: { pin: { c: measuredPin.c, p: measuredPin.p } },
+      b: { pin: { c: neighbour.c, p: neighbour.p } },
+      basis: 'assumed',
+    });
+    doc.measurements.push(measurement(measureId, measuredPin));
+    const { engine, host } = createEngine({
+      modules: engineFeatures,
+      reserved: RESERVED_FIELDS,
+      clock: { now: () => time },
+    });
+    host.load('repair-test', doc, false);
+    for (const repair of [removed, ...remaining]) {
+      expect(engine.execute('repair.add', repair)).toMatchObject({ ok: true });
+    }
+    expect(marked(engine, removed.id)).toEqual([measureId]);
+
+    const changed = structuredClone(engine.snapshot().doc) as typeof doc;
+    if (deleteComponent)
+      changed.components = changed.components.filter(({ id }) => id !== neighbour.c);
+    changed.connections = [];
+    host.load('repair-after-topology-change', changed, false);
+    const before = repairState(engine);
+
+    expect(engine.execute('repair.remove', { id: removed.id })).toMatchObject({ ok: true });
+    expect.soft(engine.snapshot().doc.measurements[0]?.staleByRepairId, name).toBe(expected);
+    expect(engine.undo()).toMatchObject({ ok: true });
+    expect(repairState(engine)).toStrictEqual(before);
+  }
+});

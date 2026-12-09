@@ -46,7 +46,14 @@ const remove: CommandSpec<RemoveRepairParams> = {
       }
       if (toReassign.size === 0) return;
     }
-    for (const measurement of toReassign.values()) delete measurement.staleByRepairId;
+    for (const measurement of toReassign.values()) {
+      const fallback = repairsByTime.find(
+        (repair) =>
+          !('nothing' in repair.affects) && compareTimestamps(repair.at, measurement.takenAt) >= 0,
+      );
+      if (fallback) measurement.staleByRepairId = fallback.id;
+      else delete measurement.staleByRepairId;
+    }
   },
 };
 

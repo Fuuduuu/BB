@@ -287,7 +287,7 @@ Käsk `repair.add({ affects, action, text })`:
 
 Remondi aknas valib kasutaja mõju alati ise. Komponendiga remondi puhul on vaikimisi valitud see komponent, rajaparanduse puhul palub äpp valida võrgud. Komponendita remont ei jäta muljet, et varasemad tulemused on kindlasti endiselt kehtivad.
 
-`repair.remove` hindab uuesti eemaldatud remondi ID-ga aegumismärke. Mõju määratakse praeguste võrkude ja jalgade UID-de järgi. Kui mõõtmist mõjutab veel remont, mille aeg on mõõtmisega võrdne või sellest hilisem, viitab märge neist varaseimale. Võrdsete remondiaegade korral valitakse dokumendi järjekorras esimene. Sobiva remondi puudumisel märge eemaldatakse. Remondi eemaldamine ja aegumismärgete uuendamine on üks tagasivõetav samm.
+`repair.remove` hindab uuesti eemaldatud remondi ID-ga aegumismärke. Mõju määratakse praeguste võrkude ja jalgade UID-de järgi. Kui mõõtmist mõjutab veel remont, mille aeg on mõõtmisega võrdne või sellest hilisem, viitab märge neist varaseimale. Võrdsete remondiaegade korral valitakse dokumendi järjekorras esimene. Kui mõjutavat remonti pole, viitab märge varaseimale allesjäänud remondile, mille aeg on mõõtmisega võrdne või sellest hilisem ja mille mõju ei ole „mitte midagi“. Märge eemaldatakse ainult siis, kui sellist remonti pole. Praegune võrk ei näita, kas vahepeal kustutatud ühendus, komponent või asendatud jalg oli remondi osa, seega jääb näit pigem aegunuks. Remondi eemaldamine ja aegumismärgete uuendamine on üks tagasivõetav samm.
 
 ## Valmidus (`computeProgress`)
 

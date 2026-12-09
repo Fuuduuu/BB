@@ -323,3 +323,36 @@ test('safety_evidence_rule_table', () => {
     evidence: false,
   });
 });
+
+test('safety_rows_power_role_conflict_net_gets_rail_row', () => {
+  const board = snapshot([measurement('five-volt-off', { at: thirdRail, atLabel: 'U3.1' })]);
+  const nets = board.derived.nets!;
+  const list = [
+    ...nets.list.filter(({ key }) => ['Vastuolu', '5 V', 'Maa A', 'Maa B'].includes(key)),
+    network(otherSignal, 'Signaali rollikonflikt', undefined, ['gnd', 'signal']),
+  ];
+  board.derived.nets = {
+    list,
+    netOf: Object.fromEntries(list.map((net) => [net.members[0], net.key])),
+  };
+  const rows = safetyRows(board, [
+    { kind: 'rail', netKey: '5 V', at: thirdRail, ref: ground },
+    { kind: 'pair', at: thirdRail, ref: otherGround },
+  ]);
+  const rails = rows.filter(({ kind }) => kind === 'rail');
+  const conflictRow = rails.find(({ rail }) => rail?.key === 'Vastuolu');
+  const healthyRow = rails.find(({ rail }) => rail?.key === '5 V');
+
+  expect.soft(rails.map(({ rail }) => rail?.key).sort()).toEqual(['5 V', 'Vastuolu']);
+  expect.soft(conflictRow).toMatchObject({
+    rail: { key: 'Vastuolu', kind: undefined },
+    powerRail: true,
+    evidence: false,
+    missing: expect.arrayContaining(['role_conflict']),
+    conflictRoles: ['12 V', 'Maandus'],
+  });
+  expect.soft(healthyRow).toMatchObject({ evidence: true });
+  expect.soft(healthyRow).toMatchObject({ powerRail: true });
+  expect.soft(rails.find(({ rail }) => rail?.key === 'Signaali rollikonflikt')).toBeUndefined();
+  expect(rows.find(({ kind }) => kind === 'pair')).toMatchObject({ powerRail: false });
+});

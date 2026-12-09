@@ -5,6 +5,7 @@ import type { SafetyTarget } from '@pcbk/domain/rules';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { SafetyEvidence } from './SafetyEvidence';
+import { createLessons } from './lessons';
 
 const rail = { c: 'u1', p: '1', uid: 'uid-rail' } as const;
 const second = { c: 'u2', p: '1', uid: 'uid-second' } as const;
@@ -196,4 +197,73 @@ test('safety_checklist_never_offers_power_on', () => {
   view.rerender(panel(fixture(false, true)));
   expect(screen.getByText('Vahele jäetud')).toBeTruthy();
   expectReadingOnlyChecklist();
+});
+
+test('safety_lesson_not_done_while_power_net_has_role_conflict', () => {
+  const base = fixture();
+  const nets = base.derived.nets!;
+  const mixed: Snapshot = {
+    ...base,
+    doc: {
+      ...base.doc,
+      roles: base.doc.roles.map((role) =>
+        role.id === 'supply-3' ? { ...role, label: '5 V' } : role,
+      ),
+      measurements: base.doc.measurements.filter(({ id }) => id === 'm2'),
+    },
+    derived: {
+      ...base.derived,
+      nets: {
+        ...nets,
+        list: nets.list.map((net) => {
+          if (net.key === 'supply-3') return { ...net, name: '5 V' };
+          if (net.key !== 'supply-12') return net;
+          return { ...net, roleConflict: true, conflictingRoles: ['supply-12', 'ground'] };
+        }),
+      },
+    },
+  };
+  const conflictOnly: Snapshot = {
+    ...mixed,
+    doc: { ...mixed.doc, measurements: [] },
+    derived: {
+      ...mixed.derived,
+      nets: {
+        ...mixed.derived.nets!,
+        list: mixed.derived.nets!.list.filter(({ key }) => key !== 'supply-3'),
+        netOf: {
+          [pinKey(rail)]: 'supply-12',
+          [pinKey(ground)]: 'ground',
+        },
+      },
+    },
+  };
+  const opened = () => ({ opened: true as const });
+  const openers = {
+    openPhoto: opened,
+    openCalibration: opened,
+    importPhoto: opened,
+    openLibrary: () => true,
+    openOwnPin: () => true,
+  };
+  const view = render(panel(mixed, undefined, undefined, [targets[1]]));
+  function expectBlocked(snapshot: Snapshot, selected: readonly SafetyTarget[], scope: string) {
+    const lesson = createLessons(openers, undefined, () => selected).find(
+      ({ id }) => id === 'guide.safety',
+    )!;
+    expect.soft(screen.getByRole('table').querySelector('caption')?.textContent).toBe(scope);
+    expect
+      .soft(lesson.evidence(snapshot, { kind: 'project' }, { prepared: true }).status)
+      .toBe('pending');
+    expect
+      .soft(screen.queryByText('Kõigil ridadel on näit. Kas plaat on pingestamiseks valmis?'))
+      .toBeNull();
+  }
+  expectBlocked(
+    mixed,
+    [targets[1]],
+    'Tabelis 2 toiterööbast. Kaardistamata rööpaid rakendus ei näe.',
+  );
+  view.rerender(panel(conflictOnly, undefined, undefined, []));
+  expectBlocked(conflictOnly, [], 'Tabelis 1 toiterööbas. Kaardistamata rööpaid rakendus ei näe.');
 });

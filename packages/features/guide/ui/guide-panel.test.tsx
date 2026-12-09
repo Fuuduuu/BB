@@ -271,6 +271,39 @@ test('guide_topbar_returns_keyboard_focus_to_current_lesson', () => {
   }
 });
 
+test('guide_moves_focus_to_next_step_when_lesson_completes', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const { engine, openers } = mount(board(false, false));
+  const initial = engine.snapshot();
+  const photographed = board(true, false);
+  click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  click(lesson(), text.confirm);
+  next();
+
+  const addPhoto = () => {
+    const button = lesson().getByRole('button', { name: text.photo.add });
+    button.focus();
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(button);
+  };
+
+  addPhoto();
+  expect(openers.openPhoto).toHaveBeenCalledWith(initial, { kind: 'project' });
+  act(() => engine.replace({ ...initial, doc: photographed, rev: 1 }));
+  expect(lesson().queryByRole('button', { name: text.photo.add })).toBeNull();
+  expect(document.activeElement).toBe(lesson().getByRole('button', { name: text.nextLesson }));
+
+  act(() => engine.replace({ ...initial, rev: 2 }));
+  addPhoto();
+  fireEvent.click(screen.getByRole('tab', { name: 'Teek' }));
+  const outside = screen.getByRole('textbox', { name: 'Otsing' });
+  outside.focus();
+  expect(document.activeElement).toBe(outside);
+  act(() => engine.replace({ ...initial, doc: photographed, rev: 3 }));
+  expect(lesson().getByRole('button', { name: text.nextLesson })).toBeDefined();
+  expect(document.activeElement).toBe(outside);
+});
+
 test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async () => {
   localStorage.setItem('pcbk.guide.tools', '{"multimeter":false}');
   const { engine, openers, execute } = mount(board(false, false));

@@ -117,7 +117,10 @@ export function GuidePanel({
   onNext(): void;
 }) {
   const engine = useEngine();
+  const card = useRef<HTMLElement>(null);
   const heading = useRef<HTMLButtonElement>(null);
+  const nextStep = useRef<HTMLButtonElement>(null);
+  const previousCompletion = useRef<{ sessionId: string; lessonId?: string; done: boolean }>();
   const sectionId = useId();
   const [editingTools, setEditingTools] = useState(false);
   const [notice, setNotice] = useState('');
@@ -125,7 +128,9 @@ export function GuidePanel({
   const [outcomeShown, setOutcomeShown] = useState(false);
   const [fullHow, setFullHow] = useState(false);
   const snapshot = engine.snapshot();
-  const result = progress.lessons.find((item) => item.id === lesson?.id);
+  const { sessionId } = snapshot;
+  const lessonId = lesson?.id;
+  const result = progress.lessons.find((item) => item.id === lessonId);
   const done = result?.evidence.status === 'done';
   const preparation = lesson?.id === lessonIds.prepare;
   const photo = lesson?.id === lessonIds.photo;
@@ -197,6 +202,27 @@ export function GuidePanel({
     if (focusRequest > 0) heading.current?.focus();
   }, [focusRequest]);
 
+  useLayoutEffect(() => {
+    const previous = previousCompletion.current;
+    previousCompletion.current = { sessionId, lessonId, done };
+    if (
+      !lessonId ||
+      !done ||
+      previous?.lessonId !== lessonId ||
+      previous.sessionId !== sessionId ||
+      previous.done
+    )
+      return;
+
+    const panel = card.current;
+    if (!panel) return;
+    const { activeElement, body } = panel.ownerDocument;
+    if (activeElement && activeElement !== body && !panel.contains(activeElement)) return;
+
+    const target = expanded && nextStep.current ? nextStep.current : heading.current;
+    target?.focus();
+  }, [sessionId, lessonId, done, expanded]);
+
   function showResult(action: LessonOpenResult) {
     setNotice(action.opened ? '' : action.reason);
   }
@@ -230,7 +256,7 @@ export function GuidePanel({
   }
 
   return (
-    <section className="pcbk-guide" aria-label={text.nextLesson} data-lesson={lesson?.id}>
+    <section ref={card} className="pcbk-guide" aria-label={text.nextLesson} data-lesson={lessonId}>
       <header className="pcbk-guide__header">
         <button
           type="button"
@@ -426,7 +452,7 @@ export function GuidePanel({
                 <Button onClick={toggleSkipped}>{result?.skipped ? text.unskip : text.skip}</Button>
               )}
               {(done || (result?.skipped && !preparation)) && (
-                <Button variant="primary" onClick={onNext}>
+                <Button ref={nextStep} variant="primary" onClick={onNext}>
                   {text.nextLesson}
                 </Button>
               )}

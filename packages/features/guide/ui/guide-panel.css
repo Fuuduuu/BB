@@ -1,10 +1,22 @@
-.pcbk-guide {
+.pcbk-guide,
+.pcbk-guide-safety {
+  --pcbk-guide-topbar-height: 40px;
+  --pcbk-guide-tab-row-height: 34px;
   display: flex;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   flex-direction: column;
+  box-sizing: border-box;
+  /* Reserve the tab row and 120px of content even below the workbench minimum height. */
+  max-height: calc(
+    min(100%, 100dvh - var(--pcbk-guide-topbar-height)) - var(--pcbk-guide-tab-row-height) - 120px -
+      2 * var(--pcbk-guide-margin, 0px)
+  );
+}
+
+.pcbk-guide {
+  --pcbk-guide-margin: 8px;
   min-height: 34px;
-  max-height: 65%;
-  margin: 8px;
+  margin: var(--pcbk-guide-margin);
   border: 1px solid var(--accent);
   border-radius: 10px;
   background: var(--panel);
@@ -104,13 +116,21 @@
   transform: translateY(2px) rotate(225deg);
 }
 
+.pcbk-guide-safety > h2 {
+  flex: none;
+}
+
+.pcbk-guide__body:not([hidden]),
+.pcbk-guide-safety__body {
+  min-height: 0;
+  overflow: auto;
+}
+
 .pcbk-guide__body:not([hidden]) {
   display: grid;
   align-content: start;
   gap: 9px;
-  min-height: 0;
   padding: 10px 12px 12px;
-  overflow: auto;
   overflow-wrap: anywhere;
 }
 

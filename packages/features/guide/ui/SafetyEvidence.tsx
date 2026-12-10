@@ -319,6 +319,7 @@ export function SafetyEvidence({
 
   return (
     <section
+      className="pcbk-guide-safety"
       aria-label={safety.title}
       data-guide-panel=""
       style={{ border: '1px solid var(--line)', borderRadius: 8, background: 'var(--panel)' }}
@@ -336,10 +337,7 @@ export function SafetyEvidence({
         </button>
       </h2>
       {expanded && (
-        <div
-          id={contentId}
-          style={{ maxHeight: '68vh', overflowY: 'auto', padding: '4px 8px 8px' }}
-        >
+        <div id={contentId} className="pcbk-guide-safety__body" style={{ padding: '4px 8px 8px' }}>
           <p style={paragraph}>{safety.what}</p>
           <p style={paragraph}>
             <b>{text.why} · </b>

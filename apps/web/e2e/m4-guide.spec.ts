@@ -117,8 +117,14 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
   const measurements = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
   const pairRecord = button(measurements, 'Kustuta mõõtmine piiksub D1.1 → J1.2');
   const nets = page.getByRole('tabpanel', { name: 'Võrgud', exact: true });
+  const openCurrentLesson = async () => {
+    await canvas.press('Control+k');
+    const command = page.getByRole('dialog', { name: 'Käsud' }).getByRole('combobox');
+    await command.fill('Mine jooksva tunni juurde');
+    await command.press('Enter');
+  };
   const returnToLesson = async (name: string) => {
-    await top.press('Enter');
+    await openCurrentLesson();
     await expect(heading(name)).toBeVisible();
     await expect(titleButton(name).or(nextButton).and(page.locator(':focus'))).toHaveCount(1);
   };
@@ -335,7 +341,7 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     await expect(pairRecord).toHaveCount(2);
     await expect(railBeep).toHaveCount(1);
 
-    await top.press('Enter');
+    await openCurrentLesson();
     await button(panel, 'Kinnitan').click();
     await next();
     await expect(heading(photoLesson)).toBeVisible();

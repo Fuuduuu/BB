@@ -10,7 +10,7 @@
 | Vahelejätt ja tagasivõtt jätavad mõõtmistõendi puudu kuni mõõtmiseni | sama test | läbis | arhitekt 2026-12-08 |
 | Taasavamisel on GND roll, mõõtmine, ühendus ja rada alles ning vahelejättude loend tühi | sama test, projekti taasavamine | läbis | arhitekt 2026-12-08 |
 | Õpitee lõpeb ohutustabelis ja kontroll-loendis tehtavat pingestamistoimingut pole | sama test; M4-5 ülevaatus | läbis | arhitekt 2026-12-08 |
-| Raja B täisring (`pnpm check`, `pnpm api:check`, `pnpm format:check`, `pnpm e2e`, `cargo test --locked --offline`) | M4-5: 1941/1941, e2e 83/83, cargo 110 + 2 vahele jäetud; M4-5b: 1944/1944, e2e 83/83, Rust muutmata; M4-5c (rada A): 1948/1948, e2e 83/83; `main`-i CI `97ebb0f` roheline | läbis | arhitekt 2026-12-10 |
+| Raja B täisring (`pnpm check`, `pnpm api:check`, `pnpm format:check`, `pnpm e2e`, `cargo test --locked --offline`) | M4-5: 1941/1941, e2e 83/83, cargo 110 + 2 vahele jäetud; M4-5b: 1944/1944, e2e 83/83, Rust muutmata; M4-5c (rada A): 1948/1948, e2e 83/83; M4-5d (rada A): 1948/1948, e2e 86/86; `main`-i CI `a69a319` roheline | läbis | arhitekt 2026-12-10 |
 | `pcbk-desktop` versioon `0.11.0` failides `Cargo.toml` ja `Cargo.lock`, kinnitatud `cargo metadata --locked --offline --format-version 1` abil | M4-5 ülevaatus | `0.11.0` | arhitekt 2026-12-08 |
 | M4-5 kaardi kontroll `bb-review-card M4-5 --plan --worktree .` | M4-5 üleandmine | 2/2 | ehitaja |
 | Tehniku katse oma plaadil ja ümbernimetatud harjutusfoto tuvastus töölauarakenduses | | | |
@@ -35,6 +35,7 @@ Commit'id on kontrollitud `git log`-ist. M4-3 jaotus on kirjas commit'is `d5b0fb
 | [M4-5 · Vastuvõtt v0.11.0](../tasks/M4-5.md) | `0f3b56d` | `6143a56` |
 | [M4-5b · Ohutustõendi parandused enne v0.11.0](../tasks/M4-5b.md) | `98f41a6` | `9010c9c` |
 | [M4-5c · Õpetaja nupp avab ja peidab kasti](../tasks/M4-5c.md) | `48f3458`, `2ec5ffe` | `97ebb0f` |
+| [M4-5d · Õpetaja kast mahutab tunni kerimata](../tasks/M4-5d.md) | `fab8e78` | `a69a319` |
 
 M4-5 kaart lisati commit’is `6cc0512`. Fookusereegel lisati commit’is `a964f6b` ja harjutuspaari täpsustus commit’is `6f0742f`.
 

@@ -41,7 +41,7 @@ Kontrolli tööriistade olemasolu oma aktiivses seansis. Kui BB MCP pole saadava
 - Erista ettepanek, vastu võetud otsus, teostatud kood, läbitud kontroll ja inimese visuaalne vastuvõtt. Ära märgi neid üheks staatuseks.
 - ADR staatusega „Ettepanek“ ei muutu AI heakskiiduga kehtivaks otsuseks. Vastuolu korral nimeta täpne otsust vajav koht ja jätka sellest sõltumatut tööd.
 - Hoia kasutaja ja teiste AI-de pooleliolevad muudatused alles. Ära kirjuta teise tegija muudetavat faili üle; vajadusel eralda tööd failide või tööpuudega.
-- Commit, push, avaldamine ning üldiste AI-seadistuste või pluginapaigalduse muutmine vajavad vastavat kasutaja ülesannet.
+- Commit, push, avaldamine ning üldiste AI-seadistuste või pluginapaigalduse muutmine vajavad vastavat kasutaja ülesannet; commit'i ja liitmise alalised load on [ARHITEKT §6](docs/ARHITEKT.md#6-commit-liitmine-väljalase).
 - Kasuta katsetes sünteetilisi või eraldi kopeeritud projekte. Ära katseta andmekadu päris kasutajaprojektiga.
 
 ## Töö lõpus

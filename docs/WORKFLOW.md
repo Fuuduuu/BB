@@ -13,7 +13,7 @@ Ehitaja annab arhitektile üle muudetud failid, plaani täitmise seisu, tegeliku
 3. Loe seotud koodi ja testi; korduskasutuse otsing käib enne uue abifunktsiooni, klassi või mooduli loomist. Muuda võimalikult väikest terviklikku osa.
 4. Käivita muudatuse tähendust kontrollivad testid. Dokumentide puhul kontrolli viiteid ja vastuolusid; puhta teksti muutus ei vaja rakenduse täistestiringi.
 5. Vaata tegelik diff üle. Andmete säilimist, mõõtmise tähendust, migratsiooni või salvestust muutvale tööle on vaja sihitud regressiooni-/taastekontrolli ja sõltumatut ülevaatust. Kasutajaliidese visuaalne vastuvõtt jääb inimesele.
-6. Uuenda muutunud teadmine oma allikas ning [STATUS](STATUS.md). Teata tulemusest ja tegelikest kontrollidest. Commit/push ainult vastava kasutaja ülesandega.
+6. Uuenda muutunud teadmine oma allikas ning [STATUS](STATUS.md). Teata tulemusest ja tegelikest kontrollidest. Commit/push vastava kasutaja ülesandega või alalise loaga ([ARHITEKT §6](ARHITEKT.md#6-commit-liitmine-väljalase)).
 
 Iga ehitusülesande jaoks kirjutab ehitaja vahetult enne algust kaardi mustandi ja arhitekt kinnitab [snaipriülesande kaardi](tasks/README.md) `docs/tasks/<id>.md` ([reegel 12](tasks/README.md#reeglid)). Ehitaja loeb kaarti ja selle „Loe“-loendit, mitte kogu plaani ega dokumentatsiooni, ning kirjutab lühikese üleandmise kaardi lõppu oma tööpuus ja teeb commit'i ja push'i oma harule ([reegel 11](tasks/README.md#reeglid)). Arhitekt vaatab üle haru kaardi, diffi ja kontrollide väljundi põhjal ning annab otsuse; vastuvõtu liitmise commit'i teeb ehitaja arhitekti otsuse järel ([reegel 13](tasks/README.md#reeglid)).
 
@@ -23,7 +23,7 @@ Arhitekt kirjutab enne iga verstaposti teostusplaani `docs/plans/Mx-*.md`. Ehita
 
 Töö kaal sõltub sellest, mida muudatus tegelikult puudutab, mitte faili laiendist. Kaardi päises on **Rada: A** või **Rada: B**.
 
-- **A, tavaline:** kasutajaliides, tekstid, lõuendi kuvamine, tööriistad ja moodulid olemasolevate käskude peal, dokumendid, tööriistad. Kontroll: kaardi testid, `pnpm check`, vajadusel e2e ja inimese visuaalne vastuvõtt. Üks ülevaatus.
+- **A, tavaline:** kasutajaliides, tekstid, lõuendi kuvamine, tööriistad ja moodulid olemasolevate käskude peal, dokumendid, tööriistad. Kontroll: kaardi testid, `pnpm check`, vajadusel e2e ja inimese visuaalne vastuvõtt, kui kaart seda nõuab. Üks ülevaatus.
 - **B, kaitstud:** puudutab allolevaid kaitstud pindu. Lisaks raja A kontrollile: sihitud regressiooni- või taastetest, `cargo test`, e2e ning ülevaatusel tegelik koodikontroll, mitte ainult kokkuvõte. Lepingu või vormingu muutus vajab enne ehitamist arhitekti otsust kaardil.
 
 Väike UI-käsitleja, mis kutsub dokumenti muutvat käsku, on rada A. Uus või muudetud käsk, mis muudab andmete tähendust, on rada B.

@@ -99,7 +99,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
   }
 
   function toggleLesson() {
-    if (state.getState().visible) {
+    if (state.getState().visible && useViewStore.getState().navigatorOpen) {
       state.setState({ visible: false });
     } else {
       focusLesson();
@@ -287,11 +287,12 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
   function Progress() {
     const { progress } = useProgress();
     const visible = useStore(state, (s) => s.visible);
+    const navigatorOpen = useViewStore((s) => s.navigatorOpen);
     return (
       <GuideProgress
         done={progress.done}
         total={lessons.length}
-        visible={visible}
+        visible={visible && navigatorOpen}
         onToggle={toggleLesson}
       />
     );

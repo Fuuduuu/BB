@@ -301,6 +301,39 @@ test('guide_progress_button_toggles_box_and_keeps_lesson_state', async () => {
   expect(execute).not.toHaveBeenCalled();
 });
 
+test('guide_progress_button_opens_box_when_navigator_hidden', async () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const { svg, execute } = mount();
+  const top = screen.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ });
+  const box = () => screen.queryByRole('region', { name: text.nextLesson });
+  const target = () => svg.querySelector('[data-layer="guide.target"]');
+
+  await enterPinsLesson();
+  const title = header().getAttribute('aria-label');
+  fireEvent.click(header());
+  expect(header().getAttribute('aria-expanded')).toBe('false');
+  expect(top.getAttribute('aria-pressed')).toBe('true');
+
+  act(() => useViewStore.getState().setNavigatorOpen(false));
+  expect(box()).toBeNull();
+  expect(top.getAttribute('aria-pressed')).toBe('false');
+  expect(target()?.textContent).toBe('Kas see? · J1.1');
+
+  fireEvent.click(top);
+  expect(useViewStore.getState().navigatorOpen).toBe(true);
+  expect(box()).not.toBeNull();
+  expect(top.getAttribute('aria-pressed')).toBe('true');
+  expect(header().getAttribute('aria-label')).toBe(title);
+  expect(header().getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(header());
+
+  fireEvent.click(top);
+  expect(box()).toBeNull();
+  expect(top.getAttribute('aria-pressed')).toBe('false');
+  expect(target()).toBeNull();
+  expect(execute).not.toHaveBeenCalled();
+});
+
 test('guide_return_to_lesson_never_hides_box', () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
   const { svg } = mount();

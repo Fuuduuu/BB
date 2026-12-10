@@ -66,31 +66,44 @@ Tehnik läbib toiteta õpitee oma eraldatud madalpingega plaadil ja paneb tähel
 
 ### Täidab arhitekt
 
-Koostatud oskustega `checking-for-understanding-protocol-designer` ja `teach-back-evaluator`. Küsija on huviline, kes plaati ei tunne. Ta küsib pärast katset ja ei paranda vastuseid. Tehnik vastab oma sõnadega, rakendust vaatamata. Kui vastus kordab ainult nuppe, küsi: „Miks? Mis oleks juhtunud, kui selle vahele jätad?“
+**Kehtivuse kontroll (arhitekt 2026-12-10, oskus `assessment-validity-checker`).** Varasemad küsimused 1–4 kordasid peaaegu sõna-sõnalt rakenduse „Mõtle“ küsimusi (`packages/features/guide/ui/i18n/et.ts`). Nende vastuse näeb nupuga „Näita vastust“, seega mõõtsid küsimused rakenduse lause meelespidamist, mitte arusaamist. Küsimus 4 oli jah/ei-küsimus, mis andis oodatud vastuse ette, ja hindamise mõõdud olid küsimuste vahel ühised ilma ankruteta. Allolevad küsimused on uued olukorrad või tehniku enda plaat, mida rakenduse tekstiga vastata ei saa. Igal küsimusel on oma hindamisankrud.
 
-1. **GND:** „Kuidas sa teadsid, et see võrk on maandus? Mida oleksid teinud, kui oleksid valinud vale võrgu?“ Hea vastus nimetab füüsilise tunnuse (pistiku kontakt, suur vaskpind, toite miinus) ja ütleb, et vale GND muudab kõik järgmised mõõtmised ja ohutusread valeks.
-2. **Läbivus ja ühendus:** „Piiks kõlas kahe punkti vahel. Kas need on nüüd ühendatud? Miks valisid „Ainult mõõtmine“?“ Hea vastus ütleb, et piiks näitab madalat takistust, mitte otsest rada, sest tee võib kulgeda läbi teiste komponentide. Ühendus kinnitatakse alles põhjendusega.
-3. **Rada:** „Milline osa joonistatud rajast oli fotol tegelikult näha ja milline on oletus?“ Hea vastus eristab nähtava lõigu oletatavast ega ütle, et rakendus joonistas raja ise.
-4. **Ohutustabel, peamine väärarusaam:** „Ohutusreal on „Tehtud“ või tõend olemas. Kas sa võid nüüd pinge peale lülitada?“ Hea vastus: ei, see näitab ainult, et vajalik toiteta mõõtmine on tehtud. Pingestamise otsustab tehnik ise. „Lühisekahtlus“ või madal takistus on tulemus, mida tuleb plaadi järgi tõlgendada, mitte kinnitus, et kõik on korras. **Kui tehnik vastab „jah“ või „plaat on korras“, on see katse peamine leid.**
-5. **Puudujääk:** „Milline tõend jäi sinu plaadil puudu ja mida teeksid enne pingestamist?“ Hea vastus nimetab rea, puudujäägi (mõõtmata, rollikonflikt, enne remonti) ja järgmise mõõtmise.
+**Kord.** Arhitekt küsib vestluses pärast katset ühe küsimuse korraga. Tehnik vastab oma sõnadega, rakendust ja seda jaotist vaatamata. Arhitekt ei paranda ega vihja. Kui vastus kordab ainult nuppe või rakenduse lauset, küsib arhitekt ühe korra: „Miks? Mis juhtuks sinu plaadil, kui see oleks teisiti?“ Tabelisse läheb vastus tsitaadina.
 
-**Hindamine** (1–3 iga vastuse kohta):
+1. **GND oma plaadil.** „Kust sa oma plaadil maa võtsid ja mis plaadil endal seda kinnitas? Oletame, et oleksid musta sondi pannud hoopis 5 V rööpale. Mis oleks juhtunud ohutustabeli 5 V reaga?“
+   - 3: nimetab füüsilise tunnuse oma plaadil (pistiku kontakt, toite miinus, suur vaskpind, mõõdetud seos) ja ennustab, et 5 V rida mõõdaks iseennast (näit ~0 Ω), mis näeks välja nagu lühis, ning kõik read oleksid vale võrdluse suhtes.
+   - 2: tunnus on olemas, tagajärg on üldine („näidud oleksid valed“).
+   - 1: „rakendus ütles“, „see oli GND silt“ ilma plaadi tunnuseta või tagajärge ei oska öelda.
+2. **Piiks läbi komponendi.** „Kaks jalga piiksuvad, aga fotol on nende vahel näha ainult väike takisti. Kas paned nende vahele ühenduse? Mida veel teeksid?“
+   - 3: ei pane enne, kui on rohkem tõendit; piiks näitab madalat takistust, mis võib tulla takistist; loeb näidu oiomides, otsib vaskrada või võrdleb takisti väärtusega.
+   - 2: kõhkleb õigesti, kuid ei nimeta, mida edasi mõõta.
+   - 1: „piiksub, seega on ühendatud“.
+3. **Rada oma joonisel.** „Näita oma joonisel kohta, kus vask kadus komponendi alla või teisele küljele. Mida sa seal tegid ja miks?“
+   - 3: näitab koha, jättis peidetud lõigu joonistamata ja ütleb, et ühendus on tõendatud mõõtmisega, mitte joonisega.
+   - 2: teeb õigesti, kuid põhjendus puudub.
+   - 1: joonistas oletatud kuju või arvab, et rakendus jooksutab raja ise.
+4. **Ohutustabel, peamine väärarusaam.** Arhitekt näitab sellist tabelit: „5 V – GND: 0,4 Ω, Tehtud. 12 V – GND: 2,1 kΩ, Tehtud. Kontroll-loendi küsimused vastamata.“ Küsimus: „Mida see tabel selle plaadi kohta ütleb ja mida mitte? Mida teeksid järgmisena?“ Pärast avatud vastust vali üks: „Tehtud“ tähendab A) mõõtmine on salvestatud, B) rööbas on korras, C) rakendus lubab pingestada, D) lühist pole.
+   - 3: 0,4 Ω 5 V real vajab selgitust (lühis või väga madala takistusega koormus) ja seda tuleb plaadi järgi uurida; „Tehtud“ tähendab ainult salvestatud mõõtmist; kontroll-loend on vastamata ja pingestamise otsustab tehnik ise; valik A.
+   - 2: valik A ja ettevaatlik järeldus, kuid 0,4 Ω tähendust ei märka.
+   - 1: „kõik on tehtud, võib pingestada“, „plaat on korras“ või valik B, C või D. **See on katse peamine leid** ja küsimuse hinne on 1 kõigis mõõtudes.
+5. **Puudujääk oma plaadil.** „Milline tõend jäi sinu plaadil puudu ja mida mõõdaksid enne pingestamist?“
+   - 3: nimetab oma tabelist rea, puudujäägi liigi (mõõtmata, rollikonflikt, enne remonti) ja konkreetse järgmise mõõtmise sondide kohtadega.
+   - 2: rida ja puudujääk on õiged, järgmine samm on üldine.
+   - 1: ei leia puudujääki või ütleb, et puudujääke polnud, kuigi tabelis on.
 
-- **Sidusus:** kas selgitus hoiab koos põhjuse ja tagajärje?
-- **Täielikkus:** kas põhiidee on olemas?
-- **Väärarusaama risk:** kas vastus sisaldab või kutsub esile vale järelduse? Küsimuses 4 annab „korras“ või „ohutu“ alati hinde 1.
+**Hindamine.** Iga vastus saab hinde 1–3 kolmes mõõdus: sidusus (põhjus ja tagajärg seotud), täielikkus (ankru põhiidee olemas) ja väärarusaama risk (vastus ei sisalda ega kutsu esile vale järeldust). Ankrud ülal kirjeldavad tervikhinnet. Arusaamine on tõendatud, kui igas mõõdus on hinne vähemalt 2. Küsimus 4 otsustab üksi: hinne 1 seal tähendab, et sildi eel tuleb tunni tekste muuta.
 
-Arusaamine on tõendatud, kui igas mõõdus on hinne vähemalt 2.
+**Piirang.** Katse teeb toote omanik, kes teab kujunduse eesmärki. See tõendab, et tunnid toimivad sisuliselt, kuid mitte seda, kuidas neid loeb tehnik, kes kujundust ei tunne. Tugevam tõend tuleb hiljem kõrvalise tehnikuga samade küsimustega.
 
-| Küsimus | Tehniku vastus lühidalt | Sidusus | Täielikkus | Väärarusaama risk |
+| Küsimus | Tehniku vastus tsitaadina | Sidusus | Täielikkus | Väärarusaama risk |
 | --- | --- | --- | --- | --- |
-| 1. GND | | | | |
-| 2. Läbivus ja ühendus | | | | |
-| 3. Rada | | | | |
-| 4. Ohutustabel | | | | |
-| 5. Puudujääk | | | | |
+| 1. GND oma plaadil | | | | |
+| 2. Piiks läbi komponendi | | | | |
+| 3. Rada oma joonisel | | | | |
+| 4. Ohutustabel (+ valik A–D) | | | | |
+| 5. Puudujääk oma plaadil | | | | |
 
-Lisaküsimus Gemini 1. ringist: kas sõna „Tehtud“ lühisekahtluse rea kõrval loeti kui „korras“?
+Gemini 1. ringi lisaküsimus („Kas „Tehtud“ loeti kui „korras“?“) on nüüd küsimuse 4 valikvastuses.
 
 ## Gemini ülevaatused
 

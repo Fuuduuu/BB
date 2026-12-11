@@ -12,8 +12,8 @@ test('library_rows_show_silhouettes_at_240px', async ({ page }) => {
 
   const library = navigator.getByRole('tabpanel', { name: 'Teek', exact: true });
   const rows = library.locator('button[aria-expanded]');
-  await expect(rows).toHaveCount(41);
-  await expect(library.locator('svg[data-silhouette]')).toHaveCount(41);
+  await expect(rows).toHaveCount(42);
+  await expect(library.locator('svg[data-silhouette]')).toHaveCount(42);
   const metrics = await rows.evaluateAll((buttons) =>
     buttons.map((button) => {
       const body = button.querySelector('.pcbk-component-row__body')!;

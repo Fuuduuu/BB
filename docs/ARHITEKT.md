@@ -34,7 +34,7 @@ STATUS-e ja vestluse kokkuvõtte väited kontrolli Git-i vastu. Ära kanna commi
 2. `git diff` ainult põhifailidele (mitte genereeritud `docs/api`, mitte testid tervikuna); testidest kontrolli, et kaardi testinimed on olemas (`grep -c`). Ehitaja otsuste kaardi (`otsus → fail:rida`) järgi kontrolli iga otsust nimetatud kohas; failid väljaspool „Muuda“-loendit ja mehaaniliselt kohandatud testid vaata kõik üle ([kaartide reeglid 9–10](tasks/README.md#reeglid)).
 3. Kontrolli kaardi otsuseid koodis, eriti: andmete säilimine, ajalugu üks samm, katkestus jäljetult, tekstid, sõltuvuse suund.
 4. Käsud: kui ehitaja `bb-review-card` kokkuvõte (`output/review-card/<ID>-*/summary.json`) on uuem kui tööpuu viimati muudetud fail, loe kokkuvõtet ja ära käivita uuesti. Ise käivita ainult kahtlane või UI-s nähtav osa (nt `pnpm proof` lõuendi muutuse järel). Rada B ja enne liitmist: täisring (allolevad lühiväljundiga käsud).
-5. Kui UI muutus ja ekraanipilti pole, kontrolli brauseris (veebiäpp tööpuust) või DOM-i mõõtudega; nimeta, kumba tegid.
+5. Kui UI muutus ja ekraanipilti pole, kontrolli brauseris (veebiäpp tööpuust) või DOM-i mõõtudega; nimeta, kumba tegid. Kerimise või kahanemise kahtlusel mõõda kasutaja akna suurusel (`resize_window`) kerimisala `clientHeight` ja `scrollHeight`.
 6. **Vajab parandust:** anna parandused nummerdatult koos testinimedega ehitajale vestluses (Codexi tekst koodiplokis); ehitaja teeb harule uue commit'i ja lisab üleandmisse rea „Parandus“. Kaardile `main`-is ei kirjutata.
 7. **Sobib:** anna ehitajale vestluses ülevaatuse jaotis „Arhitekti ülevaatus (kuupäev)“ (mida kontrollisid, tegelikud tulemused, **Otsus: sobib**, mitteblokeerivad märkused) ja STATUS-e rida. Liitmise teeb ehitaja ([kaartide reegel 13](tasks/README.md#reeglid)); sina kontrollid tema teatatud hashi (`git log origin/main -1`) ja põhiharu CI tulemust (Bash-is `gh run list --branch main --limit 1 --json headSha,conclusion`).
 8. Üks paranduse ring; ära loo eraldi „kinnitus“- või „sulgemis“-samme.
@@ -60,6 +60,7 @@ cargo test --locked --offline 2>&1 | Select-String "^test result" | ForEach-Obje
 
 - Kasutaja kasutab **Windows PowerShell 5.1**: käskudes `;`, mitte `&&`; tee `C:\…`.
 - Põhikaustas võib olla teise seansi `.claude/worktrees/` (ESLint ignoreerib, M1-H-1). Põhikausta `cargo test` võib SQLite'i kompileerimisel kukkuda (`cl.exe` D8050); Rusti kontrolli tööpuus, kus ehitus on vahemälus, ja kinnita, et Rusti kood on identne (`git diff <haru> main -- apps/desktop/src-tauri`).
+- Põhikaustas võib olla teise seansi commit'imata faile (nt `.claude/launch.json`, `docs/SKILLS.md`): neid ei lisata ega stash'ita ja `git pull --rebase` keeldub. Enne dokumentide push'i: `git fetch -q origin; git merge-base --is-ancestor origin/main HEAD` (õnnestub → push; ei õnnestu → `origin/main` liikus, uuri enne push'i).
 - Brauseripaani ekraanipilt võib aknast sõltuvalt ebaõnnestuda; siis `get_page_text`/DOM-i mõõdud.
 - Ajutised failid scratchpad'i, mitte repo.
 - PowerShell 5.1 `Set-Content -Encoding utf8` lisab BOM-i. Commit'i sõnumi fail kirjuta Write-tööriistaga või `[IO.File]::WriteAllText`, muidu jääb BOM pealkirja algusesse (65d2cb8, 0de6db7).

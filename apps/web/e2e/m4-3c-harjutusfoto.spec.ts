@@ -29,6 +29,10 @@ async function importPhotoAndAdvance(page: Page, name: string, buffer: Buffer) {
   await chooser.setFiles({ name, mimeType: 'image/png', buffer });
   await expect(photo(page)).toBeVisible();
   await next(page).click();
+  await guide(page).getByRole('button', { name: 'Jäta vahele', exact: true }).click();
+  await next(page).click();
+  // Remove the navigation skip from history before testing photo undo and redo.
+  await page.getByRole('button', { name: 'Võta tagasi', exact: true }).click();
   await expect(guide(page).getByRole('heading', { name: /Leia fotolt pistik/ })).toBeVisible();
 }
 

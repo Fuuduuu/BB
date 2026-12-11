@@ -16,6 +16,7 @@ export interface GuideOpeners {
   openCalibration(snapshot: Snapshot): LessonOpenResult;
   importPhoto(snapshot: Snapshot, file: File): LessonOpenResult;
   openLibrary(snapshot: Snapshot): boolean;
+  openComponentRecognition?(snapshot: Snapshot): boolean;
   openOwnPin(snapshot: Snapshot, componentId: string, pin?: MeasuredPin): boolean;
   openContinuity?(snapshot: Snapshot, ref: MeasuredPin, at: MeasuredPin): boolean;
   openSafetyMeasurement?(
@@ -34,6 +35,7 @@ export interface GuideOpeners {
 export const lessonIds = {
   prepare: 'guide.prepare',
   photo: 'photo.image',
+  calibrate: 'photo.calibrate',
   place: 'components.place',
   pins: 'components.pins',
   ground: 'nets.ground',
@@ -335,8 +337,7 @@ export function createLessons(
       order: 1,
       ...text.photo,
       question: { text: text.photo.what, why: text.photo.why },
-      outcomes: { imported: { answer: text.done, next: text.place.what } },
-      hints: [{ text: text.photo.scale, open: openers.openCalibration }],
+      outcomes: { imported: { answer: text.done, next: text.calibrate.what } },
       evidence: (snapshot) => {
         const photo = activePhoto(snapshot);
         return photo
@@ -346,9 +347,25 @@ export function createLessons(
       open: openers.openPhoto,
     },
     {
-      id: lessonIds.place,
+      id: lessonIds.calibrate,
       level: 1,
       order: 2,
+      ...text.calibrate,
+      question: { text: text.calibrate.what, why: text.calibrate.why },
+      outcomes: { calibrated: { answer: text.done, next: text.place.what } },
+      hints: [{ text: text.calibrate.align }],
+      evidence: (snapshot) =>
+        evidence(
+          !!activePhoto(snapshot) && snapshot.doc.scale.calibrated !== false,
+          `${snapshot.doc.scale.pxPerMm.toLocaleString('et')} px/mm`,
+          text.calibrate.what,
+        ),
+      open: openers.openCalibration,
+    },
+    {
+      id: lessonIds.place,
+      level: 1,
+      order: 3,
       ...text.place,
       question: { text: practiceBoard.question, why: text.place.why },
       outcomes: { placed: { answer: practiceBoard.answer, next: practiceBoard.next } },
@@ -364,7 +381,7 @@ export function createLessons(
     {
       id: lessonIds.pins,
       level: 1,
-      order: 3,
+      order: 4,
       ...text.pins,
       helpSteps: text.pinHelp,
       reflect: text.pinReflection,
@@ -388,7 +405,7 @@ export function createLessons(
     {
       id: lessonIds.ground,
       level: 1,
-      order: 4,
+      order: 5,
       ...text.ground,
       helpSteps: text.ground.help,
       reflect: text.ground.reflect,
@@ -403,7 +420,7 @@ export function createLessons(
     {
       id: lessonIds.continuity,
       level: 1,
-      order: 5,
+      order: 6,
       ...text.continuity,
       helpSteps: text.continuity.help,
       reflect: text.continuity.reflects.beep,
@@ -415,7 +432,7 @@ export function createLessons(
     {
       id: lessonIds.connect,
       level: 1,
-      order: 6,
+      order: 7,
       ...text.connect,
       helpSteps: text.connect.help,
       question: { text: text.connect.what, why: text.connect.why },
@@ -427,7 +444,7 @@ export function createLessons(
     {
       id: lessonIds.trace,
       level: 1,
-      order: 7,
+      order: 8,
       ...text.trace,
       helpSteps: text.trace.help,
       question: { text: text.trace.what, why: text.trace.why },
@@ -447,7 +464,7 @@ export function createLessons(
     {
       id: lessonIds.safety,
       level: 3,
-      order: 8,
+      order: 9,
       title: text.safetyEvidence.title,
       what: text.safetyEvidence.what,
       why: text.safetyEvidence.why,

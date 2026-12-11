@@ -5,7 +5,7 @@ import { Button, Field, useSessionStore, useViewStore } from '@pcbk/ui';
 import { schematicSymbolId } from '@pcbk/domain/schematic';
 import { footprintGeometry, type FootprintParams } from '@pcbk/domain/footprints';
 import { COMPONENT_LIBRARY, type LibraryEntry } from '../contract';
-import { placementEt } from './i18n/et';
+import { placementEt, recognitionEt } from './i18n/et';
 import { FootprintPreview, FootprintSilhouette } from './FootprintPreview';
 import { FootprintParameters, validatedFootprintParams } from './FootprintParameters';
 import { addPlacedComponent } from './PlaceTool';
@@ -142,7 +142,13 @@ function LibraryParameters({
   );
 }
 
-export function Library({ ids }: { ids?: IdGen }) {
+export function Library({
+  ids,
+  onOpenRecognition,
+}: {
+  ids?: IdGen;
+  onOpenRecognition?: () => void;
+}) {
   const [query, setQuery] = useState('');
   const [entryId, setEntryId] = useState<string>();
   const subtitleId = useId();
@@ -161,6 +167,11 @@ export function Library({ ids }: { ids?: IdGen }) {
   }, [anchor]);
   return (
     <div className="pcbk-components">
+      {onOpenRecognition && (
+        <Button type="button" onClick={onOpenRecognition}>
+          {recognitionEt.open}
+        </Button>
+      )}
       <div className="pcbk-library__search">
         <Field
           ref={search}

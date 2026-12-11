@@ -156,7 +156,8 @@ export function GuidePanel({
       : hintTarget.kind === 'pair'
         ? hintTarget.at
         : undefined;
-  const connector = anchor && snapshot.doc.components.find(({ id }) => id === anchor.c);
+  const headingComponentId = target.kind === 'pair' ? target.at.c : anchor?.c;
+  const connector = snapshot.doc.components.find(({ id }) => id === headingComponentId);
   const missingTarget = (continuity || ground || beepLesson) && !anchor;
   const pending = result?.evidence.status === 'pending' ? result.evidence.missing : undefined;
   const missingPart =

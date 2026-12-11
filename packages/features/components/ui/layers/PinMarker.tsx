@@ -146,7 +146,13 @@ export const PinLabels = memo(function PinLabels({
   zoom,
   padStyle,
   bottom,
-}: PinGeometry & { pin: Readonly<Pin>; padStyle?: PadStyle; bottom?: boolean }) {
+  powerPoint,
+}: PinGeometry & {
+  pin: Readonly<Pin>;
+  padStyle?: PadStyle;
+  bottom?: boolean;
+  powerPoint?: boolean;
+}) {
   const shortHalf = Math.min(halfPx.x, halfPx.y);
   const nameOffset =
     (shape === 'circle' ? Math.max(halfPx.x, halfPx.y) : Math.hypot(halfPx.x, halfPx.y)) + 2 / zoom;
@@ -162,7 +168,7 @@ export const PinLabels = memo(function PinLabels({
   };
   const labels = (
     <>
-      {numberSize !== undefined && (
+      {!powerPoint && numberSize !== undefined && (
         <SceneText
           {...textProps}
           fontSize={numberSize}
@@ -173,7 +179,7 @@ export const PinLabels = memo(function PinLabels({
           {pin.id}
         </SceneText>
       )}
-      {screenHalf >= 14 && pin.name && (
+      {screenHalf >= (powerPoint ? 7 : 14) && pin.name && (
         <SceneText
           {...textProps}
           dx={nameOffset}

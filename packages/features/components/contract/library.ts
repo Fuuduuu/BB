@@ -254,4 +254,14 @@ export const COMPONENT_LIBRARY: readonly LibraryEntry[] = [
       [choice('D', [2.2, 3.2, 4.3], 'hole')],
     ],
   ]),
+  ...entries('conn', [
+    [
+      'power_point',
+      'wire_point',
+      'point',
+      { type: 'power_plus' },
+      'power point toide',
+      [choice('type', ['power_plus', 'power_minus', 'power_other'], 'mark')],
+    ],
+  ]),
 ];

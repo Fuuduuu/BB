@@ -45,6 +45,7 @@ const prototypePinCounts: Readonly<Record<string, number>> = {
   pad: 1,
   wire: 1,
   hole: 1,
+  power_point: 1,
 };
 
 test('every_library_entry_matches_prototype_pin_count', () => {

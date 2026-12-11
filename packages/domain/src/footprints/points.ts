@@ -1,6 +1,12 @@
 import { body, numberChoice, numberRange, pad } from './helpers';
 import { defineFootprint } from './types';
 
+const powerPointMarks = {
+  power_plus: '+',
+  power_minus: '−',
+  power_other: 'muu',
+} as const;
+
 export const pointFootprint = defineFootprint(
   'point',
   'Punkt plaadil',
@@ -27,6 +33,11 @@ export const pointFootprint = defineFootprint(
         break;
       case 'wire':
         contact = pad(1, 0, 0, 2, 2, 'circle', 1);
+        break;
+      case 'power_plus':
+      case 'power_minus':
+      case 'power_other':
+        contact = pad(1, 0, 0, 2, 2, 'circle', 1, powerPointMarks[params.type]);
         break;
       case 'hole':
         contact = pad(1, 0, 0, D * 1.8, D * 1.8, 'circle', D);

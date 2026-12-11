@@ -304,6 +304,10 @@ export const ComponentShape = memo(function ComponentShape({
 
   const pins = new Map(component.pins.map((pin) => [pin.id, pin]));
   const pads = boardPads(component.board, [...pins.keys()], pxPerMm);
+  const pointType = component.board.params.type;
+  const powerPoint =
+    component.kind === 'wire_point' &&
+    (pointType === 'power_plus' || pointType === 'power_minus' || pointType === 'power_other');
   return (
     <g data-component={component.id} transform={transform}>
       {pads.map(({ pinId, at, halfPx, angleDeg, shape }, index) => {
@@ -323,7 +327,7 @@ export const ComponentShape = memo(function ComponentShape({
         return kind === 'pins' ? (
           <PinMarker key={key} {...props} selected={pinId === selectedPinId} />
         ) : (
-          <PinLabels key={key} {...props} />
+          <PinLabels key={key} {...props} powerPoint={powerPoint} />
         );
       })}
       {kind === 'labels' && label && (

@@ -32,7 +32,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 - 2026-12-07: [tunni kujundusreeglid](plans/M4-opetaja.md#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) R1–R5 kinnitatud. M4-2 inimkatse: esimene tund sobib. Õpetaja kasti kujundus kinnitatud ([disainilõuend](https://claude.ai/artifact/BgHvmrHenxkSarWPVXvfCf)).
 - M4-3 jagati kolmeks raja A kaardiks: [M4-3a](tasks/M4-3a.md) kast ja esiletõst, M4-3b maandus ja läbivus koos sondimärkidega, M4-3c ühendus, rada ja harjutusplaadi tuvastus.
 
-**Järgmine:** oma plaadi katse uued leiud kahe raja A kaardina enne `v0.11.0` silti, järjekorras: [M4-5g](tasks/M4-5g.md) (jalatund nimetab plussjala, läbivuse tunnist saab + ja − lühisekontroll ilma ühendamise nuputa, ühenduse paar ei sisalda plussjalga), siis [M4-5h](tasks/M4-5h.md) (väike toitepunkt märgiga +, − või „muu“). Seejärel vastuvõtukatse ja väljalaske ülevaatuse lõpetamine ([M4-5](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b)).
+**Järgmine:** kasutaja läbimängu järel (2026-12-11) uus toiteta õpitee enne `v0.11.0` silti, järjekorras: [M4-5i](plans/M4-opetaja.md#m4-5i--toiteta-õpitee-tööpingi-järjekorras--rada-a) (9 tundi tööpingi järjekorras: lühisekontroll kolme vastusega, maa ja selle ühendused, + rada, põhipunktid; jalatund, raja joonistamine ja Ohutustõend õpiteest välja; kaart Codexi mustandist), siis [M4-5h](tasks/M4-5h.md) (väike toitepunkt märgiga +, − või „muu“). [M4-5g](tasks/M4-5g.md) haru `codex/m4-5g` (`aeb9bd2`) ei liideta. Seejärel vastuvõtukatse ja väljalaske ülevaatuse lõpetamine ([M4-5](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b)).
 
 ## Lahtised tööd järgmistele kaartidele
 

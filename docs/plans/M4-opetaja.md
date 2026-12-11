@@ -329,22 +329,67 @@ Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-u
 
 **Miks (kasutaja katse 2026-12-11, M4-5e kohaliku paigaldisega).** Oma plaadil ütles jalatund pärast toitepesa J2 paigutamist ainult „Leia komponendilt mõõdetav jalg“. Läbivuse, ühenduse ja raja tund kasutavad sama paari: maanduspunkt ja parajasti valitud jalg. Harjutusplaadil on paar ette antud (J1.2 ja D1 katood) ning piiksub. Oma plaadil oli pärast jalatundi valitud J2.1 (+). Läbivuse tund mõõtis seega + ja − vahet ning ühenduse tund palus J2.1 ja J2.2 ühendada („on samas võrgus“), kuigi näit oli „Ei piiksunud“. See õpetab valesti, sest toite + ja − ei tohi olla ühendatud. Kasutaja soovib lihtsat järjekorda: leia + ja −, mõõda nende vahel Piiksuga; piiksu ei tohi olla; kui piiksub, on plaadil arvatavasti lühis.
 
-**Tunnid.** Tunni-ID-d ja järjekord ei muutu (O3). Muutuvad tekstid ja paarid; reeglid R1–R5 kehtivad.
+**Asendatud (kasutaja 2026-12-11).** Kaart [M4-5g](../tasks/M4-5g.md) ehitati harule `codex/m4-5g` (`aeb9bd2`), kuid kasutaja käis tunnid läbi ja pidas jalatunni ning plussjala meeldejätmist liiga keeruliseks. Haru ei liideta. Asemel on [M4-5i](#m4-5i--toiteta-õpitee-tööpingi-järjekorras--rada-a).
 
-| Tunni ID | Mida | Miks | Kuidas | Paar ja tõend |
+### M4-5i · Toiteta õpitee tööpingi järjekorras · rada A
+
+**Miks (kasutaja läbimäng 2026-12-11).** Tunnid peavad käima nii, nagu remonditehnik tööpingil päriselt teeb: pärast toitepistiku paigutamist kohe lühisekontroll + ja − vahel, siis maa ja selle ühendused, siis + rada ja põhipunktid. Kasutaja põhimõte: „lihtsuses peitub võlu“. Iga tund algab füüsilisest tegevusest. Rakendus järeldab ise, mida saab (+ ja − jalg, maa siht), ja tehnik ei pea seda eraldi valima.
+
+**Käik (9 tundi).** Tunnist välja jäävad `components.pins` (jalatund), `connections.trace` (raja joonistamine; tööriist jääb rakendusse) ja `guide.safety` (Ohutustõend; domeenireegel `safety-evidence.ts` ja selle testid jäävad, õpetaja UI tuleb tagasi toitega tasemel). Vanad vahelejätud tundmatu ID-ga jäetakse edenemises arvestamata; dokumendi skeem ei muutu (`guide.skipped` on vaba tekst). Uued tunni-ID-d: `nets.power` ja `measurements.keypoints`. R1–R5 kehtivad.
+
+| # | Tund (ID) | Mida | Miks | Kuidas |
 |---|---|---|---|---|
-| `components.pins` | Leia {ref} plussjalg (+). | Toide tuleb plaadile selle jala kaudu; sealt algab mõõtmine. | Otsi pistiku juurest märki +, VIN, 5V või punast juhet. Märgi puudumisel on suure vaskpinnaga ühendatud jalg tavaliselt maandus, teine on +. Vali see jalg korpusel. | {ref} on paigutustunni komponent. Tõend muutmata: valitud jalg. |
-| `nets.ground` | Muutmata. | Muutmata. | Esimene rida: „Vali toitepistiku miinusjalg (−) või GND-märgiga jalg.“ Read 2–3 muutmata. | Muutmata. |
-| `nets.continuity` | Kontrolli, et toite + ja − vahel pole lühist. | Lühisega plaati ei tohi toite alla panna. | Veendu, et plaat on pingeta. Ava Piiks, klõpsa {ref}, siis {at}. Vaikus → „Ei piiksu“ (N). Pidev piiks → „Ainult mõõtmine“ (Shift+Enter). | Paar on maanduspunkt ja jalatunni plussjalg, mõlemal plaadil (harjutusplaadil J1.2 ja J1.1). Tõend: paari näit salvestatud, tulemusest sõltumata. |
-| `nets.connect` | Leia jalg, kuhu {ref} edasi läheb. | Nii näed hiljem, kuhu maandus plaadil jõuab. | Ava Piiks; must sond jääb {ref} peale. Puuduta punasega jalga, kuhu rada viib. Piiksub → „Piiksub ja ühenda“ (Enter). | Paar on maanduspunkt ja valitud jalg, mis ei ole plussjalg. Kuni sellist pole, puuduv tõend: „Vali jalg, kuhu rada viib.“ Harjutusplaadil jääb J1.2 ja D1 katood. `nets.trace` kasutab sama paari. |
+| 1 | Ettevalmistus (`guide.prepare`) | Valmista plaat ette. | Muutmata. | Eemalda toide ja patarei. / Tühjenda suured kondensaatorid lühistades klemmid. / Vajuta „Kinnitan“. |
+| 2 | Plaadi foto (`photo.image`) | Muutmata. | Kasuta fotot, et märkida komponentide asukohad. | Muutmata. |
+| 3 | Mõõtkava (`photo.calibrate`) | Muutmata. | Vajalik, et komponendid oleks kuvatud plaadil õiges suuruses. | Mõõda joonlauaga plaadi pikk serv. / Klõpsa fotol pika serva kaks otsa (K). / Sisesta pikkus sentimeetrites ja vajuta „Kalibreeri“. |
+| 4 | Toitepistik (`components.place`) | Leia fotolt toitepistik ja paiguta see. | Toide tuleb plaadile pistiku kaudu; sealt algab mõõtmine. | Rida 1 M4-5h-ni muutmata; read 2–3 muutmata. |
+| 5 | Lühisekontroll (`measurements.continuity`) | Kontrolli, kas {ref} + ja − vahel piiksub. | Lühisega plaati ei tohi toite alla panna. | Pane multimeetri üks ots + klemmile ja teine ots − klemmile. |
+| 6 | Maandus (`nets.ground`) | Märgi {ref} − jalg maaks. | Märgime plaadi maanduse rajad. | Ühenda multimeetri must sond − klemmiga. / Ava võrgusilt ja vali roll „Maandus“. |
+| 7 | Ühendus (`measurements.connect`) | Leia punase sondiga kohad, mis piiksuvad maaga. | Nii näed, kuhu maandus plaadil jõuab. | Puuduta punase sondiga plaadil mõnda jalga. / Klõpsa sama jalga rakenduses. / Piiksub → „Piiksub ja ühenda“ (Enter). Ei piiksu → „Ei piiksu“ (N). |
+| 8 | Toiterada (`nets.power`) | Järgi piiksuga + rada mööda plaati. | Nii näed, kuhu toide plaadil jõuab. | Ühenda must sond + klemmile. / Ava võrgusilt ja vali roll „Toide“. / Liigu punasega mööda rada; piiksu korral „Piiksub ja ühenda“ (Enter). |
+| 9 | Põhipunktid (`measurements.keypoints`) | Kontrolli, kas + jõuab plaadi põhipunktideni. | Kui kuskil piiks puudub, saad vea ala kitsendada. | Puuduta punasega kiipide toitejalgu (VCC, VIN) ja regulaatori sisendit. / Klõpsa sama jalga rakenduses. / Piiksub → „Piiksub ja ühenda“ (Enter). Ei piiksu → „Ei piiksu“ (N). |
 
-**Lühisekontrolli tulemus (R4 küsimus).** Vaikuse järel: „Ei piiksunud. Mida see tõendab ja mida mitte?“ → „Toite + ja − vahel pole lühist. Plaat võib siiski mujal vigane olla.“ Piiksu järel: „Piiksus. Kas piiks oli pidev või kohe vaikiv?“ → „Pidev piiks: plaadil on arvatavasti lühis, ära ühenda toidet. Lühike piiks, mis kohe vaikib, on sisendi kondensaatori laadimine.“ Lühike piiks lisati, et tehnik ei peaks tavalist kondensaatori laadimist lühiseks.
+**Muud tekstid.**
 
-**Plussjala meeldejätmine.** Oma plaadil järgivad sihid praegu valikut (`lessonTargets`). Lühisekontrolli ja ühenduse paar vajavad jalatunnis leitud plussjalga ka siis, kui valik muutub. Kuidas see püsib (näiteks jalatunni tõend või padjandi märk „+“), pakub mustand. Kui selleks on vaja dokumendi skeemi või migratsiooni muudatust, märgib ehitaja `Lahtine:` ja töö läheb rajale B.
+- Ohutuskast (tund 1): „Ühenda lahti toiteallikad. Veendu, et plaat on pingeta.“
+- Tund 3 „Täpsemaks“:
+  - „Kontrolli lühikest serva samamoodi: kui px/mm erineb olekuriba omast üle 2 %, on foto viltu, pildista otse ülevalt. Muidu vajuta „Loobu“.“
+  - Senine joonlauata rida.
+- Tund 3 harjutusplaadil: rida 1 on „Harjutusplaadi pikk serv on 10,66 cm.“ ja kontrollireal on lühike serv 6,30 cm.
+- Tund 4 harjutusplaadi kinnituse järgmine samm: „Kontrolli, kas J1 + ja − vahel piiksub.“
+- Tund 5 nupud tunnikaardil: „Piiksub“ · „Ei piiksu“ · „Lühike piiks (kondeka vool)“. Tulemus valiku järel:
+  - Piiksub → „Plaadil on arvatavasti lühis. Ära ühenda toidet.“
+  - Ei piiksu → „+ ja − vahel pole lühist. Plaat võib mujal vigane olla.“
+  - Lühike piiks → „Kondensaator laadib, lühist pole. Plaat võib mujal vigane olla.“
+- Tund 6 Mõtle: „Miks peab multimeetri must sond olema maandusklemmil?“ → „Tekitame skeemile maanduse rajad kasutades piiksu režiimi. Punase sondiga puuduta plaadil erinevaid ühendusi ning piiksu korral märgi need maanduseks.“
+- Tund 7 Mõtle: „Kas piiks tõendab, et jalg on otse maaga ühendatud?“ → „Mitte alati. Piiks võib tulla ka läbi väikese takistusega komponendi. Kontrolli vaskrada fotol.“
+- Tund 8 Mõtle: „Miks piiks takisti juures lõpeb, kuigi rada jätkub?“ → „Takisti takistus on suurem kui multimeetri piiksu piir. Vool läheb edasi, aga seda näed takistuse režiimis.“
+- Tund 9 „Ei piiksu“ järel: „Siia + ei jõua. Kitsenda ala: leia viimane punkt, mis piiksub.“
+- Tund 9 Mõtle: „Piiks puudub. Kas rada on katki?“ → „Mitte tingimata. Teel võib olla relee, lüliti või transistor, mis annab toite edasi ainult teatud tingimusel. Katkestust otsi alles siis, kui sellist osa pole.“
+- Lõpp: „Toiteta õpitee on läbitud.“
 
-**Failid.** `packages/features/guide/ui` (tunnid, sihid, tekstid ja testid). Täpsed failid leiab mustand.
+**Sihid ja tõendid.**
 
-**Testid.** `guide_pins_lesson_names_power_plus_pin`, `guide_short_check_pairs_ground_with_plus_pin` (mõlemad tulemused ja mõlemad plaadid), `guide_connect_lesson_never_pairs_plus_with_ground`. Olemasolevates testides, ka `teacher_unpowered_path_end_to_end`, on muutunud tekstist, paarist ja tulemusest tulenev navigeerimise ja ootuse kohandus lubatud ilma küsimata. Mõõtmise ja ohutuskasti väited ei nõrgene; enne push'i on täis `pnpm.cmd e2e` roheline.
+- **+ ja − jalg** tulevad paigutatud pistikust: padjandi nimi `+`/`VBUS` ja `−`/`GND` (Toitepesa DC, USB-C, Micro-USB, M4-5h toitepunktid). Nimedeta kahe jalaga pistikul on jalad 1 ja 2. Muul juhul puudub siht.
+- **Tund 5** salvestab valitud nupu järgi läbivuse mõõtmise paarile (+, −) mõõtmiste avaliku käsuga:
+  - „Piiksub“ → piiks;
+  - „Ei piiksu“ → vaikus;
+  - „Lühike piiks“ → vaikus märkusega „Lühike piiks (kondensaatori laadimine)“, et ohutustabel ei näitaks valet lühisekahtlust.
+
+  Ühendust ei looda ja Piiksu tööriista ei avata. Tõend on paari viimane mõõtmine.
+- **Tund 6** siht on − jalg. Tõend on senine maandusroll.
+- **Tunnid 7–9** avavad Piiksu nii, et must sond on juba maal (7) või + peal (8–9). Sihti ette ei anta, tehnik klõpsab puudutatud jala. Lühisekontrolli paari Õpetaja ühenduse paariks ei paku.
+  - Tund 7 tõend: vähemalt üks muu jalg on piiksu järel maaga ühendatud.
+  - Tund 8 tõend: + võrgul on roll „Toide“ ja vähemalt üks muu jalg on piiksu järel ühendatud.
+  - Tund 9 tõend: vähemalt üks näit + ja põhipunkti vahel, piiks või vaikus.
+- Harjutusplaadi vihjesihid leiab mustand harjutusplaadi andmetest; tunnis 7 on see D1 katood.
+- Pidev piiks tunnis 5 järgmisi tunde ei sulge.
+
+**Hiljem, eraldi töö.** Komponentide selgituse tabel: kuidas vool igast komponendist piiksu režiimis läbi läheb, põhjalikult (kasutaja 2026-12-11). Mitte M4-5i-s.
+
+**Failid.** `packages/features/guide/ui`, Piiksu avaja jaoks `packages/features/measurements/ui` ja ühendamiseks `packages/features/ui.ts`. Täpsed failid leiab mustand. Haru `codex/m4-5g` koodist võib sobiva osa üle võtta.
+
+**Testid.** `guide_short_check_records_three_answers`, `guide_ground_targets_connector_minus_pin`, `guide_connections_never_use_short_check_pair`, `guide_key_points_silence_names_relay`. `teacher_unpowered_path_end_to_end` kirjutatakse uue käigu järgi ümber. Testid, mis kontrollivad ainult väljajäetud tundide UI-d, eemaldatakse ja nimetatakse üleandmises; domeenireeglite testid jäävad. Teiste testide navigeerimise ja tunniarvu kohandus on lubatud ilma küsimata. Enne push'i on täis `pnpm.cmd e2e` roheline.
 
 ### M4-5h · Toitepunkt Teegis · rada A
 
@@ -352,7 +397,7 @@ Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-u
 
 **Otsus.** Teegi rühma „Konnektorid“ tuleb kirje „Toitepunkt“: üks padjand, mille märk on +, − või „muu“ (vaikimisi +). Märk on fotol padjandi kõrval nagu Toitepesa DC jalgade + ja −. Õppija paigutab punkte nii mitu, kui plaadil on. Padjandi suuruse, tähise ja märgi salvestuse pakub mustand olemasoleva punktikorpuse (Juhtme jootekoht) põhjal. Kui märgi salvestamiseks on vaja dokumendi skeemi või migratsiooni muudatust, märgib ehitaja `Lahtine:` ja kaart läheb rajale B.
 
-**Õpetaja.** `components.place` loeb tehtuks ka toitepunkti. Kuidas esimene rida: „Vali Teegist pistik või toitepunktid (+ ja −).“ Kui valitud on +-märgiga toitepunkt, täidab selle padjandi valik jalatunni (M4-5g).
+**Õpetaja.** `components.place` loeb tehtuks ka toitepunkti. Kuidas esimene rida: „Vali Teegist pistik või toitepunktid (+ ja −).“ +- ja −-märgiga toitepunkti padjandid annavad lühisekontrolli paari ning maa sihi ([M4-5i](#m4-5i--toiteta-õpitee-tööpingi-järjekorras--rada-a)). Kaart ehitatakse pärast M4-5i liitmist.
 
 **Failid.** `packages/features/components` (Teek, korpus, märk), vajadusel `packages/domain/src/footprints` ja `packages/features/guide/ui` (tunni rida). Täpsed failid leiab mustand.
 

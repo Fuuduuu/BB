@@ -1,11 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clickMarker } from './full-flow-drawing';
 import { bounds, canvas, createBoard, photo } from './photo-flow-helpers';
 
-const question = 'Mis on pistiku jalgade kõrval plaadil kirjas?';
-const place = 'Vaata märgitud pistikut.';
-const answer = 'J1.1 on jalg kirjaga +5V. Vali see jalg.';
-const reflection = 'Miks on vaja teada jala numbrit, mitte ainult komponenti?';
+const question = 'Milline tähis plaadil viitab maale (GND)?';
+const place = 'Vaata märgitud komponenti.';
+const answer = 'J1.2 on toitepistiku − jalg. Ava selle võrgusilt ja vali „Maandus“.';
+const reflection = 'Miks peab multimeetri must sond olema maandusklemmil?';
 const teacher = (page: Page) => page.getByRole('region', { name: 'Järgmine samm', exact: true });
 const header = (page: Page) => teacher(page).getByRole('button', { expanded: true });
 const next = (page: Page) =>
@@ -75,22 +74,35 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
 
   await placeHeader(page);
   await next(page);
+  await panel.getByRole('button', { name: 'Ei piiksu', exact: true }).click();
+  await next(page);
+  await panel.getByRole('button', { name: 'Ava võrgusilt', exact: true }).click();
+  const roleEditor = page.getByRole('dialog', { name: 'Võrgusilt' });
+  await roleEditor.getByRole('combobox', { name: 'Roll' }).selectOption({ label: 'Maandus (GND)' });
+  await roleEditor.getByRole('button', { name: 'Salvesta', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Salvestatud' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Tagasi avalehele', exact: true }).click();
+  await page.getByRole('button', { name: 'Ava LED ei põle', exact: true }).click();
+  await progress.click();
+  await panel.getByRole('button', { name: 'Kinnitan', exact: true }).click();
+  for (let step = 0; step < 5; step++) await next(page);
+  await expect(panel).toHaveAttribute('data-lesson', 'nets.ground');
+
   const mark = canvas(page).locator('[data-layer="guide.target"]');
   await expect(mark).toHaveAttribute('data-mark', 'confirm');
   await expect(panel.getByRole('button', { name: 'Jah, see' })).toBeVisible();
-  await expect(progress).toHaveText('Õpetaja · 3/10 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 4/9 tehtud');
   await capturePair(page, '06-leitud-enne-tundi');
 
   await header(page).click();
   const collapsed = panel.getByRole('button', { expanded: false });
-  await expect(collapsed).toContainText('Leia komponendilt mõõdetav jalg.');
+  await expect(collapsed).toContainText('Märgi J1 − jalg maaks.');
   await expect(panel.getByRole('list', { name: 'Kuidas' })).toBeHidden();
   await capturePair(page, '01-kitsas');
   await collapsed.press('Enter');
 
-  await panel.getByRole('button', { name: 'Vali teine' }).click();
   await expect(panel.getByRole('list', { name: 'Kuidas' })).toBeVisible();
-  await expect(panel.getByRole('button', { name: 'Jah, see' })).toBeHidden();
   await capturePair(page, '02-kuidas-tais');
   await panel.getByRole('button', { name: 'Näita vihjet', exact: true }).click();
   await expect(panel.getByText(question, { exact: true })).toBeVisible();
@@ -100,19 +112,16 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
   await expect(mark).toHaveAttribute('data-mark', 'target');
   for (const hint of [question, place, answer])
     await expect(panel.getByText(hint, { exact: true })).toBeVisible();
-  await expect(progress).toHaveText('Õpetaja · 3/10 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 4/9 tehtud');
   await capturePair(page, '05-vihjeredel-lopuni');
 
-  const pin = canvas(page).locator('[data-layer="components.pins"] [data-pin="1"]');
-  await clickMarker(page, pin);
-  await expect(pin.locator('[stroke="var(--sel)"]')).toBeVisible();
   await panel.getByRole('button', { name: 'Jah, see' }).click();
-  await expect(progress).toHaveText('Õpetaja · 4/10 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 5/9 tehtud');
   await expect(panel.getByText(reflection, { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Näita vastust', exact: true }).click();
   await expect(
     panel.getByText(
-      'Sama korpuse jalad on eri võrkudes. J1.1 on toide, J1.2 maa; vale jalg annab õige välimusega, kuid vale tähendusega näidu.',
+      'Tekitame skeemile maanduse rajad kasutades piiksu režiimi. Punase sondiga puuduta plaadil erinevaid ühendusi ning piiksu korral märgi need maanduseks.',
       { exact: true },
     ),
   ).toBeVisible();

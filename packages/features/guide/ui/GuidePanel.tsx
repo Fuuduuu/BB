@@ -8,8 +8,7 @@ import {
   measurementHow,
   pinLabel,
   projectTarget,
-  traceHow,
-  traceStartLabel,
+  hasRole,
   type GuideOpeners,
 } from './lessons';
 import { practiceBoard, practicePhoto } from './practice';
@@ -62,9 +61,13 @@ function ToolSettings({
 export function GuidePanel({
   lesson,
   target = projectTarget,
+  hintTarget = target,
   practice = false,
   connected = false,
   readingBeep,
+  readingTarget,
+  shortAnswer,
+  onShortCheck,
   unexpected = false,
   manualHelp = false,
   onUncertain,
@@ -79,7 +82,6 @@ export function GuidePanel({
   onHint,
   confirmationLabel,
   onConfirm,
-  onChooseOther,
   reflected,
   onReflect,
   onSaveTools,
@@ -89,9 +91,13 @@ export function GuidePanel({
 }: {
   lesson: LessonSpec | undefined;
   target?: LessonTarget;
+  hintTarget?: LessonTarget;
   practice?: boolean;
   connected?: boolean;
   readingBeep?: boolean;
+  readingTarget?: LessonTarget;
+  shortAnswer?: keyof typeof text.continuity.answers;
+  onShortCheck?(answer: keyof typeof text.continuity.answers): LessonOpenResult;
   unexpected?: boolean;
   manualHelp?: boolean;
   onUncertain?(): void;
@@ -106,7 +112,6 @@ export function GuidePanel({
   onHint(): void;
   confirmationLabel: string | null;
   onConfirm(): void;
-  onChooseOther(): void;
   reflected: boolean;
   onReflect(): void;
   onSaveTools(tools: GuideTool[]): void;
@@ -134,70 +139,72 @@ export function GuidePanel({
   const photo = lessonId === lessonIds.photo;
   const calibrating = lessonId === lessonIds.calibrate;
   const placing = lesson?.id === lessonIds.place;
-  const pins = lesson?.id === lessonIds.pins;
-  const ground = lesson?.id === lessonIds.ground;
-  const continuity = lesson?.id === lessonIds.continuity;
-  const connect = lesson?.id === lessonIds.connect;
-  const trace = lesson?.id === lessonIds.trace;
-  const beepLesson = continuity || connect;
+  const ground = lessonId === lessonIds.ground;
+  const continuity = lessonId === lessonIds.continuity;
+  const connect = lessonId === lessonIds.connect;
+  const power = lessonId === lessonIds.power;
+  const keypoints = lessonId === lessonIds.keypoints;
+  const beepLesson = connect || power || keypoints;
   const showToolSettings = !savedTools.saved || editingTools;
   const needsSafety = preparation && !done;
   const setupTool = calibrating ? text.calibrate.action : placing ? text.library : undefined;
-  function fillPair(line: string) {
-    return target.kind === 'pair'
-      ? line
-          .replace('{ref}', () => pinLabel(snapshot, target.ref))
-          .replace('{at}', () => pinLabel(snapshot, target.at))
-          .replace('{start}', () => traceStartLabel(snapshot, target))
-      : line
-          .replace(' {ref} ja {at} vahel', '')
-          .replace('{ref}', 'must sond')
-          .replace('{at}', 'teine jalg');
+  const anchor =
+    target.kind === 'pin' ? target.pin : target.kind === 'pair' ? target.ref : undefined;
+  const hint =
+    hintTarget.kind === 'pin'
+      ? hintTarget.pin
+      : hintTarget.kind === 'pair'
+        ? hintTarget.at
+        : undefined;
+  const connector = anchor && snapshot.doc.components.find(({ id }) => id === anchor.c);
+  const missingTarget = (continuity || ground || beepLesson) && !anchor;
+  const pending = result?.evidence.status === 'pending' ? result.evidence.missing : undefined;
+  const missingPart =
+    pending === text.missingKeyPoints ||
+    pending === text.missingPracticePart('R1') ||
+    pending === text.missingPracticePart('D1');
+
+  function fill(line: string) {
+    return line
+      .replace('{ref}', () => connector?.ref ?? '')
+      .replace('{pin}', () => (anchor ? pinLabel(snapshot, anchor) : ''))
+      .replace('{at}', () => (target.kind === 'pair' ? pinLabel(snapshot, target.at) : ''))
+      .replace('{hint}', () => (hint ? pinLabel(snapshot, hint) : ''));
   }
-  const missingTarget = (beepLesson || trace) && target.kind !== 'pair';
-  const what = missingTarget
-    ? practice
-      ? text.missingCathode
-      : text.missingPair
-    : fillPair(lesson?.what ?? text.finished);
-  const help =
-    pins && !practice
-      ? text.boardPinHelp
-      : ground && !practice
-        ? { ...text.ground.help, answer: text.ground.boardAnswer }
-        : lesson?.helpSteps;
-  const reflection =
-    continuity && readingBeep === false ? text.continuity.reflects.silent : lesson?.reflect;
+
+  const what = missingTarget ? text.missingConnector : fill(lesson?.what ?? text.finished);
+  const practiceAnswer = connect
+    ? text.connect.help.practiceAnswer
+    : power
+      ? text.power.help.practiceAnswer
+      : text.keypoints.help.practiceAnswer;
+  const help = lesson?.helpSteps;
+  const helpAnswer =
+    practice && beepLesson && hint
+      ? missingPart
+        ? pending
+        : hint.uid === anchor?.uid
+          ? help?.answer
+          : practiceAnswer
+      : help?.answer;
+  const reflection = lesson?.reflect;
   const foundLabel = result?.evidence.status === 'done' ? result.evidence.evidence : undefined;
-  const hasGround =
-    ground &&
-    !practice &&
-    snapshot.derived.nets?.list.some(
-      (net) =>
-        !net.roleConflict &&
-        snapshot.doc.roles.some((role) => role.id === net.roleId && role.kind === 'ground'),
-    );
-  const how = fullHow
-    ? 'full'
-    : trace
-      ? traceHow(snapshot, target, practice)
+  const how =
+    fullHow || practice
+      ? 'full'
       : beepLesson
         ? measurementHow(snapshot, target, practice)
-        : hasGround
+        : ground && anchor && hasRole(snapshot, anchor, 'ground')
           ? 'short'
           : 'full';
-  const shortHow = trace
-    ? text.trace.shortHow
-    : connect
-      ? text.connect.shortHow
-      : continuity
-        ? text.continuity.shortHow
+  const shortHow = connect
+    ? text.connect.shortHow
+    : power
+      ? text.power.shortHow
+      : keypoints
+        ? text.keypoints.shortHow
         : text.ground.shortHow;
-  const multilineHow = calibrating || placing || ground || beepLesson || trace;
-  const howLines =
-    how === 'short'
-      ? [shortHow]
-      : (lesson?.how ?? '').split(multilineHow ? '\n' : /(?<=[.!?])\s+/u);
+  const howLines = how === 'short' ? [shortHow] : (lesson?.how ?? '').split('\n');
   if (calibrating && practice) howLines[0] = text.calibrate.practice;
 
   useLayoutEffect(() => {
@@ -271,7 +278,7 @@ export function GuidePanel({
         >
           <span className="pcbk-guide__name">{text.title}</span>
           <span className="pcbk-guide__summary" title={what}>
-            {expanded && !showToolSettings ? (lesson?.title ?? text.done) : what}
+            {expanded && !showToolSettings ? (lesson?.title ?? text.finished) : what}
           </span>
           {expanded && lesson && !showToolSettings && (
             <span className="pcbk-guide__status" data-done={done}>
@@ -298,19 +305,25 @@ export function GuidePanel({
             {practice && placing && <p>{lesson.question.text}</p>}
             <p className="pcbk-guide__why">
               <b>{text.why} · </b>
-              <span>{fillPair(lesson.why)}</span>
+              <span>{fill(lesson.why)}</span>
             </p>
-            {connect && readingBeep !== undefined && (
+            {missingPart && <p>{pending}</p>}
+            {continuity && shortAnswer && (
+              <p role="status">{text.continuity.answers[shortAnswer].result}</p>
+            )}
+            {keypoints && readingBeep === false && <p role="status">{text.keypoints.silent}</p>}
+            {(connect || power || keypoints) && readingBeep !== undefined && (
               <p>
                 {text.measurementLabel} · {readingBeep ? text.beeped : text.silent}
               </p>
             )}
-            {connect && connected && (
+            {(connect || power) && connected && readingTarget?.kind === 'pair' && (
               <p>
-                {text.connectionLabel} · {fillPair('{ref} → {at}')}
+                {text.connectionLabel} · {pinLabel(snapshot, readingTarget.ref)} →{' '}
+                {pinLabel(snapshot, readingTarget.at)}
               </p>
             )}
-            {(!done || trace) && !missingTarget && (
+            {!done && !missingTarget && (
               <div className={needsSafety ? 'pcbk-guide__safety' : undefined} data-guide-how={how}>
                 {how === 'target' ? (
                   <a
@@ -326,7 +339,7 @@ export function GuidePanel({
                 ) : (
                   <ol className="pcbk-guide__how" aria-label={text.how}>
                     {howLines.map((line) => (
-                      <li key={line}>{fillPair(line)}</li>
+                      <li key={line}>{fill(line)}</li>
                     ))}
                   </ol>
                 )}
@@ -337,7 +350,7 @@ export function GuidePanel({
             {placing && done && <p>{text.place.rotate}</p>}
             {practice && placing && (done || outcomeShown) && (
               <p>
-                {practiceBoard.answer}. {practiceBoard.next}.
+                {practiceBoard.answer}. {practiceBoard.next}
               </p>
             )}
             {placing && (
@@ -356,23 +369,24 @@ export function GuidePanel({
                   <Button variant="primary" onClick={onConfirm}>
                     {text.acceptPin}
                   </Button>
-                  <Button onClick={onChooseOther}>{text.chooseOther}</Button>
                 </div>
               </div>
             )}
             {unexpected && (
-              <p role="status">{connect ? text.connectUnexpected : text.unexpectedReading}</p>
+              <p role="status">{connected ? text.connectUnexpected : text.unexpectedReading}</p>
             )}
-            {help && (!done || hintStep > 0) && (
+            {help && !missingTarget && (!done || hintStep > 0) && (
               <div className="pcbk-guide__group">
                 {hintStep > 0 && (
                   <ol className="pcbk-guide__hints">
-                    {[help.question, help.place, help.answer].slice(0, hintStep).map((value, i) => (
-                      <li key={value}>
-                        <b>{text.helpLabels[i]} · </b>
-                        <span>{missingTarget && i === 2 ? what : fillPair(value)}</span>
-                      </li>
-                    ))}
+                    {[help.question, help.place, helpAnswer ?? help.answer]
+                      .slice(0, hintStep)
+                      .map((value, i) => (
+                        <li key={value}>
+                          <b>{text.helpLabels[i]} · </b>
+                          <span>{fill(value)}</span>
+                        </li>
+                      ))}
                   </ol>
                 )}
                 {(!done || manualHelp) && hintStep < 3 && (
@@ -394,7 +408,7 @@ export function GuidePanel({
                     <span>{reflection.question}</span>
                   </p>
                   {reflected ? (
-                    <p>{pins && !practice ? text.boardPinAnswer : reflection.answer}</p>
+                    <p>{reflection.answer}</p>
                   ) : (
                     <Button onClick={onReflect}>{text.showAnswer}</Button>
                   )}
@@ -404,6 +418,7 @@ export function GuidePanel({
             {!!lesson.hints?.length && (
               <details>
                 <summary>{text.more}</summary>
+                {calibrating && practice && <p>{text.calibrate.practiceShortEdge}</p>}
                 {lesson.hints.map(({ text: hint, open: openHint }) => (
                   <p key={hint}>
                     {hint}{' '}
@@ -441,23 +456,40 @@ export function GuidePanel({
               {practice && placing && !done && !outcomeShown && (
                 <Button onClick={() => setOutcomeShown(true)}>{text.showHint}</Button>
               )}
-              {pins && !done && !confirmationLabel && (
-                <Button onClick={() => open(lesson.open)}>{text.ownPin}</Button>
-              )}
+              {continuity &&
+                target.kind === 'pair' &&
+                onShortCheck &&
+                (['beep', 'silent', 'pulse'] as const).map((answer) => (
+                  <Button key={answer} onClick={() => showResult(onShortCheck(answer))}>
+                    {text.continuity.answers[answer].label}
+                  </Button>
+                ))}
               {ground && !done && !confirmationLabel && target.kind === 'pin' && (
                 <Button onClick={() => open(lesson.open)}>{text.openNetRole}</Button>
               )}
-              {beepLesson && !done && target.kind === 'pair' && (
+              {power && target.kind === 'pin' && !hasRole(snapshot, target.pin, 'power') && (
+                <Button
+                  onClick={() =>
+                    showResult(
+                      openers.openNetRole?.(engine.snapshot(), target.pin)
+                        ? { opened: true }
+                        : { opened: false, reason: text.otherTarget },
+                    )
+                  }
+                >
+                  {text.openNetRole}
+                </Button>
+              )}
+              {beepLesson && target.kind === 'pin' && (
                 <Button onClick={() => open(lesson.open)}>{text.openContinuity}</Button>
               )}
-              {beepLesson && <Button onClick={onUncertain}>{text.uncertain}</Button>}
-              {trace && !done && target.kind === 'pair' && (
-                <Button onClick={() => open(lesson.open)}>{text.openTrace}</Button>
+              {beepLesson && !done && !missingTarget && (
+                <Button onClick={onUncertain}>{text.uncertain}</Button>
               )}
-              {!preparation && (!done || result?.skipped) && (
+              {(!done || result?.skipped) && (
                 <Button onClick={toggleSkipped}>{result?.skipped ? text.unskip : text.skip}</Button>
               )}
-              {(done || (result?.skipped && !preparation)) && (
+              {(done || result?.skipped) && (
                 <Button ref={nextStep} variant="primary" onClick={onNext}>
                   {text.nextLesson}
                 </Button>
@@ -469,7 +501,7 @@ export function GuidePanel({
         )}
         {savedTools.saved && !editingTools && (
           <footer className="pcbk-guide__footer">
-            {pins && (
+            {(continuity || beepLesson) && (
               <>
                 <label className="pcbk-guide__choice">
                   <input
@@ -479,7 +511,7 @@ export function GuidePanel({
                   />
                   {text.meterHelp}
                 </label>
-                {meterHelp && <p>{text.selectHint}</p>}
+                {meterHelp && <p>{text.meterModeHelp}</p>}
               </>
             )}
             <Button

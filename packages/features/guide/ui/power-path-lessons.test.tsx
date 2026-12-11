@@ -1,0 +1,360 @@
+// @vitest-environment jsdom
+import { act, cleanup, screen } from '@testing-library/react';
+import { afterEach, expect, test } from 'vitest';
+import type { Snapshot } from '@pcbk/contracts';
+import { newBoardDoc } from '@pcbk/domain';
+import type { MeasuredPin } from '@pcbk/domain';
+import { pinKey } from '@pcbk/domain/rules';
+import { useSessionStore, useViewStore } from '@pcbk/ui';
+import { openBeepAnchor } from '../../measurements/ui';
+import { resetBeepTool, startBeepPair, useBeepStore } from '../../measurements/ui/beep-store';
+import { click, componentId, lesson, mountGuide, next, pin } from './guide-panel-test-helpers';
+import { createLessons, lessonIds, lessonTargets } from './lessons';
+
+const minus = { c: componentId, p: '2', uid: 'pin_j1_2' };
+const testPoint = { c: 'u1', p: '1', uid: 'pin_u1_1' };
+const session = { prepared: true };
+const selection = { items: [] };
+const connectorBoard = {
+  footprint: 'dc_jack' as const,
+  params: {},
+  center: { x: 200, y: 120 },
+  side: 'top' as const,
+  rotationDeg: 0,
+  scaleX: 1,
+  scaleY: 1,
+  customPads: {},
+};
+
+function docWithConnector() {
+  const doc = newBoardDoc('Katseplaat');
+  doc.photos.push({
+    id: 'photo',
+    name: 'Oma plaat.png',
+    widthPx: 1200,
+    heightPx: 760,
+    side: 'top',
+    transform: 'none',
+  });
+  doc.activePhotoId = 'photo';
+  doc.scale.calibrated = true;
+  doc.components.push({
+    id: componentId,
+    ref: 'J1',
+    kind: 'connector',
+    marking: '',
+    value: '',
+    note: '',
+    dnp: false,
+    identified: true,
+    pins: [
+      { id: pin.p, uid: pin.uid, name: '+', nc: false },
+      { id: minus.p, uid: minus.uid, name: '−', nc: false },
+    ],
+    board: connectorBoard,
+  });
+  return doc;
+}
+
+function addKeyPoint(doc: ReturnType<typeof newBoardDoc>) {
+  doc.components.push({
+    ...doc.components[0]!,
+    id: testPoint.c,
+    ref: 'U1',
+    kind: 'ic',
+    pins: [{ id: testPoint.p, uid: testPoint.uid, name: 'VIN', nc: false }],
+    board: { ...connectorBoard, center: { x: 400, y: 120 } },
+  });
+}
+
+function reading(id: string, at: MeasuredPin, ref: MeasuredPin, beep: boolean) {
+  return {
+    id,
+    at,
+    ref,
+    mode: 'continuity' as const,
+    source: 'beep_mode' as const,
+    power: 'off' as const,
+    atLabel: at.uid,
+    refLabel: ref.uid,
+    takenAt: '2026-01-01T10:00:00.000Z',
+    beep,
+  };
+}
+
+function connection(id: string, at: MeasuredPin, ref: MeasuredPin) {
+  return {
+    id,
+    a: { pin: { c: at.c, p: at.p } },
+    b: { pin: { c: ref.c, p: ref.p } },
+    basis: 'visual' as const,
+  };
+}
+
+function begin() {
+  click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  click(lesson(), 'Kinnitan');
+}
+
+function skipToShortCheck() {
+  begin();
+  for (let i = 0; i < 4; i++) next();
+}
+
+afterEach(() => {
+  cleanup();
+  useSessionStore.getState().reset('');
+  useViewStore.getState().reset();
+  resetBeepTool();
+  localStorage.clear();
+});
+
+test('guide_short_check_records_three_answers', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const { engine, execute } = mountGuide(docWithConnector());
+  skipToShortCheck();
+
+  const initial = engine.snapshot();
+  const beepState = useBeepStore.getState();
+  const cases = [
+    {
+      label: 'Piiksub',
+      beep: true,
+      result: 'Plaadil on arvatavasti lühis. Ära ühenda toidet.',
+    },
+    {
+      label: 'Ei piiksu',
+      beep: false,
+      result: '+ ja − vahel pole lühist. Plaat võib mujal vigane olla.',
+    },
+    {
+      label: 'Lühike piiks (kondeka vool)',
+      beep: false,
+      note: 'Lühike piiks (kondensaatori laadimine)',
+      result: 'Kondensaator laadib, lühist pole. Plaat võib mujal vigane olla.',
+    },
+  ];
+
+  for (const [index, item] of cases.entries()) {
+    click(lesson(), item.label);
+    expect(execute).toHaveBeenCalledTimes(index + 1);
+    expect(execute).toHaveBeenLastCalledWith('measurements.add', {
+      id: expect.any(String),
+      at: pin,
+      ref: minus,
+      mode: 'continuity',
+      power: 'off',
+      takenAt: expect.any(String),
+      beep: item.beep,
+      ...(item.note ? { note: item.note } : {}),
+    });
+    const recorded = { ...reading('short-test', pin, minus, item.beep), note: item.note };
+    act(() =>
+      engine.replace({
+        ...initial,
+        doc: { ...initial.doc, measurements: [recorded] },
+        rev: index * 2 + 1,
+      }),
+    );
+    expect(lesson().getByText(item.result)).toBeDefined();
+    expect(engine.snapshot().doc.connections).toEqual(initial.doc.connections);
+    expect(useBeepStore.getState()).toBe(beepState);
+    act(() => engine.replace({ ...initial, rev: index * 2 + 2 }));
+    expect(lesson().queryByText(item.result)).toBeNull();
+  }
+
+  cleanup();
+  const skipped = docWithConnector();
+  skipped.guide.skipped.push(lessonIds.prepare);
+  const reopened = mountGuide(skipped);
+  click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  for (let i = 0; i < 4; i++) next();
+  click(lesson(), 'Ei piiksu');
+  expect(reopened.execute).toHaveBeenCalledExactlyOnceWith(
+    'measurements.add',
+    expect.objectContaining({ power: 'unknown', at: pin, ref: minus, beep: false }),
+  );
+});
+
+test('guide_ground_targets_connector_minus_pin', () => {
+  const doc = docWithConnector();
+  const named = doc.components[0]!;
+  doc.roles.push({ id: 'ground', label: 'Maandus', kind: 'ground', color: '#000000' });
+  named.pins.reverse();
+  addKeyPoint(doc);
+  const { engine, openers } = mountGuide(doc);
+  const ground = createLessons(openers).find(({ id }) => id === lessonIds.ground)!;
+  const initial = engine.snapshot();
+  const snapshot = {
+    ...initial,
+    derived: {
+      ...initial.derived,
+      nets: {
+        list: [{ key: 'GND', roleId: 'ground', roleConflict: false }],
+        netOf: { [pinKey(minus)]: 'GND' },
+      },
+    },
+  } as unknown as Snapshot;
+  const otherSelected = {
+    items: [{ kind: 'pin' as const, id: testPoint.p, componentId: testPoint.c }],
+  };
+  const expected = { kind: 'pin', pin: minus } as const;
+
+  expect(lessonTargets(snapshot, selection).get(ground.id)).toEqual(expected);
+  expect(lessonTargets(snapshot, otherSelected).get(ground.id)).toEqual(expected);
+  expect(ground.evidence(snapshot, expected, session).status).toBe('done');
+
+  const unnamed = {
+    ...named,
+    pins: named.pins.map((contact) => ({ ...contact, name: undefined })),
+    board: {
+      ...connectorBoard,
+      footprint: 'area' as const,
+      params: { w: 12, h: 4 },
+      customPads: {
+        '1': { local: { x: 0, y: 0 }, shape: 'circle' as const, sizeMm: 1.6, through: true },
+        '2': { local: { x: 4, y: 0 }, shape: 'circle' as const, sizeMm: 1.6, through: true },
+      },
+    },
+  };
+  const updated = { ...snapshot, doc: { ...doc, components: [unnamed] } };
+  expect(lessonTargets(updated, selection).get(ground.id)).toEqual(expected);
+
+  const currentMinus = { ...minus, uid: 'replacement-uid' };
+  const alternate = {
+    ...named,
+    id: 'j2',
+    ref: 'J2',
+    pins: named.pins.map((contact) => ({ ...contact, uid: 'j2_' + contact.uid })),
+  };
+  const sameNamedLater = { ...named, ref: 'J10' };
+  const multiple = { ...snapshot, doc: { ...doc, components: [sameNamedLater, alternate] } };
+  expect(lessonTargets(multiple, selection).get(ground.id)).toEqual({
+    kind: 'pin',
+    pin: { c: alternate.id, p: minus.p, uid: 'j2_' + minus.uid },
+  });
+  expect(lessonTargets(multiple, selection, named.id).get(ground.id)).toEqual(expected);
+  const replaced = {
+    ...snapshot,
+    doc: {
+      ...doc,
+      components: [
+        {
+          ...named,
+          pins: named.pins.map((contact) =>
+            contact.id === minus.p ? { ...contact, uid: currentMinus.uid } : contact,
+          ),
+        },
+      ],
+    },
+  };
+  expect(lessonTargets(replaced, selection).get(ground.id)).toEqual({
+    kind: 'pin',
+    pin: currentMinus,
+  });
+  expect(ground.evidence(replaced, expected, session).status).toBe('pending');
+});
+
+test('guide_connections_never_use_short_check_pair', () => {
+  const links: ReturnType<typeof newBoardDoc>['connections'] = [];
+  const doc = { ...docWithConnector(), connections: links };
+  addKeyPoint(doc);
+  const { engine, openers } = mountGuide(doc);
+  const initial = engine.snapshot();
+  const snapshot = {
+    ...initial,
+    derived: {
+      ...initial.derived,
+      nets: {
+        list: [
+          { key: 'gnd', roleId: 'ground' },
+          { key: 'rail', roleId: 'power' },
+        ],
+        netOf: { [pinKey(minus)]: 'gnd', [pinKey(pin)]: 'rail' },
+      },
+    },
+  } as unknown as Snapshot;
+  doc.roles.push({ id: 'ground', label: 'Maandus', kind: 'ground', color: '#000000' });
+  const specs = createLessons({ ...openers, openBeepAnchor });
+  const connect = specs.find(({ id }) => id === lessonIds.connect)!;
+  const power = specs.find(({ id }) => id === lessonIds.power)!;
+  const targets = lessonTargets(snapshot, selection);
+  const groundTarget = targets.get(connect.id)!;
+  expect(power).toBeDefined();
+  const powerTarget = targets.get(power.id)!;
+
+  expect(groundTarget).toEqual({ kind: 'pin', pin: minus });
+  expect(powerTarget).toEqual({ kind: 'pin', pin });
+  useSessionStore.setState({ sessionId: snapshot.sessionId });
+  startBeepPair(pin, testPoint, { x: 1, y: 1 });
+  expect(connect.open(snapshot, groundTarget)).toEqual({ opened: true });
+  expect(useBeepStore.getState()).toMatchObject({
+    anchor: minus,
+    target: null,
+    targetAt: null,
+    focusTarget: false,
+  });
+  expect(useSessionStore.getState().toolId).toBe('measurements.beep');
+  expect(power.open(snapshot, powerTarget)).toEqual({ opened: true });
+  expect(useBeepStore.getState()).toMatchObject({ anchor: pin, target: null });
+  const beep = useBeepStore.getState();
+  expect(openBeepAnchor(snapshot, { ...minus, uid: 'old-uid' })).toBe(false);
+  expect(openBeepAnchor({ ...snapshot, sessionId: 'other-session' }, minus)).toBe(false);
+  expect(useBeepStore.getState()).toBe(beep);
+
+  doc.measurements.push(reading('short', pin, minus, true));
+  links.push(connection('short-connected', pin, minus));
+  doc.roles.push({ id: 'power', label: 'Toide', kind: 'power', color: '#ff0000' });
+  expect(connect.evidence(snapshot, groundTarget, session).status).toBe('pending');
+  expect(power.evidence(snapshot, powerTarget, session).status).toBe('pending');
+
+  doc.measurements.push(reading('ground-linked', testPoint, minus, true));
+  links.push(connection('ground-link', testPoint, minus));
+  expect(connect.evidence(snapshot, groundTarget, session)).toMatchObject({
+    status: 'done',
+    measurementId: 'ground-linked',
+  });
+  doc.measurements.push(reading('power-linked', testPoint, pin, true));
+  links.push(connection('power-link', testPoint, pin));
+  doc.roles.pop();
+  expect(power.evidence(snapshot, powerTarget, session).status).toBe('pending');
+  doc.roles.push({ id: 'power', label: 'Toide', kind: 'power', color: '#ff0000' });
+  expect(power.evidence(snapshot, powerTarget, session)).toMatchObject({
+    status: 'done',
+    measurementId: 'power-linked',
+  });
+});
+
+test('guide_key_points_silence_names_relay', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const doc = docWithConnector();
+  addKeyPoint(doc);
+  doc.guide.skipped.push(
+    'measurements.continuity',
+    'nets.ground',
+    'measurements.connect',
+    'nets.power',
+  );
+  const { engine } = mountGuide(doc);
+  begin();
+  for (let i = 0; i < 8; i++) next();
+
+  const initial = engine.snapshot();
+  expect(lesson().getByText('Kontrolli, kas + jõuab plaadi põhipunktideni.')).toBeDefined();
+  expect(lesson().getByText('Tegemata')).toBeDefined();
+  const outside = reading('outside', minus, pin, true);
+  act(() => engine.replace({ ...initial, doc: { ...doc, measurements: [outside] }, rev: 1 }));
+  expect(lesson().getByText('Tegemata')).toBeDefined();
+  const quiet = reading('quiet', testPoint, pin, false);
+  act(() =>
+    engine.replace({ ...initial, doc: { ...doc, measurements: [outside, quiet] }, rev: 2 }),
+  );
+  expect(lesson().getByText('Tehtud')).toBeDefined();
+  expect(
+    lesson().getByText('Siia + ei jõua. Kitsenda ala: leia viimane punkt, mis piiksub.'),
+  ).toBeDefined();
+  expect(lesson().getByText('Piiks puudub. Kas rada on katki?')).toBeDefined();
+  click(lesson(), 'Näita vastust');
+  expect(lesson().getByText(/Teel võib olla relee, lüliti või transistor/)).toBeDefined();
+  expect(engine.snapshot().doc.connections).toEqual([]);
+});

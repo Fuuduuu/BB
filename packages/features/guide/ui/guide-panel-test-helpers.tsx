@@ -6,6 +6,7 @@ import { AppShell, Canvas, UiRegistry, useSessionStore } from '@pcbk/ui';
 import { FakeEngine, FakeProjects, snapshot } from '../../../client/src/__tests__/fakes';
 import { guideEt as text } from './i18n/et';
 import { createGuideUi } from './index';
+import type { GuideOpeners } from './lessons';
 import { PRACTICE_PHOTO_SHA256, practiceBoard } from './practice';
 
 export const componentId = 'cmp_j1';
@@ -16,12 +17,19 @@ export function mountGuide(doc: Snapshot['doc']) {
   const engine = new FakeEngine({ ...snapshot(), doc });
   const execute = vi.spyOn(engine, 'execute');
   const opened = () => ({ opened: true }) as const;
+  const recordShortCheck: NonNullable<GuideOpeners['recordShortCheck']> = (dispatch, values) =>
+    dispatch('measurements.add', {
+      ...values,
+      mode: 'continuity',
+      id: 'm_short',
+      takenAt: '2026-01-01T10:00:00.000Z',
+    });
   const openers = {
+    recordShortCheck,
     openPhoto: vi.fn(opened),
     openCalibration: vi.fn(opened),
     importPhoto: vi.fn(opened),
     openLibrary: vi.fn(() => true),
-    openOwnPin: vi.fn(() => true),
     photoDigest: vi.fn(async (id: string) => (id === 'photo_led' ? PRACTICE_PHOTO_SHA256 : null)),
   };
   const registry = new UiRegistry([
@@ -112,13 +120,14 @@ export function click(panel: ReturnType<typeof within>, name: string | RegExp) {
 export function header() {
   return lesson().getByRole('button', { name: /^Õpetaja · / });
 }
-export async function enterPinsLesson(practice = true) {
+export async function enterGroundLesson() {
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
   click(lesson(), text.confirm);
   next();
   next();
   next();
-  if (practice) await lesson().findByText(practiceBoard.story);
+  await lesson().findByText(practiceBoard.story);
+  next();
   next();
 }
 export function selectPin(id = pin.p) {

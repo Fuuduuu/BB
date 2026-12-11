@@ -2,12 +2,13 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { newBoardDoc } from '@pcbk/domain';
+import { pinKey } from '@pcbk/domain/rules';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import { guideProgress } from '../contract';
 import {
   click,
   componentId,
-  enterPinsLesson,
+  enterGroundLesson,
   header,
   lesson,
   mountGuide,
@@ -33,6 +34,7 @@ function board(photo = true, placed = true, pad = true) {
     doc.activePhotoId = 'photo_led';
     doc.scale.calibrated = true;
   }
+  doc.guide.skipped.push(lessonIds.continuity);
   doc.components.push({
     id: componentId,
     ref: 'J1',
@@ -56,7 +58,10 @@ function board(photo = true, placed = true, pad = true) {
         scaleX: 1,
         scaleY: 1,
         customPads: pad
-          ? { '1': { local: { x: 0, y: 0 }, shape: 'circle', sizeMm: 1.6, through: true } }
+          ? {
+              '1': { local: { x: 0, y: 0 }, shape: 'circle', sizeMm: 1.6, through: true },
+              '2': { local: { x: 4, y: 0 }, shape: 'circle', sizeMm: 1.6, through: true },
+            }
           : {},
       },
     }),
@@ -79,22 +84,22 @@ afterEach(() => {
 test('guide_panel_keeps_why_and_how_when_target_changes', async () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
   const { engine, svg, layers } = mount();
-  await enterPinsLesson();
+  await enterGroundLesson();
 
   fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
   const heading = header();
-  const why = lesson().getByText(text.pins.why);
-  const how = lesson().getByText('Võrdle fotol ja korpusel jala numbrit.');
+  const why = lesson().getByText(text.ground.why);
+  const how = lesson().getByText('Ühenda multimeetri must sond − klemmiga.');
   const highlight = svg.querySelector('[data-layer="guide.target"]');
   expect(screen.queryByText('Katse omadused')).toBeNull();
-  expect(highlight?.textContent).toBe('Kas see? · J1.1');
+  expect(highlight?.textContent).toContain('J1.2');
   expect(highlight?.getAttribute('pointer-events')).toBe('none');
   expect(layers.find(({ id }) => id === 'guide.target')?.hits).toBeUndefined();
 
   selectPin();
   expect(header()).toBe(heading);
-  expect(lesson().getByText(text.pins.why)).toBe(why);
-  expect(lesson().getByText('Võrdle fotol ja korpusel jala numbrit.')).toBe(how);
+  expect(lesson().getByText(text.ground.why)).toBe(why);
+  expect(lesson().getByText('Ühenda multimeetri must sond − klemmiga.')).toBe(how);
   expect(
     heading.compareDocumentPosition(screen.getByRole('heading', { name: 'Katse Mõõda' })) &
       Node.DOCUMENT_POSITION_FOLLOWING,
@@ -103,13 +108,11 @@ test('guide_panel_keeps_why_and_how_when_target_changes', async () => {
     heading.compareDocumentPosition(screen.getByText('Katse omadused')) &
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  fireEvent.click(lesson().getByRole('checkbox', { name: 'Multimeetri juhis' }));
-  expect(localStorage.getItem('pcbk.guide.meterHelp')).toBe('off');
   expect(svg.querySelector('[data-layer="guide.target"]')).toBe(highlight);
 
-  act(() => engine.replace({ ...engine.snapshot(), doc: board(true, true, false), rev: 1 }));
+  act(() => engine.replace({ ...engine.snapshot(), doc: board(true, false), rev: 1 }));
   expect(svg.querySelector('[data-layer="guide.target"]')).toBeNull();
-  expect(lesson().getByText(text.pins.why)).toBe(why);
+  expect(lesson().getByText(text.ground.why)).toBe(why);
 });
 
 test('guide_topbar_returns_keyboard_focus_to_current_lesson', () => {
@@ -168,7 +171,7 @@ test('guide_progress_button_toggles_box_and_keeps_lesson_state', async () => {
   expect(box()).toBeNull();
   const initiallyPressed = top.getAttribute('aria-pressed');
 
-  await enterPinsLesson();
+  await enterGroundLesson();
   const heading = header();
   const title = heading.getAttribute('aria-label');
   const openedPressed = top.getAttribute('aria-pressed');
@@ -197,7 +200,7 @@ test('guide_progress_button_opens_box_when_navigator_hidden', async () => {
   const box = () => screen.queryByRole('region', { name: text.nextLesson });
   const target = () => svg.querySelector('[data-layer="guide.target"]');
 
-  await enterPinsLesson();
+  await enterGroundLesson();
   const title = header().getAttribute('aria-label');
   fireEvent.click(header());
   expect(header().getAttribute('aria-expanded')).toBe('false');
@@ -206,7 +209,7 @@ test('guide_progress_button_opens_box_when_navigator_hidden', async () => {
   act(() => useViewStore.getState().setNavigatorOpen(false));
   expect(box()).toBeNull();
   expect(top.getAttribute('aria-pressed')).toBe('false');
-  expect(target()?.textContent).toBe('Kas see? · J1.1');
+  expect(target()?.textContent).toContain('J1.2');
 
   fireEvent.click(top);
   expect(useViewStore.getState().navigatorOpen).toBe(true);
@@ -268,13 +271,13 @@ test('guide_target_layer_hidden_while_box_hidden', async () => {
   const top = screen.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ });
   const target = () => svg.querySelector('[data-layer="guide.target"]');
 
-  await enterPinsLesson();
-  expect(target()?.textContent).toBe('Kas see? · J1.1');
+  await enterGroundLesson();
+  expect(target()?.textContent).toContain('J1.2');
   fireEvent.click(top);
   expect(target()).toBeNull();
 
   fireEvent.click(top);
-  expect(target()?.textContent).toBe('Kas see? · J1.1');
+  expect(target()?.textContent).toContain('J1.2');
 });
 
 test('guide_moves_focus_to_next_step_when_lesson_completes', () => {
@@ -345,7 +348,7 @@ test('guide_calibrate_lesson_follows_photo_scale', async () => {
   act(() => engine.replace({ ...initial, doc: ownPhoto, rev: 2 }));
   expect(lesson().getByText(text.pending)).toBeDefined();
   expect(within(how()).getAllByRole('listitem')[0]?.textContent).toBe(
-    'Mõõda joonlauaga plaadi üks serv.',
+    'Mõõda joonlauaga plaadi pikk serv.',
   );
   const aligned = { ...ownPhoto, scale: { ...doc.scale, pxPerMm: 14, calibrated: true } };
   act(() => engine.replace({ ...initial, doc: aligned, rev: 3 }));
@@ -426,22 +429,22 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
   click(lesson(), 'Ava Teek');
   expect(openers.openLibrary).toHaveBeenCalledWith(photographed);
   expect(engine.snapshot().rev).toBe(photographed.rev);
-  act(() => engine.replace({ ...initial, doc: board(true, true, false), rev: 3 }));
+  const placed = board();
+  placed.guide.skipped = [];
+  act(() => engine.replace({ ...initial, doc: placed, rev: 3 }));
   expect(lesson().getByText('Tehtud')).toBeDefined();
   next();
 
-  click(lesson(), 'Lisa jalg');
-  const placed = engine.snapshot();
-  expect(openers.openOwnPin).toHaveBeenCalledWith(placed, componentId, pin);
+  expect(lesson().getByRole('button', { name: 'Piiksub' })).toBeDefined();
+  fireEvent.click(lesson().getByRole('checkbox', { name: 'Multimeetri juhis' }));
+  expect(localStorage.getItem('pcbk.guide.meterHelp')).toBe('off');
   expect(lesson().getByText('Tegemata')).toBeDefined();
   const ready = { ...initial, doc: board(), rev: 4 };
-  ready.doc.guide.skipped.push(lessonIds.pins);
-  const targets = new Map([
-    [lessonIds.place, { kind: 'component', id: componentId } as const],
-    [lessonIds.pins, { kind: 'pin', pin: { ...pin, uid: 'another_pin' } } as const],
-  ]);
+  ready.doc.guide.skipped = ['components.pins'];
+  const targets = new Map([[lessonIds.place, { kind: 'component', id: componentId } as const]]);
   const progress = guideProgress(ready, createLessons(openers), targets, { prepared: false });
-  expect(progress.lessons).toHaveLength(10);
+  expect(progress.lessons).toHaveLength(9);
+  expect(progress.lessons.some(({ skipped }) => skipped)).toBe(false);
   expect(progress.lessons.slice(0, 5).map(({ evidence }) => evidence.status)).toEqual([
     'pending',
     'done',
@@ -450,8 +453,9 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
     'pending',
   ]);
   act(() => engine.replace(ready));
-  expect(lesson().getByText('Tehtud')).toBeDefined();
-  expect(lesson().getByText('Vahele jäetud')).toBeDefined();
+  expect(lesson().getByText('Tegemata')).toBeDefined();
+  expect(lesson().queryByText('Vahele jäetud')).toBeNull();
+  expect(engine.snapshot().doc.guide.skipped).toEqual(['components.pins']);
   expect(execute).not.toHaveBeenCalled();
 
   act(() => engine.replace({ ...ready, sessionId: 'session-reopened' }));
@@ -488,56 +492,16 @@ test('guide_card_stays_above_tabs_and_respects_collapse', () => {
   expect(card.textContent).not.toMatch(/\d+\/\d+/);
 });
 
-test('guide_find_lesson_waits_only_for_preexisting_evidence', async () => {
-  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
-  const doc = board();
-  doc.scale.calibrated = false;
-  doc.guide.skipped.push(lessonIds.calibrate);
-  const { engine, execute, svg } = mount(doc);
-  await enterPinsLesson();
-  expect(lesson().queryByText(text.done)).toBeNull();
-  expect(screen.getByRole('button', { name: 'Õpetaja · 3/10 tehtud' })).toBeDefined();
-  click(lesson(), text.chooseOther);
-  expect(lesson().queryByRole('button', { name: text.acceptPin })).toBeNull();
-  expect(svg.querySelector('[data-mark="confirm"]')).toBeNull();
-  selectPin();
-  click(lesson(), text.acceptPin);
-  expect(screen.getByRole('button', { name: 'Õpetaja · 4/10 tehtud' })).toBeDefined();
-  expect(lesson().getByText(text.done)).toBeDefined();
-  const original = engine.snapshot();
-  act(() => engine.replace({ ...original, sessionId: 'session-next' }));
-  await enterPinsLesson();
-  expect(lesson().getByRole('button', { name: text.acceptPin })).toBeDefined();
-  act(() =>
-    engine.replace({ ...original, doc: board(true, true, false), sessionId: 'session-empty' }),
-  );
-  await enterPinsLesson();
-  expect(lesson().queryByRole('button', { name: text.acceptPin })).toBeNull();
-  act(() => engine.replace({ ...original, rev: 1, sessionId: 'session-empty' }));
-  expect(lesson().getByText(text.done)).toBeDefined();
-  expect(lesson().queryByRole('button', { name: text.acceptPin })).toBeNull();
-  const ownBoard = board();
-  ownBoard.photos[0]!.name = 'Minu plaat.png';
-  ownBoard.photos[0]!.id = 'photo_own';
-  ownBoard.activePhotoId = 'photo_own';
-  const pads = ownBoard.components[0]!.board!.customPads;
-  pads['2'] = { ...pads['1']!, local: { x: 4, y: 0 } };
-  act(() => engine.replace({ ...original, doc: ownBoard, sessionId: 'session-own' }));
-  selectPin();
-  await enterPinsLesson(false);
-  click(lesson(), text.chooseOther);
-  selectPin('2');
-  expect(lesson().getByText(text.done)).toBeDefined();
-  expect(lesson().queryByRole('button', { name: text.acceptPin })).toBeNull();
-  expect(execute).not.toHaveBeenCalled();
-});
-
 test('guide_hint_ladder_reveals_steps_in_order', async () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
   const { engine, execute } = mount();
   const original = engine.snapshot();
-  await enterPinsLesson();
-  const answers = [text.pinHelp.question, text.pinHelp.place, text.pinHelp.answer];
+  await enterGroundLesson();
+  const answers = [
+    text.ground.help.question,
+    text.ground.help.place,
+    text.ground.help.answer.replace('{pin}', 'J1.2'),
+  ];
   const buttons = [text.showHint, text.showPlace, text.showAnswer];
   for (const [i, button] of buttons.entries()) {
     expect(lesson().queryByText(answers[i]!)).toBeNull();
@@ -545,12 +509,35 @@ test('guide_hint_ladder_reveals_steps_in_order', async () => {
     for (const answer of answers.slice(0, i + 1)) expect(lesson().getByText(answer)).toBeDefined();
   }
   expect(lesson().queryByText(text.done)).toBeNull();
-  expect(lesson().queryByText(text.pinReflection.question)).toBeNull();
-  click(lesson(), text.acceptPin);
-  expect(lesson().getByText(text.pinReflection.question)).toBeDefined();
-  expect(lesson().queryByText(text.pinReflection.answer)).toBeNull();
-  click(lesson(), text.showAnswer);
-  expect(lesson().getByText(text.pinReflection.answer)).toBeDefined();
+  expect(lesson().queryByText(text.ground.reflect.question)).toBeNull();
   expect(engine.snapshot()).toBe(original);
+  const gnd = { ...pin, p: '2', uid: 'pin_j1_2' };
+  const doc = {
+    ...original.doc,
+    roles: [{ id: 'ground', label: 'Maandus', kind: 'ground' as const, color: '#000000' }],
+  };
+  const nets = {
+    ...original.derived.nets!,
+    list: [
+      {
+        key: 'GND',
+        roleId: 'ground',
+        name: 'Maandus',
+        nameSource: 'user' as const,
+        members: [pinKey(gnd)],
+        roleConflict: false,
+        conflictingRoles: [],
+        beepContradiction: false,
+      },
+    ],
+    netOf: { [pinKey(gnd)]: 'GND' },
+  };
+  const grounded = { ...original, doc, derived: { ...original.derived, nets }, rev: 1 };
+  act(() => engine.replace(grounded));
+  expect(lesson().getByText(text.ground.reflect.question)).toBeDefined();
+  expect(lesson().queryByText(text.ground.reflect.answer)).toBeNull();
+  click(lesson(), text.showAnswer);
+  expect(lesson().getByText(text.ground.reflect.answer)).toBeDefined();
+  expect(engine.snapshot()).toBe(grounded);
   expect(execute).not.toHaveBeenCalled();
 });

@@ -1,15 +1,13 @@
 import type { AppHost, IdGen } from '@pcbk/contracts';
-import { formatReading } from '@pcbk/domain/measure';
 import {
   createComponentsUi,
   openComponentLibrary,
-  openComponentOwnPin,
   openComponentRecognition,
 } from './components/ui';
-import { connectionPoints, createConnectionsUi, openTrace } from './connections/ui';
+import { connectionPoints, createConnectionsUi } from './connections/ui';
 import { createGuideUi } from './guide/ui';
 import { pinReadingText } from './measurements/contract';
-import { createMeasurementsUi, openMeasurement } from './measurements/ui';
+import { createMeasurementsUi, openBeepAnchor } from './measurements/ui';
 import { netInfo, netPadStyle, netRoleColor } from './nets/contract';
 import { createNetsUi, hideSchematicAirLine, openNetRole } from './nets/ui';
 import { createProjectUi } from './project/ui';
@@ -36,14 +34,16 @@ export const uiFeatures = (
     createGuideUi({
       ...photo.openers,
       openLibrary: openComponentLibrary,
-      openOwnPin: openComponentOwnPin,
       openComponentRecognition,
-      openContinuity: (snapshot, ref, at) =>
-        openMeasurement(snapshot, { at, ref, mode: 'continuity' }),
-      openSafetyMeasurement: openMeasurement,
-      formatSafetyReading: formatReading,
+      openBeepAnchor,
+      recordShortCheck: (execute, reading) =>
+        execute('measurements.add', {
+          ...reading,
+          id: ids.newId('msr'),
+          mode: 'continuity',
+          takenAt: new Date().toISOString(),
+        }),
       openNetRole,
-      openTrace,
       photoDigest: photo.photoDigest,
     }),
   ];

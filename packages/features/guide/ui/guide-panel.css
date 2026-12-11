@@ -1,5 +1,4 @@
-.pcbk-guide,
-.pcbk-guide-safety {
+.pcbk-guide {
   --pcbk-guide-topbar-height: 40px;
   --pcbk-guide-tab-row-height: 34px;
   display: flex;
@@ -116,12 +115,7 @@
   transform: translateY(2px) rotate(225deg);
 }
 
-.pcbk-guide-safety > h2 {
-  flex: none;
-}
-
-.pcbk-guide__body:not([hidden]),
-.pcbk-guide-safety__body {
+.pcbk-guide__body:not([hidden]) {
   min-height: 0;
   overflow: auto;
 }

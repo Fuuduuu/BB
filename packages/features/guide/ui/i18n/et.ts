@@ -98,7 +98,7 @@ export const guideEt = {
     what: 'Leia fotolt toitepistik ja paiguta see.',
     why: 'Toide tuleb plaadile pistiku kaudu; sealt algab mõõtmine.',
     how: [
-      'Vali Teegist pistiku korpus.',
+      'Vali Teegist pistik või toitepunktid (+ ja −).',
       'Klõpsa fotol pistiku kohale; enne klõpsu pöörab eelvaadet (R).',
       'Kuju äratundmiseks ava „Kuidas ära tunda?“.',
     ].join('\n'),

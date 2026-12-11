@@ -44,7 +44,7 @@ test('expanded_library_keeps_original_entries_and_unknown_subtitle', () => {
     'Kohandatud',
     'Tundmatu komponent',
   ];
-  expect(rows).toHaveLength(41);
+  expect(rows).toHaveLength(42);
   names.forEach((name) => {
     expect(screen.getByRole('button', { name })).toBeTruthy();
   });

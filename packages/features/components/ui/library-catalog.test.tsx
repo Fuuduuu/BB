@@ -56,6 +56,7 @@ test('library_has_40_entries_in_prototype_order', () => {
     'pad',
     'wire',
     'hole',
+    'power_point',
   ]);
 });
 
@@ -69,7 +70,7 @@ test('library_groups_entries_by_category_and_hides_empty_groups_on_search', () =
     'Muud',
     'Punktid plaadil',
   ]);
-  expect(screen.getAllByRole('listitem')).toHaveLength(41);
+  expect(screen.getAllByRole('listitem')).toHaveLength(42);
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'testpunkt' } });
   expect(screen.getAllByRole('heading').map(({ textContent }) => textContent)).toEqual([
     'Punktid plaadil',

@@ -10,6 +10,7 @@ import {
   isKeyPoint,
   lessonIds,
   pinLabel,
+  powerPointType,
   practiceHintPin,
 } from './power-path-targets';
 import type { PinPair } from './power-path-targets';
@@ -141,12 +142,23 @@ export function pairConnection(snapshot: Snapshot, target: LessonTarget) {
 function trailReadings(snapshot: Snapshot, target: LessonTarget) {
   return target.kind === 'pin'
     ? [...readingsFrom(snapshot, target.pin).values()].filter(
-        ({ pair }) => pair.at.c !== pair.ref.c || !sameConnectorPolarityPair(snapshot, pair),
+        ({ pair }) => !sameConnectorPolarityPair(snapshot, pair),
       )
     : [];
 }
 
 function sameConnectorPolarityPair(snapshot: Snapshot, pair: PinPair) {
+  if (pair.at.c !== pair.ref.c) {
+    const at = snapshot.doc.components.find(({ id }) => id === pair.at.c);
+    const ref = snapshot.doc.components.find(({ id }) => id === pair.ref.c);
+    if (!at || !ref) return false;
+    const atType = powerPointType(at);
+    const refType = powerPointType(ref);
+    return (
+      (atType === 'power_plus' && refType === 'power_minus') ||
+      (atType === 'power_minus' && refType === 'power_plus')
+    );
+  }
   const connector = snapshot.doc.components.find(({ id }) => id === pair.ref.c);
   const at = connector?.pins.find(({ id }) => id === pair.at.p);
   const ref = connector?.pins.find(({ id }) => id === pair.ref.p);

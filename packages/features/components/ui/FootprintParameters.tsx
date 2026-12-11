@@ -39,7 +39,12 @@ function OptionField<T extends string | number>({
         }}
       >
         {choices.map((choice) => {
-          const text = parameterChoiceLabel(paramKey, choice);
+          const marks = placementEt.params.powerMarks;
+          const mark =
+            paramKey === 'type' && typeof choice === 'string'
+              ? marks[choice as keyof typeof marks]
+              : undefined;
+          const text = mark ?? parameterChoiceLabel(paramKey, choice);
           return (
             <option key={choice} value={choice}>
               {typeof text === 'number' ? text.toLocaleString('et') : text}

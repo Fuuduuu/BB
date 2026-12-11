@@ -38,6 +38,8 @@ async function openPracticeMeasurement(page: Page, theme: Theme) {
   await page.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ }).click();
   const tools = guideButton(page, 'Salvesta tööriistade valik');
   if (await tools.isVisible()) await tools.click();
+  await guideButton(page, 'Kahjustusi ei leidnud').click();
+  await next(page);
   await guideButton(page, 'Kinnitan').click();
   await next(page);
   await guideButton(page, 'Kasuta harjutusplaati').click();

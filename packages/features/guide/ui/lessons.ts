@@ -271,9 +271,12 @@ function ownerResult(opened: boolean): LessonOpenResult {
   return opened ? { opened: true } : { opened: false, reason: text.otherTarget };
 }
 
+export type InspectionAnswer = 'suspect' | 'clear';
+
 export function createLessons(
   openers: GuideOpeners,
   practiceFor: (snapshot: Snapshot) => boolean = () => false,
+  inspectionAnswerFor: () => InspectionAnswer | null = () => null,
 ): readonly LessonSpec[] {
   const openAnchor: LessonSpec['open'] = (snapshot, target) =>
     target.kind === 'pin' && hasPin(snapshot, target.pin)
@@ -281,6 +284,17 @@ export function createLessons(
       : { opened: false, reason: text.missingConnector };
 
   return [
+    {
+      id: lessonIds.inspect,
+      level: 1,
+      order: -1,
+      ...text.inspect,
+      hints: text.inspect.more.map((hint) => ({ text: hint })),
+      question: { text: text.inspect.what, why: text.inspect.why },
+      outcomes: { inspected: { answer: text.done, next: text.prepare.what } },
+      evidence: () => evidence(inspectionAnswerFor() !== null, text.done, text.inspect.what),
+      open: () => ({ opened: true }),
+    },
     {
       id: lessonIds.prepare,
       level: 1,

@@ -23,6 +23,8 @@ async function openBoard(page: Page, theme: Theme, practice: boolean) {
   const guide = guidePanel(page);
   const saveTools = guide.getByRole('button', { name: 'Salvesta tööriistade valik' });
   if (await saveTools.isVisible()) await saveTools.click();
+  await guide.getByRole('button', { name: 'Kahjustusi ei leidnud', exact: true }).click();
+  await nextLesson(page).click();
   await guide.getByRole('button', { name: 'Kinnitan' }).click();
   await nextLesson(page).click();
 

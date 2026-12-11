@@ -61,6 +61,29 @@ export const guideEt = {
   openContinuity: 'Ava Piiks',
   shortCheckFailed: 'Mõõtmist ei saanud salvestada.',
   unexpectedReading: 'Salvestasid „Ei piiksu“. Ootasid piiksu.',
+  inspect: {
+    title: 'Silmaga ülevaatus',
+    what: 'Vaata plaat enne mõõtmist silmaga üle.',
+    why: 'Paljud vead on näha enne, kui sond plaati puudutab.',
+    how: [
+      'Ühenda toide lahti ja ava seade.',
+      'Vaata plaat mõlemalt poolt hea valgusega üle. Otsi põlenud laike, punnis kondensaatoreid, mõrasid, murdunud jalgu ja veekahjustuse (valge või rohekas kirme komponentide ümber) jälgi.',
+      'Vajuta „Leidsin kahtlase koha“ või „Kahjustusi ei leidnud“.',
+    ].join('\n'),
+    more: [
+      'Väikeste jalgade vaatamiseks kasuta luupi või telefoni kaamera suurendust.',
+      'Harjutusplaadiga vajuta „Kahjustusi ei leidnud“.',
+    ],
+    answers: {
+      suspect: 'Leidsin kahtlase koha',
+      clear: 'Kahjustusi ei leidnud',
+    },
+    reflect: {
+      question: 'Silmaga ei leidnud midagi. Kas plaat on korras?',
+      answer:
+        'Mitte tingimata. Katkine LED või mõranenud jootekoht ei pruugi välja paista. Seepärast järgmisena mõõdame.',
+    },
+  },
   prepare: {
     title: 'Ettevalmistus',
     what: 'Valmista plaat ette.',
@@ -105,6 +128,7 @@ export const guideEt = {
       'Klõpsa fotol pistiku kohale; enne klõpsu pöörab eelvaadet (R).',
       'Kuju äratundmiseks ava „Kuidas ära tunda?“.',
     ].join('\n'),
+    suspectNote: 'Paiguta ka kahtlane komponent ja kirjuta „Märkused“ lahtrisse, mida nägid.',
     namePins: 'Kui pistikul pole + ja − märke, nimeta jalad + ja −.',
     polarityHelp:
       'Polaarsuse leiad piiksuga: pane sondid pistiku jalale ja suure kondensaatori triibuga jalale. Piiksub → see on −.',

@@ -199,7 +199,18 @@ export const COMPONENT_LIBRARY: readonly LibraryEntry[] = [
     ],
     ['usbc', 'connector', 'usb_c', {}, 'type-c usb'],
     ['musb', 'connector', 'micro_usb', {}, 'usb'],
-    ['dcjack', 'connector', 'dc_jack', {}, 'barrel jack power'],
+    [
+      'dcjack',
+      'connector',
+      'dc_jack',
+      { w: 9, h: 14.4, pitch: 6 },
+      'barrel jack power',
+      [
+        range('w', 5, 15, 0.1, 'width'),
+        range('h', 6, 20, 0.1, 'length'),
+        range('pitch', 2, 10, 0.1, 'pinSpacingMm'),
+      ],
+    ],
   ]),
   ...entries('misc', [
     ['xtal', 'crystal', 'xtal', {}, 'crystal'],

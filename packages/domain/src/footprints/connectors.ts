@@ -127,11 +127,24 @@ export const microUsbFootprint = defineFootprint('micro_usb', 'Micro-USB', {}, (
   );
   return { pads, body: body(7.5, 5) };
 });
-export const dcJackFootprint = defineFootprint('dc_jack', 'Toitepesa DC', {}, () => ({
-  pads: [
-    pad(1, 0, -5.2, 3.2, 1.6, 'oval', 1, '+'),
-    pad(2, 0, 0.8, 3.2, 1.6, 'oval', 1, '−'),
-    pad(3, 4.5, -2.2, 1.6, 3.2, 'oval', 1, 'SW'),
-  ],
-  body: body(9, 14.4),
-}));
+export const dcJackFootprint = defineFootprint(
+  'dc_jack',
+  'Toitepesa DC',
+  { w: 9, h: 14.4, pitch: 6 },
+  (params) => {
+    const w = numberRange(params.w, 5, 15);
+    const h = numberRange(params.h, 6, 20);
+    const pitch = numberRange(params.pitch, 2, 10);
+    if (w === undefined || h === undefined || pitch === undefined) return undefined;
+
+    const midY = (-2.2 * h) / 14.4;
+    return {
+      pads: [
+        pad(1, 0, midY - pitch / 2, 3.2, 1.6, 'oval', 1, '+'),
+        pad(2, 0, midY + pitch / 2, 3.2, 1.6, 'oval', 1, '−'),
+        pad(3, w / 2, midY, 1.6, 3.2, 'oval', 1, 'SW'),
+      ],
+      body: body(w, h),
+    };
+  },
+);

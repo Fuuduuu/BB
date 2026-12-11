@@ -204,6 +204,7 @@ export const placementEt = {
     pairs: 'Paare',
     pitch: 'Samm',
     pitchMm: 'Samm (mm)',
+    pinSpacingMm: 'Jalgade 1–2 vahe (mm)',
     layout: 'Jalgade paigutus',
     layouts: {
       two_rows: '2 rida',
@@ -221,6 +222,7 @@ export const placementEt = {
     hole: 'Ava',
     width: 'Laius (mm)',
     height: 'Kõrgus (mm)',
+    length: 'Pikkus (mm)',
     body: 'Kere laius',
     positive: 'Sisesta nullist suurem arv.',
     range: (min: number, max: number, step: number) =>

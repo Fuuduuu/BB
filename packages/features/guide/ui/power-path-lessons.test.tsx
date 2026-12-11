@@ -23,6 +23,7 @@ import {
   reading,
   testPoint,
 } from './guide-panel-test-helpers';
+import { guideEt } from './i18n/et';
 import { createLessons, lessonIds, lessonTargets } from './lessons';
 
 const session = { prepared: true };
@@ -536,6 +537,13 @@ test('guide_inspect_lesson_records_answer', () => {
     expect(lesson().queryByRole('button', { name: 'Järgmine samm' })).toBeNull();
 
     click(lesson(), answer);
+    const reflects = answer === 'Kahjustusi ei leidnud';
+    expect(Boolean(lesson().queryByText(guideEt.inspect.reflect.question))).toBe(reflects);
+    expect(Boolean(lesson().queryByRole('button', { name: guideEt.showAnswer }))).toBe(reflects);
+    if (reflects) {
+      click(lesson(), guideEt.showAnswer);
+      expect(lesson().getByText(guideEt.inspect.reflect.answer)).toBeDefined();
+    }
     expect(lesson().getByText('Tehtud')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Õpetaja · 1/10 tehtud' })).toBeDefined();
     expect(engine.snapshot()).toBe(initial);

@@ -212,7 +212,7 @@ export function GuidePanel({
           ? help?.answer
           : practiceAnswer
       : help?.answer;
-  const reflection = lesson?.reflect;
+  const reflection = inspecting && inspectionAnswer !== 'clear' ? undefined : lesson?.reflect;
   const foundLabel = result?.evidence.status === 'done' ? result.evidence.evidence : undefined;
   const how =
     fullHow || practice

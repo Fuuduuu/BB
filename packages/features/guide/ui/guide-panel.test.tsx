@@ -84,7 +84,7 @@ test('guide_panel_keeps_why_and_how_when_target_changes', async () => {
   fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
   const heading = header();
   const why = lesson().getByText(text.pins.why);
-  const how = lesson().getByText('Võrdle fotol ja korpusel jala numbrit.');
+  const how = lesson().getByText('Otsi pistiku juurest märki +, VIN, 5V või punast juhet.');
   const highlight = svg.querySelector('[data-layer="guide.target"]');
   expect(screen.queryByText('Katse omadused')).toBeNull();
   expect(highlight?.textContent).toBe('Kas see? · J1.1');
@@ -94,7 +94,7 @@ test('guide_panel_keeps_why_and_how_when_target_changes', async () => {
   selectPin();
   expect(header()).toBe(heading);
   expect(lesson().getByText(text.pins.why)).toBe(why);
-  expect(lesson().getByText('Võrdle fotol ja korpusel jala numbrit.')).toBe(how);
+  expect(lesson().getByText('Otsi pistiku juurest märki +, VIN, 5V või punast juhet.')).toBe(how);
   expect(
     heading.compareDocumentPosition(screen.getByRole('heading', { name: 'Katse Mõõda' })) &
       Node.DOCUMENT_POSITION_FOLLOWING,

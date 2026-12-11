@@ -25,6 +25,7 @@ interface BeepState {
   targetAt: Vec2 | null;
   targetPad: ProbePad | null;
   focusTarget: boolean;
+  allowConnect: boolean;
   guard: z.infer<typeof beepGuardSchema> | null;
   lastMeasurementId: string | null;
   error: string | null;
@@ -35,6 +36,7 @@ export const closedBeepTarget = {
   targetAt: null,
   targetPad: null,
   focusTarget: false,
+  allowConnect: true,
   guard: null,
   lastMeasurementId: null,
   error: null,
@@ -62,7 +64,12 @@ export function expireBeepState(snapshot: Snapshot) {
   if (targetExpired || guardExpired) useBeepStore.setState(closedBeepTarget);
 }
 
-export function startBeepPair(anchor: MeasuredPin, target: MeasuredPin, targetAt: Vec2) {
+export function startBeepPair(
+  anchor: MeasuredPin,
+  target: MeasuredPin,
+  targetAt: Vec2,
+  allowConnect = true,
+) {
   useBeepStore.setState({
     ...closedBeepTarget,
     anchor,
@@ -70,6 +77,7 @@ export function startBeepPair(anchor: MeasuredPin, target: MeasuredPin, targetAt
     target,
     targetAt,
     focusTarget: true,
+    allowConnect,
   });
   useSessionStore.getState().setToolId('measurements.beep');
 }

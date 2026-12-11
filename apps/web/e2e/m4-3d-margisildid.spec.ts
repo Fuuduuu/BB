@@ -58,6 +58,8 @@ async function openPracticeMeasurement(page: Page, theme: Theme) {
   await roleEditor.getByRole('combobox', { name: 'Roll' }).selectOption({ label: 'Maandus (GND)' });
   await roleEditor.getByRole('button', { name: 'Salvesta', exact: true }).click();
   await next(page);
+  await guideButton(page, 'Jäta vahele').click();
+  await next(page);
 
   for (let increment = 0; increment < 2; increment++) await button(page, 'Suurenda').click();
   await guideButton(page, 'Näita vihjet').click();

@@ -57,6 +57,8 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     confirmed: false,
     choosingPin: false,
     groundPin: null as MeasuredPin | null,
+    powerConnectorId: null as string | null,
+    powerPlusPin: null as MeasuredPin | null,
     unexpectedId: null as string | null,
     manualHint: false,
     digestSession: null as string | null,
@@ -128,7 +130,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
       if (photoId !== undefined) requestDigest(snapshot.sessionId, photoId);
     }, [snapshot.sessionId, photoId, current.digestSession]);
     const practice = practiceFor(snapshot);
-    const targets = lessonTargets(snapshot, selection, current.groundPin, practice);
+    const targets = lessonTargets(snapshot, selection, current.groundPin, practice, current);
     const progress = guideProgress(snapshot, lessons, targets, current);
     const activeId = lessons[current.step]?.id;
     const target = targets.get(activeId ?? '') ?? projectTarget;
@@ -142,8 +144,8 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
       const active = step === current.step;
       const { waitingForPick, needsConfirmation } = pinStatus(current, target, selection);
       const unconfirmed = active && (waitingForPick || needsConfirmation);
-      const missedGround = step === groundStep && step < current.step && !current.groundPin;
-      if (step < current.step && !missedGround) return item;
+      const remembered = step === groundStep ? current.groundPin : current.powerPlusPin;
+      if (step < current.step && remembered) return item;
       if (active && !unconfirmed) return item;
       if (active && needsConfirmation && !waitingForPick)
         confirmationLabel = item.evidence.evidence;
@@ -163,31 +165,44 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     const current = state.getState();
     const step = current.step + 1;
     const selection = useSessionStore.getState().selection;
-    const targets = lessonTargets(snapshot, selection, current.groundPin, practiceFor(snapshot));
-    let groundPin = current.groundPin;
-    if (current.step === groundStep) {
-      const ground = targets.get(lessonIds.ground);
-      const { waitingForPick, needsConfirmation } = pinStatus(current, ground, selection);
-      if (
-        ground?.kind === 'pin' &&
-        !waitingForPick &&
-        !needsConfirmation &&
-        !snapshot.doc.guide.skipped.includes(lessonIds.ground) &&
-        lessons[groundStep]?.evidence(snapshot, ground, current).status === 'done'
-      )
-        groundPin = ground.pin;
-    }
-
-    const target = targets.get(lessons[step]?.id ?? '');
-    const existingPin =
-      step === pinStep && target?.kind === 'pin' && findTargetPad(snapshot, target);
+    const practice = practiceFor(snapshot);
+    const targets = lessonTargets(snapshot, selection, current.groundPin, practice, current);
+    const lesson = lessons[current.step];
+    const target = targets.get(lesson?.id ?? '');
+    const completed =
+      lesson &&
+      target &&
+      !snapshot.doc.guide.skipped.includes(lesson.id) &&
+      lesson.evidence(snapshot, target, current).status === 'done';
+    const { waitingForPick, needsConfirmation } = pinStatus(current, target, selection);
+    const pickedPin =
+      completed && target?.kind === 'pin' && !waitingForPick && !needsConfirmation
+        ? target.pin
+        : null;
+    const powerConnectorId =
+      completed && lesson?.id === lessonIds.place && target?.kind === 'component'
+        ? target.id
+        : current.powerConnectorId;
+    const powerPlusPin =
+      current.step === pinStep && pickedPin && pickedPin.c === powerConnectorId
+        ? pickedPin
+        : current.powerPlusPin;
+    const nextPin =
+      step === pinStep
+        ? lessonTargets(snapshot, selection, current.groundPin, practice, { powerConnectorId }).get(
+            lessonIds.pins,
+          )
+        : undefined;
+    const existingPin = nextPin?.kind === 'pin' && findTargetPad(snapshot, nextPin);
     state.setState({
       step,
-      groundPin,
+      groundPin: current.step === groundStep && pickedPin ? pickedPin : current.groundPin,
+      powerConnectorId,
+      powerPlusPin,
       hintStep: 0,
       reflected: false,
       choosingPin: false,
-      entryPinUid: existingPin ? target.pin.uid : null,
+      entryPinUid: existingPin ? nextPin.pin.uid : null,
       entryGroundUids: step === groundStep ? groundUids(snapshot) : sessionDefaults.entryGroundUids,
       confirmed: false,
       unexpectedId: null,
@@ -206,8 +221,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
         ? latestPairReading(snapshot, target)
         : undefined;
     const connected = connecting && !!pairConnection(snapshot, target);
-    const unexpected =
-      reading?.beep === false && (connecting ? connected : practice) ? reading.id : undefined;
+    const unexpected = connected && reading?.beep === false ? reading.id : undefined;
     useLayoutEffect(() => {
       const previous = state.getState().unexpectedId;
       if (unexpected && unexpected !== previous)
@@ -349,8 +363,10 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
             selection,
             current.groundPin,
             practiceFor(snapshot),
+            current,
           ).get(lesson.id);
-          if (!target) return null;
+          if (!target || (lesson.id === lessonIds.continuity && target.kind !== 'pair'))
+            return null;
           const { waitingForPick, needsConfirmation } = pinStatus(current, target, selection);
           if (current.hintStep < 2 && waitingForPick) return null;
           const mark =

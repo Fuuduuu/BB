@@ -48,7 +48,6 @@ export const guideEt = {
   think: 'Mõtle',
   showHow: 'Näita, kuidas',
   uncertain: 'Ma ei saanud kindlat näitu',
-  unexpectedReading: 'Salvestasid „Ei piiksu“. Ootasid piiksu.',
   connectUnexpected: 'Ühendus on olemas, kuid viimane näit ei piiksunud. Mõõda uuesti.',
   measurementLabel: 'Mõõtmine',
   connectionLabel: 'Ühendus',
@@ -132,6 +131,8 @@ export const guideEt = {
   finished: 'Toiteta õpitee on läbitud.',
   missingCathode: 'Paiguta D1 ja vali selle katood.',
   missingPair: 'Vali teine mõõdetav jalg.',
+  missingPlus: 'Vali esmalt jalatunnis plussjalg.',
+  missingRoutePin: 'Vali jalg, kuhu rada viib.',
   missingGround: 'Määra valitud jala võrgule roll „Maandus“.',
   openNetRole: 'Ava võrgusilt',
   openContinuity: 'Ava Piiks',
@@ -146,13 +147,13 @@ export const guideEt = {
       'Sama korpuse jalad on eri võrkudes. J1.1 on toide, J1.2 maa; vale jalg annab õige välimusega, kuid vale tähendusega näidu.',
   },
   boardPinHelp: {
-    question: 'Kuidas on komponendi jalad plaadil tähistatud?',
-    place: 'Vaata märgitud komponenti.',
-    answer: 'Võrdle jala tähist fotol ja korpusel. Vali vastav jalg.',
+    question: 'Mis on fotol toitepistiku jalgade kõrval kirjas?',
+    place: 'Vaata märgitud toitepistikut.',
+    answer: 'Vali pistiku +, VIN või 5V tähisega jalg.',
   },
   boardPinAnswer:
     'Sama komponendi jalad võivad kuuluda eri võrkudesse. Jalanumber ütleb, millist punkti mõõdeti.',
-  selectHint: 'Võrdle jala numbrit fotol ja korpusel.',
+  selectHint: 'Võrdle plussjala tähist fotol ja korpusel.',
   prepare: {
     title: 'Ettevalmistus',
     what: 'Valmista plaat ette.',
@@ -194,17 +195,22 @@ export const guideEt = {
     example: 'Harjutusplaadil on J1 kahe jalaga. Jalg 1 on +5 V ja jalg 2 on GND.',
   },
   pins: {
-    title: 'Mõõdetav jalg',
-    what: 'Leia komponendilt mõõdetav jalg.',
-    why: 'Jalanumber eristab sama korpuse mõõtepunkte.',
-    how: 'Võrdle fotol ja korpusel jala numbrit. Vali vastav jalg. Kui vajaliku jala padjand puudub, lisa see tööriistaga „Lisa jalg“.',
+    title: 'Plussjalg',
+    what: 'Leia {ref} plussjalg (+).',
+    refFallback: 'toitepistiku',
+    why: 'Toide tuleb plaadile selle jala kaudu; sealt algab mõõtmine.',
+    how: [
+      'Otsi pistiku juurest märki +, VIN, 5V või punast juhet.',
+      'Märgi puudumisel on suure vaskpinnaga ühendatud jalg tavaliselt maandus, teine on +.',
+      'Vali see jalg korpusel.',
+    ].join('\n'),
   },
   ground: {
     title: 'Maandus',
     what: 'Määra esimene maanduspunkt.',
     why: 'Must sond on järgmiste näitude võrdluspunkt.',
     how: [
-      'Leia jalg, mille juures on plaadil GND või ⏚.',
+      'Vali toitepistiku miinusjalg (−) või GND-märgiga jalg.',
       'Ava võrgusilt ja vali roll „Maandus“.',
       'Vali Mõõda-plokis musta sondi rida.',
     ].join('\n'),
@@ -223,15 +229,15 @@ export const guideEt = {
     },
   },
   continuity: {
-    title: 'Läbivus',
-    what: 'Mõõda läbivus {ref} ja {at} vahel.',
-    why: 'Piiks võib kostuda ka läbi komponendi.',
+    title: 'Lühisekontroll',
+    what: 'Kontrolli, et toite + ja − vahel pole lühist.',
+    why: 'Lühisega plaati ei tohi toite alla panna.',
     how: [
       'Veendu, et plaat on pingeta.',
       'Ava Piiks, klõpsa {ref}, siis {at}.',
-      'Piiksub → „Ainult mõõtmine“ (Shift+Enter), vaikus → „Ei piiksu“.',
+      'Vaikus → „Ei piiksu“ (N). Pidev piiks → „Ainult mõõtmine“ (Shift+Enter).',
     ].join('\n'),
-    shortHow: 'Piiks: ankur → teine jalg (Shift+Enter)',
+    shortHow: 'Piiks: vaikus → „Ei piiksu“ (N), pidev piiks → „Ainult mõõtmine“ (Shift+Enter).',
     help: {
       question: 'Mis sümbol on praegu multimeetri ekraanil?',
       place: 'Vaata märgitud komponente.',
@@ -239,25 +245,24 @@ export const guideEt = {
     },
     reflects: {
       beep: {
-        question: 'Piiksus. Mida sa nende kahe jala kohta nüüd tead ja mida veel mitte?',
+        question: 'Piiksus. Kas piiks oli pidev või kohe vaikiv?',
         answer:
-          'Nende vahel on madal takistus. Kas see on otse vaskrada või madala takistusega komponent, seda näit üksi ei ütle.',
+          'Pidev piiks: plaadil on arvatavasti lühis, ära ühenda toidet. Lühike piiks, mis kohe vaikib, on sisendi kondensaatori laadimine.',
       },
       silent: {
-        question: 'Ei piiksunud. Mida see näit tõendab ja mida mitte?',
-        answer:
-          'Otsest madala takistusega teed pole. Jalad võivad siiski olla seotud komponendi kaudu.',
+        question: 'Ei piiksunud. Mida see tõendab ja mida mitte?',
+        answer: 'Toite + ja − vahel pole lühist. Plaat võib siiski mujal vigane olla.',
       },
     },
   },
   connect: {
     title: 'Ühendus',
-    what: 'Märgi kindlaks tehtud ühendus.',
-    why: 'Hiljem näed, miks {ref} ja {at} on samas võrgus.',
+    what: 'Leia jalg, kuhu {ref} edasi läheb.',
+    why: 'Nii näed hiljem, kuhu maandus plaadil jõuab.',
     how: [
-      'Kontrolli, et paar piiksub.',
-      'Kinnita seos vaskraja või skeemi järgi.',
-      'Vali „Piiksub ja ühenda“ (Enter).',
+      'Ava Piiks; must sond jääb {ref} peale.',
+      'Puuduta punasega jalga, kuhu rada viib.',
+      'Piiksub → „Piiksub ja ühenda“ (Enter).',
     ].join('\n'),
     shortHow: 'Piiksub ja ühenda (Enter).',
     more: 'Kahtluse korral vali „Ainult mõõtmine“ (Shift+Enter).',

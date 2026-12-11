@@ -40,6 +40,8 @@ export const uiFeatures = (
       openComponentRecognition,
       openContinuity: (snapshot, ref, at) =>
         openMeasurement(snapshot, { at, ref, mode: 'continuity' }),
+      openShortCheck: (snapshot, ref, at) =>
+        openMeasurement(snapshot, { at, ref, mode: 'continuity', connect: false }),
       openSafetyMeasurement: openMeasurement,
       formatSafetyReading: formatReading,
       openNetRole,

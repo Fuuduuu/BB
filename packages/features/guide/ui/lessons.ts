@@ -3,10 +3,12 @@ import type { EndRef, MeasuredPin } from '@pcbk/domain';
 import { boardPads } from '@pcbk/domain/geometry';
 import { endKey, pinKey, safetyRows } from '@pcbk/domain/rules';
 import type { SafetyTarget } from '@pcbk/domain/rules';
-import type { Selection } from '@pcbk/ui';
 import type { LessonEvidence, LessonOpenResult, LessonSpec, LessonTarget } from '../contract';
 import { guideEt as text } from './i18n/et';
+import { findPin, hasPin, lessonIds } from './power-path-targets';
 import { activePhoto, practiceBoard } from './practice';
+
+export { lessonIds, lessonTargets } from './power-path-targets';
 
 type TraceFrom = { end: EndRef } | { connectionId: string };
 type Connection = Snapshot['doc']['connections'][number];
@@ -19,6 +21,7 @@ export interface GuideOpeners {
   openComponentRecognition?(snapshot: Snapshot): boolean;
   openOwnPin(snapshot: Snapshot, componentId: string, pin?: MeasuredPin): boolean;
   openContinuity?(snapshot: Snapshot, ref: MeasuredPin, at: MeasuredPin): boolean;
+  openShortCheck?(snapshot: Snapshot, ref: MeasuredPin, at: MeasuredPin): boolean;
   openSafetyMeasurement?(
     snapshot: Snapshot,
     pair: { at: MeasuredPin; ref: MeasuredPin; mode: 'resistance' | 'diode' },
@@ -32,19 +35,6 @@ export interface GuideOpeners {
   photoDigest?(photoId: string): Promise<string | null>;
 }
 
-export const lessonIds = {
-  prepare: 'guide.prepare',
-  photo: 'photo.image',
-  calibrate: 'photo.calibrate',
-  place: 'components.place',
-  pins: 'components.pins',
-  ground: 'nets.ground',
-  continuity: 'measurements.continuity',
-  connect: 'measurements.connect',
-  trace: 'connections.trace',
-  safety: 'guide.safety',
-} as const;
-
 export const projectTarget: LessonTarget = { kind: 'project' };
 
 export function findTargetPad(snapshot: Snapshot, target: LessonTarget) {
@@ -53,55 +43,6 @@ export function findTargetPad(snapshot: Snapshot, target: LessonTarget) {
   const component = snapshot.doc.components.find(({ id }) => id === c);
   if (!component?.board || !component.pins.some((pin) => pin.id === p && pin.uid === uid)) return;
   return boardPads(component.board, [p], snapshot.doc.scale.pxPerMm)[0];
-}
-
-export function lessonTargets(
-  snapshot: Snapshot,
-  selection: Selection,
-  groundPin: MeasuredPin | null = null,
-  practice = false,
-): ReadonlyMap<string, LessonTarget> {
-  const targets = new Map<string, LessonTarget>();
-  const selected = selection.items.find((item) => item.kind === 'component' || item.kind === 'pin');
-  const selectedId = selected?.kind === 'pin' ? selected.componentId : selected?.id;
-  const component = snapshot.doc.components.find((part) =>
-    practice ? part.ref === practiceBoard.component : part.id === selectedId,
-  );
-  const selectedPin =
-    selected?.kind === 'pin' ? findPin(snapshot, selected.componentId, selected.id) : undefined;
-  if (component) {
-    const componentTarget: LessonTarget = { kind: 'component', id: component.id };
-    targets.set(lessonIds.place, componentTarget);
-    const pin = practice ? findPin(snapshot, component.id, practiceBoard.pin) : selectedPin;
-    targets.set(lessonIds.pins, pin ? { kind: 'pin', pin } : componentTarget);
-  }
-
-  const ground = practice ? findPin(snapshot, component?.id, '2') : (groundPin ?? selectedPin);
-  if (ground) targets.set(lessonIds.ground, { kind: 'pin', pin: ground });
-  const ref = practice ? ground : groundPin;
-  const diode = practice
-    ? snapshot.doc.components.find(({ ref, board }) => ref === 'D1' && board)
-    : undefined;
-  const cathode = diode?.pins.find(({ name }) => name === 'K');
-  const practiceAt = diode && cathode && { c: diode.id, p: cathode.id, uid: cathode.uid };
-  const at = practice ? practiceAt : selectedPin;
-  if (ref && at && ref.uid !== at.uid && hasPin(snapshot, ref)) {
-    const pair = { kind: 'pair', ref, at } as const;
-    targets.set(lessonIds.continuity, pair);
-    targets.set(lessonIds.connect, pair);
-    targets.set(lessonIds.trace, pair);
-  }
-  return targets;
-}
-
-function findPin(snapshot: Snapshot, componentId: string | undefined, pinId: string) {
-  const component = snapshot.doc.components.find(({ id }) => id === componentId);
-  const pin = component?.pins.find(({ id }) => id === pinId);
-  return component && pin ? { c: component.id, p: pin.id, uid: pin.uid } : undefined;
-}
-
-function hasPin(snapshot: Snapshot, pin: MeasuredPin) {
-  return findPin(snapshot, pin.c, pin.p)?.uid === pin.uid;
 }
 
 export function pinLabel(snapshot: Snapshot, pin: Pick<MeasuredPin, 'c' | 'p'>) {
@@ -181,24 +122,32 @@ export function measurementHow(snapshot: Snapshot, target: LessonTarget, practic
   return readings.every(({ at }) => network(at) === targetNetwork) ? 'short' : 'target';
 }
 
-function continuityEvidence(
+type PairTarget = Extract<LessonTarget, { kind: 'pair' }>;
+
+function pairEvidence(
   snapshot: Snapshot,
-  target: LessonTarget,
-  practice: boolean,
+  target: PairTarget,
+  measurementId: string,
 ): LessonEvidence {
-  if (target.kind !== 'pair')
-    return { status: 'pending', missing: practice ? text.missingCathode : text.missingPair };
-  const recorded = latestPairReading(snapshot, target);
-  if (practice && recorded?.beep === false)
-    return { status: 'pending', missing: text.unexpectedReading };
-  if (!recorded) return { status: 'pending', missing: text.continuity.title };
   const netKey = pinNet(snapshot, target.at);
   return {
     status: 'done',
     evidence: `${pinLabel(snapshot, target.ref)} · ${pinLabel(snapshot, target.at)}`,
-    measurementId: recorded.id,
+    measurementId,
     measuredNetKeys: netKey ? [netKey] : [],
   };
+}
+
+function shortCheckMissing(target: LessonTarget) {
+  return target.kind === 'pin' ? text.missingGround : text.missingPlus;
+}
+
+function continuityEvidence(snapshot: Snapshot, target: LessonTarget): LessonEvidence {
+  if (target.kind !== 'pair') return { status: 'pending', missing: shortCheckMissing(target) };
+  const reading = latestPairReading(snapshot, target);
+  return reading
+    ? pairEvidence(snapshot, target, reading.id)
+    : { status: 'pending', missing: text.continuity.title };
 }
 
 export function pairConnection(snapshot: Snapshot, target: LessonTarget) {
@@ -213,18 +162,14 @@ export function pairConnection(snapshot: Snapshot, target: LessonTarget) {
   });
 }
 
-function connectEvidence(
-  snapshot: Snapshot,
-  target: LessonTarget,
-  practice: boolean,
-): LessonEvidence {
+function connectEvidence(snapshot: Snapshot, target: PairTarget): LessonEvidence {
   const reading = latestPairReading(snapshot, target);
   const connection = pairConnection(snapshot, target);
   if (connection && reading?.beep === false)
     return { status: 'pending', missing: text.connectUnexpected };
   if (!connection || reading?.beep !== true)
     return { status: 'pending', missing: text.connect.what };
-  return continuityEvidence(snapshot, target, practice);
+  return pairEvidence(snapshot, target, reading.id);
 }
 
 function connectionNet(snapshot: Snapshot, connection: Connection) {
@@ -307,17 +252,20 @@ export function createLessons(
   practiceFor: (snapshot: Snapshot) => boolean = () => false,
   safetyTargets: () => readonly SafetyTarget[] = () => [],
 ): readonly LessonSpec[] {
-  function openPair(snapshot: Snapshot, target: LessonTarget): LessonOpenResult {
-    if (target.kind !== 'pair')
-      return {
-        opened: false,
-        reason: practiceFor(snapshot) ? text.missingCathode : text.missingPair,
-      };
+  const missingRoute = (snapshot: Snapshot) =>
+    practiceFor(snapshot) ? text.missingCathode : text.missingRoutePin;
+  function openPair(
+    snapshot: Snapshot,
+    target: LessonTarget,
+    open: GuideOpeners['openContinuity'],
+    missing: string,
+  ): LessonOpenResult {
+    if (target.kind !== 'pair') return { opened: false, reason: missing };
     return ownerResult(
       target.ref.uid !== target.at.uid &&
         hasPin(snapshot, target.ref) &&
         hasPin(snapshot, target.at) &&
-        (openers.openContinuity?.(snapshot, target.ref, target.at) ?? false),
+        (open?.(snapshot, target.ref, target.at) ?? false),
     );
   }
   return [
@@ -426,8 +374,9 @@ export function createLessons(
       reflect: text.continuity.reflects.beep,
       question: { text: text.continuity.what, why: text.continuity.why },
       outcomes: { recorded: { answer: text.done, next: text.connect.what } },
-      evidence: (snapshot, target) => continuityEvidence(snapshot, target, practiceFor(snapshot)),
-      open: openPair,
+      evidence: continuityEvidence,
+      open: (snapshot, target) =>
+        openPair(snapshot, target, openers.openShortCheck, shortCheckMissing(target)),
     },
     {
       id: lessonIds.connect,
@@ -438,8 +387,12 @@ export function createLessons(
       question: { text: text.connect.what, why: text.connect.why },
       outcomes: { connected: { answer: text.done, next: text.trace.what } },
       hints: [{ text: text.connect.more }],
-      evidence: (snapshot, target) => connectEvidence(snapshot, target, practiceFor(snapshot)),
-      open: openPair,
+      evidence: (snapshot, target) =>
+        target.kind === 'pair'
+          ? connectEvidence(snapshot, target)
+          : { status: 'pending', missing: missingRoute(snapshot) },
+      open: (snapshot, target) =>
+        openPair(snapshot, target, openers.openContinuity, missingRoute(snapshot)),
     },
     {
       id: lessonIds.trace,
@@ -450,10 +403,13 @@ export function createLessons(
       question: { text: text.trace.what, why: text.trace.why },
       outcomes: { traced: { answer: text.done, next: text.safetyEvidence.what } },
       hints: [{ text: text.trace.more }],
-      evidence: traceEvidence,
+      evidence: (snapshot, target) =>
+        target.kind === 'pair'
+          ? traceEvidence(snapshot, target)
+          : { status: 'pending', missing: missingRoute(snapshot) },
       open(snapshot, target) {
-        if (target.kind !== 'pair' || !hasPin(snapshot, target.at))
-          return { opened: false, reason: text.missingPin };
+        if (target.kind !== 'pair') return { opened: false, reason: missingRoute(snapshot) };
+        if (!hasPin(snapshot, target.at)) return { opened: false, reason: text.missingPin };
         const connection = undrawnConnection(snapshot, target.at);
         const from = connection
           ? { connectionId: connection.id }

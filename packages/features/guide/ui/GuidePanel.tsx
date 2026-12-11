@@ -143,23 +143,25 @@ export function GuidePanel({
   const showToolSettings = !savedTools.saved || editingTools;
   const needsSafety = preparation && !done;
   const setupTool = calibrating ? text.calibrate.action : placing ? text.library : undefined;
-  function fillPair(line: string) {
+  function fillTarget(line: string) {
+    if (pins && line.includes('{ref}')) {
+      const id =
+        target.kind === 'pin' ? target.pin.c : target.kind === 'component' ? target.id : null;
+      const ref = snapshot.doc.components.find((component) => component.id === id)?.ref;
+      return line.replace('{ref}', () => ref ?? text.pins.refFallback);
+    }
     return target.kind === 'pair'
       ? line
           .replace('{ref}', () => pinLabel(snapshot, target.ref))
           .replace('{at}', () => pinLabel(snapshot, target.at))
           .replace('{start}', () => traceStartLabel(snapshot, target))
-      : line
-          .replace(' {ref} ja {at} vahel', '')
-          .replace('{ref}', 'must sond')
-          .replace('{at}', 'teine jalg');
+      : line.replace('{ref}', 'must sond').replace('{at}', 'teine jalg');
   }
   const missingTarget = (beepLesson || trace) && target.kind !== 'pair';
-  const what = missingTarget
-    ? practice
-      ? text.missingCathode
-      : text.missingPair
-    : fillPair(lesson?.what ?? text.finished);
+  const what =
+    missingTarget && result?.evidence.status === 'pending'
+      ? result.evidence.missing
+      : fillTarget(lesson?.what ?? text.finished);
   const help =
     pins && !practice
       ? text.boardPinHelp
@@ -193,7 +195,7 @@ export function GuidePanel({
       : continuity
         ? text.continuity.shortHow
         : text.ground.shortHow;
-  const multilineHow = calibrating || placing || ground || beepLesson || trace;
+  const multilineHow = calibrating || placing || pins || ground || beepLesson || trace;
   const howLines =
     how === 'short'
       ? [shortHow]
@@ -298,7 +300,7 @@ export function GuidePanel({
             {practice && placing && <p>{lesson.question.text}</p>}
             <p className="pcbk-guide__why">
               <b>{text.why} · </b>
-              <span>{fillPair(lesson.why)}</span>
+              <span>{fillTarget(lesson.why)}</span>
             </p>
             {connect && readingBeep !== undefined && (
               <p>
@@ -307,7 +309,7 @@ export function GuidePanel({
             )}
             {connect && connected && (
               <p>
-                {text.connectionLabel} · {fillPair('{ref} → {at}')}
+                {text.connectionLabel} · {fillTarget('{ref} → {at}')}
               </p>
             )}
             {(!done || trace) && !missingTarget && (
@@ -326,7 +328,7 @@ export function GuidePanel({
                 ) : (
                   <ol className="pcbk-guide__how" aria-label={text.how}>
                     {howLines.map((line) => (
-                      <li key={line}>{fillPair(line)}</li>
+                      <li key={line}>{fillTarget(line)}</li>
                     ))}
                   </ol>
                 )}
@@ -360,9 +362,7 @@ export function GuidePanel({
                 </div>
               </div>
             )}
-            {unexpected && (
-              <p role="status">{connect ? text.connectUnexpected : text.unexpectedReading}</p>
-            )}
+            {connect && unexpected && <p role="status">{text.connectUnexpected}</p>}
             {help && (!done || hintStep > 0) && (
               <div className="pcbk-guide__group">
                 {hintStep > 0 && (
@@ -370,7 +370,7 @@ export function GuidePanel({
                     {[help.question, help.place, help.answer].slice(0, hintStep).map((value, i) => (
                       <li key={value}>
                         <b>{text.helpLabels[i]} · </b>
-                        <span>{missingTarget && i === 2 ? what : fillPair(value)}</span>
+                        <span>{missingTarget && i === 2 ? what : fillTarget(value)}</span>
                       </li>
                     ))}
                   </ol>

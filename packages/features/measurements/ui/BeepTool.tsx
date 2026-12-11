@@ -73,7 +73,7 @@ function record(api: ToolApi, ids: IdGen, beep: boolean, connect: boolean) {
     updateBeep({ lastMeasurementId: null, error: commandError(result.error) });
     return;
   }
-  updateBeep({ target: null });
+  updateBeep({ target: null, allowConnect: closedBeepTarget.allowConnect });
 }
 
 function recordNoBeepKey(event: KeyboardEvent, api: ToolApi, ids: IdGen): boolean {
@@ -146,7 +146,7 @@ function Action({
 function BeepHud({ api, ids, view }: { api: ToolApi; ids: IdGen; view: ProbeView }) {
   const engine = useEngine();
   const snapshot = useSnapshot((current) => current);
-  const { target, targetAt, targetPad, focusTarget, guard } = useBeepStore();
+  const { target, targetAt, targetPad, focusTarget, allowConnect, guard } = useBeepStore();
   const heading = useId();
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -221,15 +221,18 @@ function BeepHud({ api, ids, view }: { api: ToolApi; ids: IdGen; view: ProbeView
           </>
         ) : (
           <>
-            <Action
-              label={text.connect}
-              shortcut="Enter"
-              primary
-              run={() => record(api, ids, true, true)}
-            />
+            {allowConnect && (
+              <Action
+                label={text.connect}
+                shortcut="Enter"
+                primary
+                run={() => record(api, ids, true, true)}
+              />
+            )}
             <Action
               label={text.measureOnly}
               shortcut="Shift+Enter"
+              primary={!allowConnect}
               run={() => record(api, ids, true, false)}
             />
             <Action label={text.noBeep} shortcut="N" run={() => record(api, ids, false, false)} />
@@ -272,16 +275,22 @@ function createBeepTool(ids: IdGen, view: ProbeView): CanvasTool {
       if (!finished || finished.dragged || moved(finished.screen, screen)) return;
       const { contact, pad, shift } = finished;
       if (!resolveContact(api.snapshot(), contact)) return;
-      const { anchor } = getBeep();
+      const { anchor, target, allowConnect } = getBeep();
       if (!anchor || shift) {
         updateBeep({ ...closedBeepTarget, anchor: contact, anchorPad: pad });
       } else if (anchor.uid !== contact.uid) {
-        updateBeep({ ...closedBeepTarget, target: contact, targetAt: world, targetPad: pad });
+        updateBeep({
+          ...closedBeepTarget,
+          target: contact,
+          targetAt: world,
+          targetPad: pad,
+          allowConnect: target?.uid !== contact.uid || allowConnect,
+        });
       }
     },
     onKey(event, api) {
       if (event.altKey) return false;
-      const { target, guard } = getBeep();
+      const { target, guard, allowConnect } = getBeep();
       if (event.key === 'Escape' && !event.shiftKey) {
         if (event.repeat) return true;
         if (target || guard) {
@@ -306,7 +315,7 @@ function createBeepTool(ids: IdGen, view: ProbeView): CanvasTool {
           if (event.shiftKey) return false;
           connectGuarded(api, ids);
         } else {
-          record(api, ids, true, !event.shiftKey);
+          record(api, ids, true, allowConnect && !event.shiftKey);
         }
         return true;
       }

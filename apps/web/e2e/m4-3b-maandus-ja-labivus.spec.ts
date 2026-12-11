@@ -139,19 +139,22 @@ async function recordContinuity(page: Page, result: 'Ainult mõõtmine' | 'Ei pi
     .click();
 }
 
-async function capture(page: Page, directory: string, state: 3 | 4 | 7, theme: Theme) {
+async function openShortCheck(page: Page) {
   const guide = guidePanel(page);
   await expect(
-    guide.getByRole('heading', { name: 'Mõõda läbivus J1.2 ja D1.1 vahel.' }),
+    guide.getByRole('heading', { name: 'Kontrolli, et toite + ja − vahel pole lühist.' }),
   ).toBeVisible();
-  await expect(guide.getByText('Piiks võib kostuda ka läbi komponendi.')).toBeVisible();
+  await expect(guide.getByText('Lühisega plaati ei tohi toite alla panna.')).toBeVisible();
   await guide.getByRole('button', { name: 'Ava Piiks' }).click();
   await expect(
     board(page).locator('[data-probe-mark=black]').getByText('MUST · J1.2'),
   ).toBeVisible();
   await expect(
-    board(page).locator('[data-probe-mark=red]').getByText('PUNANE · D1.1'),
+    board(page).locator('[data-probe-mark=red]').getByText('PUNANE · J1.1'),
   ).toBeVisible();
+}
+
+async function capture(page: Page, directory: string, state: 3 | 4 | 7, theme: Theme) {
   await expect(page.getByRole('banner').getByRole('status')).toHaveText(/^Salvestatud/);
   const themeName = theme === 'Hele' ? 'light' : 'dark';
   await page.screenshot({
@@ -172,33 +175,43 @@ test('guide_shows_measurement_states_in_both_themes', async ({ page }, testInfo)
       await placeFromLibrary(own, 'Pinnirida 1×N', [0.26, 0.39]);
       await placeFromLibrary(own, 'LED SMD', [0.65, 0.39]);
       await own.getByRole('tab', { name: 'Plaat', exact: true }).click();
-      await selectPin(own, 'J1', '2');
+      await selectPin(own, 'J1', '1');
       await nextLesson(own).click();
       await guidePanel(own).getByRole('button', { name: 'Jah, see' }).click();
       await nextLesson(own).click();
+      await selectPin(own, 'J1', '2');
       await assignGround(own);
       await selectPin(own, 'D1', '1');
 
-      // Build up measurement history without completing the lesson's J1.2–D1.1 pair.
+      // Build up measurement history at the plus pin without completing the short check.
       await own.keyboard.press('b');
-      await selectPin(own, 'J1', '1');
       await selectPin(own, 'D1', '1');
+      await selectPin(own, 'J1', '1');
       await recordContinuity(own, 'Ainult mõõtmine');
       const how = guidePanel(own).getByRole('list', { name: 'Kuidas' });
       await expect(how.getByRole('listitem')).toHaveText([
-        'Piiks: ankur → teine jalg (Shift+Enter)',
+        'Piiks: vaikus → „Ei piiksu“ (N), pidev piiks → „Ainult mõõtmine“ (Shift+Enter).',
       ]);
+      await openShortCheck(own);
       await capture(own, directory, 3, theme);
 
-      // Store a measurement at another net without recording the reference pair.
-      await selectPin(own, 'J1', '1', true);
+      // Store a measurement at another net without recording the short-check pair.
+      await selectPin(own, 'D1', '1', true);
       await selectPin(own, 'D1', '2');
       await recordContinuity(own, 'Ainult mõõtmine');
       await expect(how).toHaveCount(0);
       await expect(guidePanel(own).getByText('Näita, kuidas', { exact: true })).toBeVisible();
+      await openShortCheck(own);
       await capture(own, directory, 4, theme);
       await guidePanel(own).getByText('Näita, kuidas', { exact: true }).click();
       await expect(how.getByRole('listitem')).toHaveCount(3);
+      await openShortCheck(own);
+      await selectPin(own, 'J1', '1');
+      await own.keyboard.press('Enter');
+      await expect(
+        guidePanel(own).getByText('Piiksus. Kas piiks oli pidev või kohe vaikiv?', { exact: true }),
+      ).toBeVisible();
+      await expect(board(own).locator('[data-layer="connections.airLines"] line')).toHaveCount(0);
     });
     await test.step(`Harjutusplaadi olek 7, ${theme}`, async () => {
       const practice = page;
@@ -215,16 +228,20 @@ test('guide_shows_measurement_states_in_both_themes', async ({ page }, testInfo)
       await guide.getByRole('button', { name: 'Näita vihjet' }).click();
       await guide.getByRole('button', { name: 'Näita kohta' }).click();
       await expect(guide.getByText('Vaata märgitud komponente.')).toBeVisible();
-      await guide.getByRole('button', { name: 'Ava Piiks' }).click();
-      await recordContinuity(practice, 'Ei piiksu');
-      await expect(guide.getByText('Salvestasid „Ei piiksu“. Ootasid piiksu.')).toBeVisible();
       await expect(guide.getByText('Mis sümbol on praegu multimeetri ekraanil?')).toBeVisible();
+      const uncertain = guide.getByRole('button', { name: 'Ma ei saanud kindlat näitu' });
+      await expect(uncertain).toBeVisible();
+      await uncertain.click();
       await expect(guide.getByRole('button', { name: 'Näita kohta' })).toBeVisible();
-      await expect(guide.getByRole('button', { name: 'Ma ei saanud kindlat näitu' })).toBeVisible();
       await expect(guide.getByText('Vaata märgitud komponente.')).toHaveCount(0);
       await expect(guide.getByRole('list', { name: 'Kuidas' }).getByRole('listitem')).toHaveCount(
         3,
       );
+      await openShortCheck(practice);
+      await recordContinuity(practice, 'Ei piiksu');
+      await expect(
+        guide.getByText('Ei piiksunud. Mida see tõendab ja mida mitte?', { exact: true }),
+      ).toBeVisible();
       await capture(practice, directory, 7, theme);
     });
   }

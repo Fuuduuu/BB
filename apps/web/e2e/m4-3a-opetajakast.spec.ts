@@ -83,7 +83,7 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
 
   await header(page).click();
   const collapsed = panel.getByRole('button', { expanded: false });
-  await expect(collapsed).toContainText('Leia komponendilt mõõdetav jalg.');
+  await expect(collapsed).toContainText('Leia J1 plussjalg (+).');
   await expect(panel.getByRole('list', { name: 'Kuidas' })).toBeHidden();
   await capturePair(page, '01-kitsas');
   await collapsed.press('Enter');

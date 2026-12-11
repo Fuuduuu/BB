@@ -69,7 +69,13 @@ export function openMeasurement(
     at,
     ref,
     mode,
-  }: { at: MeasuredPin; ref: MeasuredPin; mode: 'continuity' | 'resistance' | 'diode' },
+    connect = true,
+  }: {
+    at: MeasuredPin;
+    ref: MeasuredPin;
+    mode: 'continuity' | 'resistance' | 'diode';
+    connect?: boolean;
+  },
 ): boolean {
   const session = useSessionStore.getState();
   if (
@@ -100,7 +106,7 @@ export function openMeasurement(
   const targetAt = probePosition(snapshot, at, null, view)?.at ??
     probePosition(snapshot, ref, null, view)?.at ?? { x: 0, y: 0 };
   session.setToolId(BEEP_TOOL_ID);
-  startBeepPair(ref, at, targetAt);
+  startBeepPair(ref, at, targetAt, connect);
   return true;
 }
 

@@ -302,7 +302,7 @@ Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-u
 | `photo.calibrate` | Määra foto mõõtkava. | Siis tulevad korpused fotol õiges suuruses ja jalad langevad padjanditele. | Mõõda joonlauaga plaadi üks serv. Klõpsa fotol sama serva kaks otsa (K). Sisesta pikkus sentimeetrites ja vajuta „Kalibreeri“. | Aktiivsel fotol on kalibreeritud mõõtkava; alumine riba näitab px/mm, mitte „Kalibreerimata“. Joonduse „Kasuta mõõtkavaks“ annab sama tõendi. |
 | `components.place` | Muutmata. | Muutmata. | Vali Teegist pistiku korpus. Klõpsa fotol pistiku kohale; enne klõpsu pöörab eelvaadet (R). Kuju äratundmiseks ava „Kuidas ära tunda?“. | Muutmata. |
 
-`photo.calibrate` „Täpsemaks“ rida: „Joonlauata: paiguta kiip, joonda see kahe jalaga (A) ja vali „Kasuta mõõtkavaks“.“ Kui harjutusplaat toob mõõtkava kaasa, on tund kohe tehtud; mustand kontrollib, kas see nii on. Vaike- või kalibreerimata mõõtkava tundi tehtuks ei loe.
+`photo.calibrate` „Täpsemaks“ rida: „Joonlauata: paiguta kiip, joonda see kahe jalaga (A) ja vali „Kasuta mõõtkavaks“.“ Harjutusfoto mõõtkava kaasa ei too; harjutusplaadil ütleb „Kuidas“ esimene rida plaadi pika serva pikkuse 10,66 cm ([M4-5e](../tasks/M4-5e.md) otsus 4). Vaike- või kalibreerimata mõõtkava tundi tehtuks ei loe.
 
 **Pööramise rida.** Kui tunni `components.place` tõend tekib, näitab tund rida „Vale nurk? Vajuta Esc ja siis R.“ Paigutusrežiimis pöörab `R` järgmise koopia eelvaadet, seepärast nimetab rida enne `Esc`-i. Rida jääb nähtavale, kuni õppija liigub järgmisse tundi (nagu R4 küsimus).
 

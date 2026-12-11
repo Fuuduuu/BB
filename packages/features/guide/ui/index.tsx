@@ -31,6 +31,7 @@ import './guide-panel.css';
 export function createGuideUi(openers: GuideOpeners): UiModule {
   const lessons = createLessons(openers, practiceFor);
   const placeStep = lessons.findIndex((lesson) => lesson.id === lessonIds.place);
+  const shortStep = lessons.findIndex((lesson) => lesson.id === lessonIds.continuity);
   const groundStep = lessons.findIndex((lesson) => lesson.id === lessonIds.ground);
   const sessionDefaults = {
     visible: false,
@@ -100,6 +101,15 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     );
   }
 
+  function readPath(snapshot: Snapshot, current: typeof sessionDefaults) {
+    const practice = practiceFor(snapshot);
+    const targets = targetsFor(snapshot, current.powerConnectorId, practice);
+    const pair = targets.get(lessonIds.continuity);
+    const short = current.step >= shortStep && pair ? latestPairReading(snapshot, pair) : undefined;
+    const stopped = short?.beep === true;
+    return { practice, targets, pair, short, stopped, step: stopped ? shortStep : current.step };
+  }
+
   function useProgress() {
     const snapshot = useSnapshot((value) => value);
     const current = useStore(state);
@@ -107,10 +117,9 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     useEffect(() => {
       if (photoId !== undefined) requestDigest(snapshot.sessionId, photoId);
     }, [snapshot.sessionId, photoId, current.digestSession]);
-    const practice = practiceFor(snapshot);
-    const targets = targetsFor(snapshot, current.powerConnectorId, practice);
+    const { practice, targets, pair, short, stopped, step } = readPath(snapshot, current);
     const progress = guideProgress(snapshot, lessons, targets, current);
-    const activeId = lessons[current.step]?.id;
+    const activeId = lessons[step]?.id;
     const target = targets.get(activeId ?? '') ?? projectTarget;
     const placed = targets.get(lessonIds.place);
     const placedId = placed?.kind === 'component' ? placed.id : null;
@@ -128,7 +137,7 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
     let confirmationLabel: string | null = null;
     let done = progress.done;
     const visibleLessons = progress.lessons.map((item) => {
-      if (item.id !== lessonIds.ground || item.evidence.status !== 'done') return item;
+      if (stopped || item.id !== lessonIds.ground || item.evidence.status !== 'done') return item;
       if (current.step > groundStep || (current.step === groundStep && !needsConfirmation))
         return item;
       if (needsConfirmation) confirmationLabel = item.evidence.evidence;
@@ -140,12 +149,15 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
       target,
       snapshot,
       practice,
+      short,
+      stopped,
+      step,
+      hasPowerPair: pair?.kind === 'pair',
       progress: { ...progress, done, lessons: visibleLessons },
     };
   }
 
-  function nextLesson(snapshot: Snapshot) {
-    const step = state.getState().step + 1;
+  function moveToStep(snapshot: Snapshot, step: number) {
     state.setState({
       step,
       hintStep: 0,
@@ -155,6 +167,19 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
       unexpectedId: null,
       manualHint: false,
     });
+  }
+
+  function nextLesson(snapshot: Snapshot) {
+    const path = readPath(snapshot, state.getState());
+    const lesson = lessons[path.step];
+    if (path.stopped || !lesson) return;
+    if (
+      lesson.id === lessonIds.place &&
+      path.pair?.kind !== 'pair' &&
+      !snapshot.doc.guide.skipped.includes(lessonIds.place)
+    )
+      return;
+    moveToStep(snapshot, path.step + 1);
   }
 
   function hintTarget(
@@ -174,19 +199,31 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
   function Panel() {
     const engine = useEngine();
     const current = useStore(state);
-    const { progress, confirmationLabel, target, snapshot, practice } = useProgress();
-    const lesson = lessons[current.step];
+    const {
+      progress,
+      confirmationLabel,
+      target,
+      snapshot,
+      practice,
+      short,
+      stopped,
+      step,
+      hasPowerPair,
+    } = useProgress();
+    useLayoutEffect(() => {
+      if (step < current.step) moveToStep(snapshot, step);
+    }, [step, current.step, snapshot]);
+
+    const lesson = lessons[step];
     const connecting = lesson?.id === lessonIds.connect;
     const power = lesson?.id === lessonIds.power;
     const keypoints = lesson?.id === lessonIds.keypoints;
-    const shortCheck = lesson?.id === lessonIds.continuity;
     const readingTrail = keypoints
       ? keyPointReading(snapshot, target, practice)
       : connecting || power
-        ? trailStatus(snapshot, target)
+        ? trailStatus(snapshot, target, practice)
         : undefined;
     const connected = !!readingTrail && !!pairConnection(snapshot, readingTrail.pair);
-    const short = shortCheck ? latestPairReading(snapshot, target) : undefined;
     const shortAnswer = !short
       ? undefined
       : short.beep
@@ -220,10 +257,9 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
         (!session.prepared && !fresh.doc.guide.skipped.includes(lessonIds.prepare))
       )
         return { opened: false as const, reason: text.safety };
-      const pair = targetsFor(fresh, session.powerConnectorId, practiceFor(fresh)).get(
-        lessonIds.continuity,
-      );
+      const { pair, step } = readPath(fresh, session);
       if (
+        step !== shortStep ||
         pair?.kind !== 'pair' ||
         target.kind !== 'pair' ||
         pair.at.uid !== target.at.uid ||
@@ -252,9 +288,12 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
 
     return (
       <GuidePanel
-        key={current.step}
+        key={step}
         lesson={lesson}
         target={target}
+        snapshot={snapshot}
+        hasPowerPair={hasPowerPair}
+        shortStopped={stopped}
         hintTarget={lesson ? hintTarget(snapshot, lesson.id, target, practice) : undefined}
         practice={practice}
         connected={connected}
@@ -329,13 +368,13 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
         render: function Target({ snapshot, zoom }) {
           const current = useStore(state);
           if (!current.visible) return null;
-          const lesson = lessons[current.step];
-          if (!lesson || (current.step !== groundStep && current.hintStep < 2)) return null;
-          const practice = practiceFor(snapshot);
-          const target = targetsFor(snapshot, current.powerConnectorId, practice).get(lesson.id);
+          const { step, practice, targets } = readPath(snapshot, current);
+          const lesson = lessons[step];
+          if (!lesson || (step !== groundStep && current.hintStep < 2)) return null;
+          const target = targets.get(lesson.id);
           if (!target || (target.kind !== 'pin' && target.kind !== 'pair')) return null;
           const needsConfirmation =
-            current.step === groundStep &&
+            step === groundStep &&
             target.kind === 'pin' &&
             current.entryGroundUids.has(target.pin.uid) &&
             !current.confirmed &&

@@ -50,7 +50,8 @@ export const guideEt = {
   connectionLabel: 'Ühendus',
   beeped: 'Piiksus',
   silent: 'Ei piiksunud',
-  finished: 'Toiteta õpitee on läbitud.',
+  finished: (done: number, total: number, skipped: number) =>
+    `Õpitee lõpp: tehtud ${done}/${total}, vahele jäetud ${skipped}.`,
   missingConnector: 'Paiguta toitepistik, millel on + ja − jalg.',
   missingPracticePart: (ref: string) => `Paiguta ${ref}, et seda mõõta.`,
   missingKeyPoints: 'Paiguta Teegist kiip või regulaator, mille toitejalga mõõta.',
@@ -66,9 +67,11 @@ export const guideEt = {
     why: 'Laetud kondensaator või patarei võib rikkuda mõõteriista ja moonutada näite.',
     how: [
       'Eemalda toide ja patarei.',
-      'Tühjenda suured kondensaatorid lühistades klemmid.',
+      'Kontrolli multimeetriga (V⎓) suure kondensaatori klemmidel, et pinget pole. Ära lühista klemme.',
       'Vajuta „Kinnitan“.',
     ].join('\n'),
+    more: 'Võrgutoitega (230 V) plaadi puhul lõpeb juhendatud õpe siin: kasuta harjutusplaati.',
+    meterModeHelp: 'Vali multimeetril alalispinge (V⎓).',
   },
   photo: {
     title: 'Plaadi foto',
@@ -102,6 +105,9 @@ export const guideEt = {
       'Klõpsa fotol pistiku kohale; enne klõpsu pöörab eelvaadet (R).',
       'Kuju äratundmiseks ava „Kuidas ära tunda?“.',
     ].join('\n'),
+    namePins: 'Kui pistikul pole + ja − märke, nimeta jalad + ja −.',
+    polarityHelp:
+      'Polaarsuse leiad piiksuga: pane sondid pistiku jalale ja suure kondensaatori triibuga jalale. Piiksub → see on −.',
     rotate: 'Vale nurk? Vajuta Esc ja siis R.',
     recognize: 'Kuidas ära tunda?',
     hint: 'Näita näidet',
@@ -119,15 +125,19 @@ export const guideEt = {
       answer: 'Mõõda jalgade {at} ja {pin} vahel, et kontrollida, kas toitesisend on lühises.',
     },
     shortNote: 'Lühike piiks (kondensaatori laadimine)',
+    stopped: 'Toiteta õpitee peatub siin. Lühise otsimist see õpitee veel ei õpeta.',
     answers: {
-      beep: { label: 'Piiksub', result: 'Plaadil on arvatavasti lühis. Ära ühenda toidet.' },
+      beep: {
+        label: 'Piiksub',
+        result: '+ ja − vahel kostis pidev piiks. See viitab lühisele. Ära ühenda toidet.',
+      },
       silent: {
         label: 'Ei piiksu',
-        result: '+ ja − vahel pole lühist. Plaat võib mujal vigane olla.',
+        result: '+ ja − vahel piiksu ei olnud.',
       },
       pulse: {
         label: 'Lühike piiks (kondeka vool)',
-        result: 'Kondensaator laadib, lühist pole. Plaat võib mujal vigane olla.',
+        result: 'Lühike piiks viitab kondensaatori laadimisele.',
       },
     },
   },
@@ -211,7 +221,8 @@ export const guideEt = {
       answer: 'Mõõda kiibi toitejalga või regulaatori sisendit + suhtes.',
       practiceAnswer: '{hint} on dioodi anood. Mõõda, kas piiks kostab ka läbi takisti.',
     },
-    silent: 'Siia + ei jõua. Kitsenda ala: leia viimane punkt, mis piiksub.',
+    silent:
+      'Nende punktide vahel piiksu ei olnud. Vaata fotolt, mis jääb nende vahele: takisti või diood ei lase piiksu läbi.',
     reflect: {
       question: 'Piiks puudub. Kas rada on katki?',
       answer:

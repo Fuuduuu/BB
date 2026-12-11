@@ -47,7 +47,23 @@ export function pinLabel(snapshot: Snapshot, pin: Pick<MeasuredPin, 'c' | 'p'>) 
   return component ? `${component.ref}.${pin.p}` : pin.p;
 }
 
-function connectorPair(part: Component, snapshot: Snapshot): PinPair | undefined {
+export function pinPolarity(name?: string) {
+  switch (name) {
+    case '+':
+    case 'VBUS':
+      return 'plus';
+    case '−':
+    case '-':
+    case 'GND':
+      return 'minus';
+  }
+}
+
+export function connectorPair(
+  part: Component,
+  snapshot: Snapshot,
+  practice: boolean,
+): PinPair | undefined {
   if (!part.board || part.kind !== 'connector') return;
   const pads = boardPads(
     part.board,
@@ -55,11 +71,15 @@ function connectorPair(part: Component, snapshot: Snapshot): PinPair | undefined
     snapshot.doc.scale.pxPerMm,
   );
   const localPins = pads.map(({ pinId }) => part.pins.find(({ id }) => id === pinId));
-  const plus = localPins.find((pin) => pin?.name === '+' || pin?.name === 'VBUS');
-  const minus = localPins.find((pin) => pin?.name === '−' || pin?.name === 'GND');
-  const unnamed = part.pins.length === 2 && part.pins.every(({ name }) => !name);
-  const at = contact(part, plus?.id ?? (unnamed ? '1' : ''));
-  const ref = contact(part, minus?.id ?? (unnamed ? '2' : ''));
+  const plus = localPins.find((pin) => pinPolarity(pin?.name) === 'plus');
+  const minus = localPins.find((pin) => pinPolarity(pin?.name) === 'minus');
+  const practiceUnnamed =
+    practice &&
+    part.ref === practiceBoard.component &&
+    part.pins.length === 2 &&
+    part.pins.every(({ name }) => !name);
+  const at = contact(part, plus?.id ?? (practiceUnnamed ? '1' : ''));
+  const ref = contact(part, minus?.id ?? (practiceUnnamed ? '2' : ''));
   if (!at || !ref || at.uid === ref.uid) return;
   if (!pads.some(({ pinId }) => pinId === at.p) || !pads.some(({ pinId }) => pinId === ref.p))
     return;
@@ -72,11 +92,31 @@ export function powerPointType(part: Component) {
   if (type === 'power_plus' || type === 'power_minus' || type === 'power_other') return type;
 }
 
-function firstConnectorPair(parts: readonly Component[], snapshot: Snapshot) {
+function firstConnectorPair(parts: readonly Component[], snapshot: Snapshot, practice: boolean) {
   for (const part of parts) {
-    const pair = connectorPair(part, snapshot);
+    const pair = connectorPair(part, snapshot, practice);
     if (pair) return pair;
   }
+}
+
+export function powerInput(snapshot: Snapshot, powerConnectorId: string | null, practice: boolean) {
+  const components = [...snapshot.doc.components].sort((a, b) => refOrder.compare(a.ref, b.ref));
+  const connectors = components.filter(({ kind, board }) => kind === 'connector' && board);
+  const preferred = connectors.find(({ id, ref }) =>
+    practice ? ref === practiceBoard.component : id === powerConnectorId,
+  );
+  const connector =
+    (preferred && connectorPair(preferred, snapshot, practice)) ??
+    firstConnectorPair(connectors, snapshot, practice);
+
+  const points = connector ? [] : components.filter((part) => powerPointType(part) !== undefined);
+  const plus = points.find((part) => powerPointType(part) === 'power_plus');
+  const minus = points.find((part) => powerPointType(part) === 'power_minus');
+  const at = plus && contact(plus, '1');
+  const ref = minus && contact(minus, '1');
+  const pair = connector ?? (at && ref ? { kind: 'pair' as const, at, ref } : undefined);
+  const placedId = pair?.at.c ?? preferred?.id ?? connectors[0]?.id ?? points[0]?.id;
+  return { pair, placedId };
 }
 
 export function lessonTargets(
@@ -86,28 +126,15 @@ export function lessonTargets(
   practice = false,
 ): ReadonlyMap<string, LessonTarget> {
   const targets = new Map<string, LessonTarget>();
-  const components = [...snapshot.doc.components].sort((a, b) => refOrder.compare(a.ref, b.ref));
-  const preferred = components.find(({ id, ref }) =>
-    practice ? ref === practiceBoard.component : id === powerConnectorId,
-  );
-  const connector =
-    (preferred && connectorPair(preferred, snapshot)) ?? firstConnectorPair(components, snapshot);
-  const points = connector ? [] : components.filter((part) => powerPointType(part) !== undefined);
-  const plus = points.find((part) => powerPointType(part) === 'power_plus');
-  const minus = points.find((part) => powerPointType(part) === 'power_minus');
-  const at = connector?.at ?? (plus && contact(plus, '1'));
-  const ref = connector?.ref ?? (minus && contact(minus, '1'));
-  const placedId = connector?.at.c ?? points[0]?.id;
+  const { pair, placedId } = powerInput(snapshot, powerConnectorId, practice);
 
   if (placedId) targets.set(lessonIds.place, { kind: 'component', id: placedId });
-  if (at && ref) targets.set(lessonIds.continuity, { kind: 'pair', at, ref });
-  if (ref) {
-    const ground = { kind: 'pin', pin: ref } as const;
+  if (pair) {
+    const ground = { kind: 'pin', pin: pair.ref } as const;
+    const supply = { kind: 'pin', pin: pair.at } as const;
+    targets.set(lessonIds.continuity, pair);
     targets.set(lessonIds.ground, ground);
     targets.set(lessonIds.connect, ground);
-  }
-  if (at) {
-    const supply = { kind: 'pin', pin: at } as const;
     targets.set(lessonIds.power, supply);
     targets.set(lessonIds.keypoints, supply);
   }

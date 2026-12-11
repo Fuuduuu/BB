@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 type PowerType = 'power_plus' | 'power_minus' | 'power_other';
-type Pin = { id: string; uid: string };
+type Pin = { id: string; uid: string; name?: string };
 type BoardDoc = {
   name: string;
   components: {
@@ -29,10 +29,10 @@ function board(page: Page) {
   return page.getByRole('main', { name: 'Plaat', exact: true });
 }
 
-function pad(page: Page, component: string) {
+function pad(page: Page, component: string, pin = '1') {
   return board(page)
     .locator('[data-layer="components.pins"]')
-    .locator('[data-component="' + component + '"] [data-pin="1"]');
+    .locator('[data-component="' + component + '"] [data-pin="' + pin + '"]');
 }
 
 function savedDoc(page: Page, name: string) {
@@ -151,8 +151,8 @@ async function showNets(page: Page) {
   return page.getByRole('tabpanel', { name: 'Võrgud', exact: true });
 }
 
-async function clickPad(page: Page, component: string) {
-  const rect = await pad(page, component).boundingBox();
+async function clickPad(page: Page, component: string, pin = '1') {
+  const rect = await pad(page, component, pin).boundingBox();
   if (!rect) throw new Error('Padjand ei ole nähtav');
   await page.mouse.click(rect.x + rect.width / 2, rect.y + rect.height / 2);
 }
@@ -211,15 +211,14 @@ test('guide_place_lesson_accepts_power_point', async ({ page }) => {
   await expect(panel).toContainText('Vali Teegist pistik või toitepunktid (+ ja −).');
   await expect(next).toBeHidden();
   await placePoint(page, 300, 330, 'power_other');
+  await expect(panel).toHaveAttribute('data-lesson', 'components.place');
+  await expect(next).toBeHidden();
+  await placePoint(page, 500, 330, 'power_plus');
+  await expect(next).toBeHidden();
+  await placePoint(page, 700, 330, 'power_minus');
   await expect(next).toBeVisible();
   await next.click();
-
   await expect(panel).toHaveAttribute('data-lesson', 'measurements.continuity');
-  await expect(panel).toContainText('Paiguta toitepistik, millel on + ja − jalg.');
-  await expect(button(panel, 'Piiksub')).toBeHidden();
-  await placePoint(page, 500, 330, 'power_plus');
-  await expect(button(panel, 'Piiksub')).toBeHidden();
-  await placePoint(page, 700, 330, 'power_minus');
 
   await expect.poll(async () => (await savedDoc(page, name))?.components.length).toBe(3);
   const [, plus, minus] = (await savedDoc(page, name))!.components;
@@ -235,12 +234,35 @@ test('guide_place_lesson_accepts_power_point', async ({ page }) => {
   await commitPlacement(page, connectorLibrary, 650, 530);
   await expect.poll(async () => (await savedDoc(page, name))?.components.length).toBe(5);
   const connector = (await savedDoc(page, name))!.components[4]!;
-  await expect(panel).toContainText('Kontrolli, kas ' + connector.ref + ' + ja − vahel piiksub.');
+  await expect(panel).toContainText(shortCheckText);
   const connectorLabels = board(page)
     .locator('[data-layer="components.labels"]')
     .locator('[data-component="' + connector.id + '"]');
   await expect(connectorLabels.getByText('1', { exact: true })).toBeVisible();
-  await button(page, 'Võta tagasi').click();
+  await page.getByRole('tab', { name: 'Plaat', exact: true }).click();
+  await page.getByRole('tab', { name: 'Valitud', exact: true }).click();
+  for (const [pin, polarity] of [
+    ['2', '+'],
+    ['1', '-'],
+  ] as const) {
+    await clickPad(page, connector.id, pin);
+    const field = page.getByRole('textbox', { name: 'Jala ' + pin + ' nimi', exact: true });
+    await field.fill(polarity);
+    await field.press('Enter');
+    await expect
+      .poll(
+        async () =>
+          (await savedDoc(page, name))?.components[4]?.pins.find(({ id }) => id === pin)?.name,
+      )
+      .toBe(polarity);
+    if (pin === '2') await expect(panel).toContainText(shortCheckText);
+  }
+  await expect(panel).toContainText('Kontrolli, kas ' + connector.ref + ' + ja − vahel piiksub.');
+  const undo = button(page, 'Võta tagasi');
+  await undo.click();
+  await expect(panel).toContainText(shortCheckText);
+  await undo.click();
+  await undo.click();
   await expect.poll(async () => (await savedDoc(page, name))?.components.length).toBe(4);
   await expect(panel).toContainText(shortCheckText);
 
@@ -278,6 +300,19 @@ test('guide_place_lesson_accepts_power_point', async ({ page }) => {
   ]);
   const nets = await showNets(page);
   await expect(nets.getByRole('button', { name: / · 2 liiget · GND$/ })).toBeVisible();
+
+  await expect(panel).toHaveAttribute('data-lesson', 'measurements.continuity');
+  await expect(panel).toContainText(
+    'Toiteta õpitee peatub siin. Lühise otsimist see õpitee veel ei õpeta.',
+  );
+  await expect(next).toBeHidden();
+  await button(panel, 'Ei piiksu').click();
+  await next.click();
+  await expect(panel).toHaveAttribute('data-lesson', 'nets.ground');
+  await button(panel, 'Jah, see').click();
+  await next.click();
+
+  await expect(panel).toHaveAttribute('data-lesson', 'measurements.connect');
   await expect(next).toBeHidden();
   await button(panel, 'Jäta vahele').click();
   await next.click();

@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useEngine } from '@pcbk/client';
+import type { Snapshot } from '@pcbk/contracts';
 import { Button } from '@pcbk/ui';
 import type { GuideProgress, LessonOpenResult, LessonSpec, LessonTarget } from '../contract';
 import { guideEt as text } from './i18n/et';
@@ -61,6 +62,9 @@ function ToolSettings({
 export function GuidePanel({
   lesson,
   target = projectTarget,
+  snapshot: currentSnapshot,
+  hasPowerPair = false,
+  shortStopped = false,
   hintTarget = target,
   practice = false,
   connected = false,
@@ -91,6 +95,9 @@ export function GuidePanel({
 }: {
   lesson: LessonSpec | undefined;
   target?: LessonTarget;
+  snapshot?: Snapshot;
+  hasPowerPair?: boolean;
+  shortStopped?: boolean;
   hintTarget?: LessonTarget;
   practice?: boolean;
   connected?: boolean;
@@ -130,7 +137,7 @@ export function GuidePanel({
   const [importing, setImporting] = useState(false);
   const [outcomeShown, setOutcomeShown] = useState(false);
   const [fullHow, setFullHow] = useState(false);
-  const snapshot = engine.snapshot();
+  const snapshot = currentSnapshot ?? engine.snapshot();
   const { sessionId } = snapshot;
   const lessonId = lesson?.id;
   const result = progress.lessons.find((item) => item.id === lessonId);
@@ -139,6 +146,11 @@ export function GuidePanel({
   const photo = lessonId === lessonIds.photo;
   const calibrating = lessonId === lessonIds.calibrate;
   const placing = lesson?.id === lessonIds.place;
+  const needsPinNames =
+    placing &&
+    !hasPowerPair &&
+    target.kind === 'component' &&
+    snapshot.doc.components.some(({ id, kind }) => id === target.id && kind === 'connector');
   const ground = lessonId === lessonIds.ground;
   const continuity = lessonId === lessonIds.continuity;
   const connect = lessonId === lessonIds.connect;
@@ -173,7 +185,13 @@ export function GuidePanel({
       .replace('{hint}', () => (hint ? pinLabel(snapshot, hint) : ''));
   }
 
-  const what = missingTarget ? text.missingConnector : fill(lesson?.what ?? text.finished);
+  const endSummary = text.finished(
+    progress.done,
+    progress.lessons.length,
+    progress.lessons.filter(({ skipped, evidence }) => skipped && evidence.status !== 'done')
+      .length,
+  );
+  const what = missingTarget ? text.missingConnector : lesson ? fill(lesson.what) : endSummary;
   const practiceAnswer = connect
     ? text.connect.help.practiceAnswer
     : power
@@ -207,6 +225,7 @@ export function GuidePanel({
         : text.ground.shortHow;
   const howLines = how === 'short' ? [shortHow] : (lesson?.how ?? '').split('\n');
   if (calibrating && practice) howLines[0] = text.calibrate.practice;
+  if (needsPinNames) howLines.push(text.place.namePins);
 
   useLayoutEffect(() => {
     if (focusRequest > 0) heading.current?.focus();
@@ -279,7 +298,7 @@ export function GuidePanel({
         >
           <span className="pcbk-guide__name">{text.title}</span>
           <span className="pcbk-guide__summary" title={what}>
-            {expanded && !showToolSettings ? (lesson?.title ?? text.finished) : what}
+            {expanded && !showToolSettings ? (lesson?.title ?? endSummary) : what}
           </span>
           {expanded && lesson && !showToolSettings && (
             <span className="pcbk-guide__status" data-done={done}>
@@ -312,6 +331,15 @@ export function GuidePanel({
             {continuity && shortAnswer && (
               <p role="status">{text.continuity.answers[shortAnswer].result}</p>
             )}
+            {shortStopped && target.kind === 'pair' && (
+              <>
+                <p>
+                  {pinLabel(snapshot, target.at)} · {pinLabel(snapshot, target.ref)}
+                </p>
+                <p role="alert">{text.continuity.stopped}</p>
+                <p>{endSummary}</p>
+              </>
+            )}
             {keypoints && readingBeep === false && <p role="status">{text.keypoints.silent}</p>}
             {(connect || power || keypoints) && readingBeep !== undefined && (
               <p>
@@ -324,7 +352,7 @@ export function GuidePanel({
                 {pinLabel(snapshot, readingTarget.at)}
               </p>
             )}
-            {!done && !missingTarget && (
+            {(preparation || !done) && !missingTarget && (
               <div className={needsSafety ? 'pcbk-guide__safety' : undefined} data-guide-how={how}>
                 {how === 'target' ? (
                   <a
@@ -344,7 +372,7 @@ export function GuidePanel({
                     ))}
                   </ol>
                 )}
-                {needsSafety && <p>{text.safety}</p>}
+                {preparation && <p>{text.safety}</p>}
               </div>
             )}
             {result?.skipped && done && <p className="pcbk-guide__skipped">{text.skipped}</p>}
@@ -416,11 +444,12 @@ export function GuidePanel({
                 </div>
               </>
             )}
-            {!!lesson.hints?.length && (
+            {(!!lesson.hints?.length || needsPinNames) && (
               <details>
                 <summary>{text.more}</summary>
                 {calibrating && practice && <p>{text.calibrate.practiceShortEdge}</p>}
-                {lesson.hints.map(({ text: hint, open: openHint }) => (
+                {needsPinNames && <p>{text.place.polarityHelp}</p>}
+                {lesson.hints?.map(({ text: hint, open: openHint }) => (
                   <p key={hint}>
                     {hint}{' '}
                     {openHint && <Button onClick={() => open(openHint)}>{text.openTool}</Button>}
@@ -487,10 +516,10 @@ export function GuidePanel({
               {beepLesson && !done && !missingTarget && (
                 <Button onClick={onUncertain}>{text.uncertain}</Button>
               )}
-              {(!done || result?.skipped) && (
+              {!shortStopped && (!done || result?.skipped) && (
                 <Button onClick={toggleSkipped}>{result?.skipped ? text.unskip : text.skip}</Button>
               )}
-              {(done || result?.skipped) && (
+              {!shortStopped && (done || result?.skipped) && (
                 <Button ref={nextStep} variant="primary" onClick={onNext}>
                   {text.nextLesson}
                 </Button>
@@ -498,11 +527,11 @@ export function GuidePanel({
             </div>
           </>
         ) : (
-          <p>{text.finished}</p>
+          <p>{endSummary}</p>
         )}
         {savedTools.saved && !editingTools && (
           <footer className="pcbk-guide__footer">
-            {(continuity || beepLesson) && (
+            {(preparation || continuity || beepLesson) && (
               <>
                 <label className="pcbk-guide__choice">
                   <input
@@ -512,7 +541,9 @@ export function GuidePanel({
                   />
                   {text.meterHelp}
                 </label>
-                {meterHelp && <p>{text.meterModeHelp}</p>}
+                {meterHelp && (
+                  <p>{preparation ? text.prepare.meterModeHelp : text.meterModeHelp}</p>
+                )}
               </>
             )}
             <Button

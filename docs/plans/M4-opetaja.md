@@ -403,6 +403,48 @@ Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-u
 
 **Testid.** `power_point_keeps_plus_minus_or_other_mark` (paigutus, salvestus ja taasavamine), `guide_place_lesson_accepts_power_point`.
 
+### M4-5j · Ohutus ja ausad vastused · rada A
+
+**Miks (Astra audit 2026-12-11, kasutaja kinnitas 2026-12-11).** Audit leidis põhiharust `b82895a` neli viga, mis peavad olema parandatud enne `v0.11.0` silti. Tund 1 käsib suure kondensaatori klemmid lühistada. Tund 5 hoiatab pideva piiksu korral lühise eest, aga lubab jätkata tundidega 6–9, kuigi lühisega plaadil piiksub peaaegu iga punkt. Nimedeta kahe jalaga pistikul loetakse jalg 1 plussiks, nii et vale polaarsuse korral saab tunnis 6 maa rolli vale võrk. Tunni 9 vaikus ja lõpp väidavad rohkem, kui mõõdeti (O7).
+
+**Muudatused.**
+
+1. **Tund 1.** Kuidas: „Eemalda toide ja patarei.“ / „Kontrolli multimeetriga (V⎓) suure kondensaatori klemmidel, et pinget pole. Ära lühista klemme.“ / „Vajuta „Kinnitan“.“ Uus „Täpsemaks“ rida: „Võrgutoitega (230 V) plaadi puhul lõpeb juhendatud õpe siin: kasuta harjutusplaati.“ Alalispinge režiimi juhis (O10) lisandub siin, kui seda veel pole.
+2. **Tund 5.** Tulemused valiku järel:
+   - Piiksub → „+ ja − vahel kostis pidev piiks. See viitab lühisele. Ära ühenda toidet.“
+   - Ei piiksu → „+ ja − vahel piiksu ei olnud.“
+   - Lühike piiks → „Lühike piiks viitab kondensaatori laadimisele.“
+
+   Kui paari viimane mõõtmine on piiks, peatub õpitee: tunde 6–9 ei pakuta ja lõpukaart näitab mõõdetud paari ning teksti „Toiteta õpitee peatub siin. Lühise otsimist see õpitee veel ei õpeta.“ Kui tehnik mõõdab paari uuesti ja viimane mõõtmine pole enam piiks, jätkub õpitee. M4-5i rida „Pidev piiks tunnis 5 järgmisi tunde ei sulge“ asendub sellega.
+3. **Tund 9.** „Ei piiksu“ järel: „Nende punktide vahel piiksu ei olnud. Vaata fotolt, mis jääb nende vahele: takisti või diood ei lase piiksu läbi.“
+4. **Lõpp.** „Õpitee lõpp: tehtud {n}/{kokku}, vahele jäetud {m}.“ Teksti „Toiteta õpitee on läbitud“ ei kuvata.
+5. **Pistiku polaarsus.** Nimedeta jalgu ei loeta enam järjekorra järgi plussiks ja miinuseks. Kui paigutatud pistikul pole + ja − nimega jalgu, näitab tund 4 lisarida „Kui pistikul pole + ja − märke, nimeta jalad + ja −.“ (olemasolev jala ümbernimetamine) ja „Täpsemaks“ rida „Polaarsuse leiad piiksuga: pane sondid pistiku jalale ja suure kondensaatori triibuga jalale. Piiksub → see on −.“ Harjutusplaadi J1 polaarsus on teada ja harjutus jääb tööle; mustand kontrollib selle harjutusplaadi andmetest.
+
+**Failid.** `packages/features/guide/ui` (tekstid, sihid, lõpukaart). Täpsed failid leiab mustand.
+
+**Testid.** `guide_short_beep_stops_unpowered_path`, `guide_unnamed_connector_needs_plus_minus_names`, `guide_end_reports_done_and_skipped`. Vanu tekste kontrollivate testide ootuste kohandus on lubatud ja nimetatakse üleandmises. Enne push'i on täis `pnpm.cmd e2e` roheline.
+
+### M4-5k · Tund 0: silmaga ülevaatus · rada A
+
+**Miks (kasutaja 2026-12-11).** Silmaga ülevaatus on väga tähtis etapp: paljud vead on näha enne, kui sond plaati puudutab. See on tööpingil esimene samm, nii et tund 0 tuleb enne ettevalmistust ja tunnid 1–9 jäävad samade numbritega. Kahtlast kohta ei saa tunnis 0 veel märkida, sest foto ja mõõtkava tulevad tundides 2–3; märkimine toimub tunnis 4 olemasoleva komponendi välja „Märkused“ kaudu.
+
+**Tund 0 · Silmaga ülevaatus.**
+
+- Mida: „Vaata plaat enne mõõtmist silmaga üle.“
+- Miks: „Paljud vead on näha enne, kui sond plaati puudutab.“
+- Kuidas: „Ühenda toide lahti ja ava seade.“ / „Vaata plaat mõlemalt poolt hea valgusega üle. Otsi põlenud laike, punnis kondensaatoreid, mõrasid, murdunud jalgu ja veekahjustuse (valge või rohekas kirme komponentide ümber) jälgi.“ / „Vajuta „Leidsin kahtlase koha“ või „Kahjustusi ei leidnud“.“
+- Täpsemaks: „Väikeste jalgade vaatamiseks kasuta luupi või telefoni kaamera suurendust.“ / „Harjutusplaadiga vajuta „Kahjustusi ei leidnud“.“
+- Tehtud, kui: tehnik on vajutanud ühte kahest nupust.
+- Mõtle: „Silmaga ei leidnud midagi. Kas plaat on korras?“ → „Mitte tingimata. Katkine LED või mõranenud jootekoht ei pruugi välja paista. Seepärast järgmisena mõõdame.“
+
+**Tund 4 lisarida** ainult pärast „Leidsin kahtlase koha“: „Paiguta ka kahtlane komponent ja kirjuta „Märkused“ lahtrisse, mida nägid.“
+
+**Otsused.** Vastus on seansiolek nagu tunni 1 „Kinnitan“. Kui see peab püsima ka järgmisel avamisel, märgib ehitaja `Lahtine:` ja kaart läheb rajale B. Kui paneel näitab tunni numbrit, algab see nullist. Vabatekstiga märge tunni 0 juurde tuleb hiljem M4-6 Vihikusse.
+
+**Failid.** `packages/features/guide/ui`. Täpsed failid ja tunni ID leiab mustand.
+
+**Testid.** `guide_inspect_lesson_records_answer`, `guide_place_lesson_shows_suspect_line_after_found`. Teiste testide navigeerimise ja tunniarvu kohandus on lubatud ilma küsimata. Enne push'i on täis `pnpm.cmd e2e` roheline.
+
 ### M4-6 · Vihik · rada B
 
 **Miks (kasutaja 2026-12-07).** Tehnik kirjutab iga tunniploki juurde oma märkmed ühte vihikusse ja leiab need hiljem otsinguga üles. Tuleb pärast `v0.11.0` silti ega lükka väljalaset edasi. Rada B, sest projekti fail saab uue osa.

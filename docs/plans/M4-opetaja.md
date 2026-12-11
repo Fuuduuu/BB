@@ -325,6 +325,39 @@ Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-u
 
 **Testid.** `dc_jack_without_params_keeps_current_geometry`, `dc_jack_params_resize_body_and_pin_spacing`.
 
+### M4-5g · Loogiline toiterada: plussjalg, lühisekontroll ja maanduse ühendus · rada A
+
+**Miks (kasutaja katse 2026-12-11, M4-5e kohaliku paigaldisega).** Oma plaadil ütles jalatund pärast toitepesa J2 paigutamist ainult „Leia komponendilt mõõdetav jalg“. Läbivuse, ühenduse ja raja tund kasutavad sama paari: maanduspunkt ja parajasti valitud jalg. Harjutusplaadil on paar ette antud (J1.2 ja D1 katood) ning piiksub. Oma plaadil oli pärast jalatundi valitud J2.1 (+). Läbivuse tund mõõtis seega + ja − vahet ning ühenduse tund palus J2.1 ja J2.2 ühendada („on samas võrgus“), kuigi näit oli „Ei piiksunud“. See õpetab valesti, sest toite + ja − ei tohi olla ühendatud. Kasutaja soovib lihtsat järjekorda: leia + ja −, mõõda nende vahel Piiksuga; piiksu ei tohi olla; kui piiksub, on plaadil arvatavasti lühis.
+
+**Tunnid.** Tunni-ID-d ja järjekord ei muutu (O3). Muutuvad tekstid ja paarid; reeglid R1–R5 kehtivad.
+
+| Tunni ID | Mida | Miks | Kuidas | Paar ja tõend |
+|---|---|---|---|---|
+| `components.pins` | Leia {ref} plussjalg (+). | Toide tuleb plaadile selle jala kaudu; sealt algab mõõtmine. | Otsi pistiku juurest märki +, VIN, 5V või punast juhet. Märgi puudumisel on suure vaskpinnaga ühendatud jalg tavaliselt maandus, teine on +. Vali see jalg korpusel. | {ref} on paigutustunni komponent. Tõend muutmata: valitud jalg. |
+| `nets.ground` | Muutmata. | Muutmata. | Esimene rida: „Vali toitepistiku miinusjalg (−) või GND-märgiga jalg.“ Read 2–3 muutmata. | Muutmata. |
+| `nets.continuity` | Kontrolli, et toite + ja − vahel pole lühist. | Lühisega plaati ei tohi toite alla panna. | Veendu, et plaat on pingeta. Ava Piiks, klõpsa {ref}, siis {at}. Vaikus → „Ei piiksu“ (N). Pidev piiks → „Ainult mõõtmine“ (Shift+Enter). | Paar on maanduspunkt ja jalatunni plussjalg, mõlemal plaadil (harjutusplaadil J1.2 ja J1.1). Tõend: paari näit salvestatud, tulemusest sõltumata. |
+| `nets.connect` | Leia jalg, kuhu {ref} edasi läheb. | Nii näed hiljem, kuhu maandus plaadil jõuab. | Ava Piiks; must sond jääb {ref} peale. Puuduta punasega jalga, kuhu rada viib. Piiksub → „Piiksub ja ühenda“ (Enter). | Paar on maanduspunkt ja valitud jalg, mis ei ole plussjalg. Kuni sellist pole, puuduv tõend: „Vali jalg, kuhu rada viib.“ Harjutusplaadil jääb J1.2 ja D1 katood. `nets.trace` kasutab sama paari. |
+
+**Lühisekontrolli tulemus (R4 küsimus).** Vaikuse järel: „Ei piiksunud. Mida see tõendab ja mida mitte?“ → „Toite + ja − vahel pole lühist. Plaat võib siiski mujal vigane olla.“ Piiksu järel: „Piiksus. Kas piiks oli pidev või kohe vaikiv?“ → „Pidev piiks: plaadil on arvatavasti lühis, ära ühenda toidet. Lühike piiks, mis kohe vaikib, on sisendi kondensaatori laadimine.“ Lühike piiks lisati, et tehnik ei peaks tavalist kondensaatori laadimist lühiseks.
+
+**Plussjala meeldejätmine.** Oma plaadil järgivad sihid praegu valikut (`lessonTargets`). Lühisekontrolli ja ühenduse paar vajavad jalatunnis leitud plussjalga ka siis, kui valik muutub. Kuidas see püsib (näiteks jalatunni tõend või padjandi märk „+“), pakub mustand. Kui selleks on vaja dokumendi skeemi või migratsiooni muudatust, märgib ehitaja `Lahtine:` ja töö läheb rajale B.
+
+**Failid.** `packages/features/guide/ui` (tunnid, sihid, tekstid ja testid). Täpsed failid leiab mustand.
+
+**Testid.** `guide_pins_lesson_names_power_plus_pin`, `guide_short_check_pairs_ground_with_plus_pin` (mõlemad tulemused ja mõlemad plaadid), `guide_connect_lesson_never_pairs_plus_with_ground`. Olemasolevates testides, ka `teacher_unpowered_path_end_to_end`, on muutunud tekstist, paarist ja tulemusest tulenev navigeerimise ja ootuse kohandus lubatud ilma küsimata. Mõõtmise ja ohutuskasti väited ei nõrgene; enne push'i on täis `pnpm.cmd e2e` roheline.
+
+### M4-5h · Toitepunkt Teegis · rada A
+
+**Miks (kasutaja katse 2026-12-11).** Toitepesa DC on ka M4-5f järel üks kolme jalaga korpus, mis katab väikesel plaadil naaberkomponente. Kasutaja vastus: toidet saab sisestada mitmes osas, + ja − ning vajadusel veel midagi. Toitesisendi peab saama lisada eraldi väikeste punktidena.
+
+**Otsus.** Teegi rühma „Konnektorid“ tuleb kirje „Toitepunkt“: üks padjand, mille märk on +, − või „muu“ (vaikimisi +). Märk on fotol padjandi kõrval nagu Toitepesa DC jalgade + ja −. Õppija paigutab punkte nii mitu, kui plaadil on. Padjandi suuruse, tähise ja märgi salvestuse pakub mustand olemasoleva punktikorpuse (Juhtme jootekoht) põhjal. Kui märgi salvestamiseks on vaja dokumendi skeemi või migratsiooni muudatust, märgib ehitaja `Lahtine:` ja kaart läheb rajale B.
+
+**Õpetaja.** `components.place` loeb tehtuks ka toitepunkti. Kuidas esimene rida: „Vali Teegist pistik või toitepunktid (+ ja −).“ Kui valitud on +-märgiga toitepunkt, täidab selle padjandi valik jalatunni (M4-5g).
+
+**Failid.** `packages/features/components` (Teek, korpus, märk), vajadusel `packages/domain/src/footprints` ja `packages/features/guide/ui` (tunni rida). Täpsed failid leiab mustand.
+
+**Testid.** `power_point_keeps_plus_minus_or_other_mark` (paigutus, salvestus ja taasavamine), `guide_place_lesson_accepts_power_point`.
+
 ### M4-6 · Vihik · rada B
 
 **Miks (kasutaja 2026-12-07).** Tehnik kirjutab iga tunniploki juurde oma märkmed ühte vihikusse ja leiab need hiljem otsinguga üles. Tuleb pärast `v0.11.0` silti ega lükka väljalaset edasi. Rada B, sest projekti fail saab uue osa.

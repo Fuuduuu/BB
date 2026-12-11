@@ -32,7 +32,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 - 2026-12-07: [tunni kujundusreeglid](plans/M4-opetaja.md#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) R1–R5 kinnitatud. M4-2 inimkatse: esimene tund sobib. Õpetaja kasti kujundus kinnitatud ([disainilõuend](https://claude.ai/artifact/BgHvmrHenxkSarWPVXvfCf)).
 - M4-3 jagati kolmeks raja A kaardiks: [M4-3a](tasks/M4-3a.md) kast ja esiletõst, M4-3b maandus ja läbivus koos sondimärkidega, M4-3c ühendus, rada ja harjutusplaadi tuvastus.
 
-**Järgmine:** oma plaadi katse leiud (kasutaja 2026-12-11) kahe raja A kaardina enne `v0.11.0` silti: [M4-5e](plans/M4-opetaja.md#m4-5e--õpetaja-algus-mõõtkava-pööramise-rida-ja-äratundmise-mull--rada-a) (mõõtkava kohustuslik tund, pööramise rida, äratundmise mull) ja [M4-5f](plans/M4-opetaja.md#m4-5f--toitepesa-suurus--rada-a) (toitepesa parameetrid). Seejärel vastuvõtukatse ja väljalaske ülevaatuse lõpetamine ([M4-5](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b)).
+**Järgmine:** M4-5e liitmine (kasutaja kinnitas 2026-12-11), siis oma plaadi katse uued leiud kahe raja A kaardina enne `v0.11.0` silti: [M4-5g](plans/M4-opetaja.md#m4-5g--loogiline-toiterada-plussjalg-lühisekontroll-ja-maanduse-ühendus--rada-a) (jalatund nimetab plussjala, läbivuse tunnist saab + ja − lühisekontroll, ühenduse paar ei sisalda plussjalga) ja [M4-5h](plans/M4-opetaja.md#m4-5h--toitepunkt-teegis--rada-a) (väike toitepunkt märgiga +, − või „muu“). Seejärel vastuvõtukatse ja väljalaske ülevaatuse lõpetamine ([M4-5](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b)).
 
 ## Lahtised tööd järgmistele kaartidele
 

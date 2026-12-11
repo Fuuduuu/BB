@@ -1,3 +1,4 @@
+import { useEngine } from '@pcbk/client';
 import type { IdGen, Snapshot } from '@pcbk/contracts';
 import type { Vec2 } from '@pcbk/domain';
 import { bodyOutline } from '@pcbk/domain/geometry';
@@ -32,6 +33,11 @@ import type { ComponentPadStyle } from './layers/ComponentsLayer';
 import { HOVER_LAYER } from './layers/HoverLayer';
 import { usePlaceStore } from './place-store';
 import { isPlacedOnSchematic } from './placement';
+import {
+  closeComponentRecognition,
+  openComponentRecognition,
+  RecognitionBubble,
+} from './RecognitionBubble';
 import './components.css';
 
 function firstSelectedPin(snapshot: Snapshot, selection: Selection) {
@@ -118,6 +124,14 @@ const contextMenu: ContextMenuItemSpec[] = [
 export type { ComponentPadStyle } from './layers/ComponentsLayer';
 export { openComponentOwnPin } from './OwnPinTool';
 export { openComponentLibrary } from './PlaceTool';
+export { openComponentRecognition };
+
+function ProjectLibrary({ ids }: { ids: IdGen }) {
+  const engine = useEngine();
+  return (
+    <Library ids={ids} onOpenRecognition={() => openComponentRecognition(engine.snapshot())} />
+  );
+}
 
 export function createComponentsUi(
   ids: IdGen,
@@ -171,8 +185,13 @@ export function createComponentsUi(
     bottomBar: [
       { id: 'components.align', render: () => <AlignHint /> },
       { id: OWN_PIN_TOOL_ID, render: () => <OwnPinHint /> },
+      {
+        id: 'components.recognition',
+        render: () => <RecognitionBubble />,
+      },
     ],
     onSessionReset: () => {
+      closeComponentRecognition();
       usePlaceStore.getState().reset();
       useAlignStore.getState().reset();
       useHoverStore.getState().setComponentId(null);
@@ -184,7 +203,7 @@ export function createComponentsUi(
         id: 'library',
         title: placementEt.tabs.library,
         order: 0,
-        render: () => <Library ids={ids} />,
+        render: () => <ProjectLibrary ids={ids} />,
       },
       {
         id: 'components',

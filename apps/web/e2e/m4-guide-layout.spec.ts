@@ -142,7 +142,7 @@ test('guide_safety_box_has_single_scroll_area', async ({ page }, testInfo) => {
   await button(panel, 'Kinnitan').click();
   const next = button(panel, 'Järgmine samm');
   await next.press('Enter');
-  for (let step = 0; step < 7; step += 1) {
+  for (let step = 0; step < 8; step += 1) {
     await button(panel, 'Jäta vahele').click();
     await next.press('Enter');
   }

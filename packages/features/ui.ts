@@ -1,6 +1,11 @@
 import type { AppHost, IdGen } from '@pcbk/contracts';
 import { formatReading } from '@pcbk/domain/measure';
-import { createComponentsUi, openComponentLibrary, openComponentOwnPin } from './components/ui';
+import {
+  createComponentsUi,
+  openComponentLibrary,
+  openComponentOwnPin,
+  openComponentRecognition,
+} from './components/ui';
 import { connectionPoints, createConnectionsUi, openTrace } from './connections/ui';
 import { createGuideUi } from './guide/ui';
 import { pinReadingText } from './measurements/contract';
@@ -32,6 +37,7 @@ export const uiFeatures = (
       ...photo.openers,
       openLibrary: openComponentLibrary,
       openOwnPin: openComponentOwnPin,
+      openComponentRecognition,
       openContinuity: (snapshot, ref, at) =>
         openMeasurement(snapshot, { at, ref, mode: 'continuity' }),
       openSafetyMeasurement: openMeasurement,

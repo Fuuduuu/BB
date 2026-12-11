@@ -32,6 +32,8 @@ async function openBoard(page: Page, theme: Theme, practice: boolean) {
     await uploadSyntheticPhoto(page);
   }
   await nextLesson(page).click();
+  await guide.getByRole('button', { name: 'Jäta vahele', exact: true }).click();
+  await nextLesson(page).click();
   await page.getByRole('button', { name: 'Sobita', exact: true }).click();
   await expect(board(page).locator('image')).toBeVisible();
 }

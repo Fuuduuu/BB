@@ -42,6 +42,8 @@ async function openPracticeMeasurement(page: Page, theme: Theme) {
   await next(page);
   await guideButton(page, 'Kasuta harjutusplaati').click();
   await next(page);
+  await guideButton(page, 'Jäta vahele').click();
+  await next(page);
   await expect(guide(page).getByText('LED ei põle, uurime miks')).toBeVisible();
   await button(page, 'Sobita').click();
 

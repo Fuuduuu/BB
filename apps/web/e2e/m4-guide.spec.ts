@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const projectName = 'Õpetaja toiteta õpitee';
 const photoLesson = 'Lisa plaadi foto.';
+const calibrationLesson = 'Määra foto mõõtkava.';
 const pinLesson = 'Leia komponendilt mõõdetav jalg.';
 const groundLesson = 'Määra esimene maanduspunkt.';
 const continuityLesson = 'Mõõda läbivus J1.2 ja D1.1 vahel.';
@@ -101,6 +102,115 @@ async function setPowerRole(page: Page, canvas: Locator) {
   await button(view, 'Plaat').click();
 }
 
+test('components_recognition_bubble_opens_from_library_and_lesson', async ({ page }) => {
+  const name = 'Komponendi äratundmine';
+  const panel = page.getByRole('region', { name: 'Järgmine samm', exact: true });
+  const canvas = page.getByRole('main', { name: 'Plaat', exact: true });
+  const photo = canvas.locator('image');
+  const library = page.getByRole('tabpanel', { name: 'Teek', exact: true });
+  const progress = page.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ });
+  const saved = page.getByRole('status').filter({ hasText: 'Salvestatud' });
+  const bubble = page.getByRole('dialog', { name: 'Kuidas komponenti ära tunda?', exact: true });
+  const next = () => button(panel, 'Järgmine samm').click();
+  const savedRevision = () =>
+    page.evaluate(async (projectName) => {
+      const read = <T>(request: IDBRequest<T>) =>
+        new Promise<T>((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const db = await read(indexedDB.open('bb-projects'));
+      try {
+        const rows: { doc: { name: string; rev: number } }[] = await read(
+          db.transaction('projects').objectStore('projects').getAll(),
+        );
+        return rows.find((row) => row.doc.name === projectName)?.doc.rev;
+      } finally {
+        db.close();
+      }
+    }, name);
+  const capture = async (state: string) => {
+    await page.mouse.move(8, 3);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: 'output/playwright/m4-5e/' + state + '.png',
+      animations: 'disabled',
+    });
+  };
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await button(page, 'Uus plaat').click();
+  await page.getByRole('textbox', { name: 'Nimi' }).fill(name);
+  await button(page, 'Alusta').click();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await progress.click();
+  await button(panel, 'Salvesta tööriistade valik').click();
+  await button(panel, 'Kinnitan').click();
+  await next();
+  await button(panel, 'Kasuta harjutusplaati').click();
+  await expect(photo).toBeVisible();
+  await expect(saved).toBeVisible();
+
+  await expect.poll(async () => (await savedRevision()) ?? 0).toBeGreaterThan(0);
+  const revisionBeforeLibrary = (await savedRevision()) ?? 0;
+  const progressBeforeLibrary = await progress.innerText();
+  await tab(page, 'Teek').click();
+  await button(library, 'Kuidas ära tunda?').click();
+  await expect(bubble).toBeVisible();
+  const paragraphs = bubble.getByRole('listitem');
+  await expect(paragraphs).toHaveCount(4);
+  await expect(paragraphs.locator('strong')).toHaveText([
+    'Kuju.',
+    'Tähis plaadil.',
+    'Märgistus peal.',
+    'Suund.',
+  ]);
+  const content = await paragraphs.allTextContents();
+  await bubble.getByRole('heading', { name: 'Kuidas komponenti ära tunda?' }).click();
+  await expect(bubble).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(bubble).toBeHidden();
+  expect(await savedRevision()).toBe(revisionBeforeLibrary);
+  await expect(progress).toHaveText(progressBeforeLibrary);
+
+  await next();
+  await expect(
+    panel.getByText('Harjutusplaadi pikk serv on 10,66 cm.', { exact: true }),
+  ).toBeVisible();
+  await capture('01-mootkavatund');
+  await button(panel, 'Kalibreeri mõõtkava').click();
+  await clickPhoto(page, photo, 250, 360);
+  await clickPhoto(page, photo, 650, 360);
+  const scaleDialog = page.getByRole('dialog', { name: 'Kui pikk see lõik on?', exact: true });
+  await scaleDialog.getByRole('textbox', { name: 'Vahe sentimeetrites' }).fill('4');
+  await button(scaleDialog, 'Kalibreeri').click();
+  await expect(saved).toBeVisible();
+  await expect
+    .poll(async () => (await savedRevision()) ?? 0)
+    .toBeGreaterThan(revisionBeforeLibrary);
+  await next();
+
+  const revisionBeforeLesson = await savedRevision();
+  expect(typeof revisionBeforeLesson).toBe('number');
+  const progressBeforeLesson = await progress.innerText();
+  await button(panel, 'Kuidas ära tunda?').click();
+  await expect(bubble).toBeVisible();
+  await expect(paragraphs).toHaveText(content);
+  await bubble.getByRole('heading', { name: 'Kuidas komponenti ära tunda?' }).click();
+  await expect(bubble).toBeVisible();
+  await capture('03-aratundmise-mull');
+  await button(bubble, 'Sulge').click();
+  await expect(bubble).toBeHidden();
+  expect(await savedRevision()).toBe(revisionBeforeLesson);
+  await expect(progress).toHaveText(progressBeforeLesson);
+
+  await button(panel, 'Ava Teek').click();
+  await place(page, photo, 'Pinnirida 1×N', 235.2, 325.28);
+  await expect(panel.getByText('Vale nurk? Vajuta Esc ja siis R.', { exact: true })).toBeVisible();
+  await capture('02-pooramise-rida');
+});
+
 test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
   const panel = page.getByRole('region', { name: 'Järgmine samm', exact: true });
   const canvas = page.getByRole('main', { name: 'Plaat', exact: true });
@@ -158,8 +268,9 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     await expect(nextButton).toBeFocused();
     await expect(calibrate).toHaveText('Kalibreerimata');
 
-    await panel.getByText('Täpsemaks', { exact: true }).click();
-    await button(panel, 'Ava').click();
+    await next();
+    await expect(heading(calibrationLesson)).toBeVisible();
+    await button(panel, 'Kalibreeri mõõtkava').click();
     await clickPhoto(page, photo, 250, 360);
     await clickPhoto(page, photo, 650, 360);
     const dialog = page.getByRole('dialog', { name: 'Kui pikk see lõik on?', exact: true });
@@ -170,7 +281,7 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     await button(dialog, 'Kalibreeri').click();
     await expect(calibrate).toHaveText('8,00 px/mm');
     await expect(saved).toBeVisible();
-    await returnToLesson(photoLesson);
+    await returnToLesson(calibrationLesson);
     await button(page, 'Sobita').click();
     await next();
   });
@@ -346,6 +457,8 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     await next();
     await expect(heading(photoLesson)).toBeVisible();
     await expect(button(page, 'Kalibreeri mõõtkava (K)')).toHaveText('8,00 px/mm');
+    await next();
+    await expect(heading(calibrationLesson)).toBeVisible();
     await next();
     await next();
     await expect(heading(pinLesson)).toBeVisible();

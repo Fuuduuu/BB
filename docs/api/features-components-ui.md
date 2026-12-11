@@ -26,3 +26,8 @@ export function openComponentLibrary(snapshot: Snapshot): boolean;
 ```ts
 export function openComponentOwnPin(snapshot: Snapshot, componentId: string, pin?: Pick<MeasuredPin, 'p' | 'uid'>): boolean;
 ```
+
+### `openComponentRecognition`
+```ts
+export function openComponentRecognition(snapshot: Snapshot): boolean;
+```

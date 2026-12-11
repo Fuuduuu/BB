@@ -349,3 +349,31 @@ export const ownPinEt = {
   footprintPinsMismatch: 'Jalgade arv ei sobi selle korpusega. Vali sobiv korpus või „Ala“.',
   duplicatePin: 'Sellise numbriga jalg on juba olemas.',
 } as const;
+
+export const recognitionEt = {
+  open: 'Kuidas ära tunda?',
+  title: 'Kuidas komponenti ära tunda?',
+  close: 'Sulge',
+  sections: [
+    {
+      title: 'Kuju.',
+      description:
+        'Mitu jalga ja kus: kaks otsa (takisti, kondensaator, diood), kolm jalga (transistor, regulaator), palju jalgu kahel või neljal küljel (mikroskeem).',
+    },
+    {
+      title: 'Tähis plaadil.',
+      description:
+        'Kõrval olev trükk ütleb tüübi: R takisti, C kondensaator, D diood, Q transistor, U mikroskeem, J pistik (nt C6).',
+    },
+    {
+      title: 'Märgistus peal.',
+      description:
+        'Kood nagu „EEE“ või „103“ läheb väljale „Korpuse märgistus“. Kui märgistust pole ja korpus on pruun, on see tavaliselt keraamiline kondensaator.',
+    },
+    {
+      title: 'Suund.',
+      description:
+        'Täpp või sälk näitab mikroskeemi jalga 1, triip dioodi katoodi ja „+“ elektrolüütkondensaatori plusspoolt.',
+    },
+  ],
+} as const;

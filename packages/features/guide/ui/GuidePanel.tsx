@@ -1,5 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { useEngine } from '@pcbk/client';
 import { Button } from '@pcbk/ui';
 import type { GuideProgress, LessonOpenResult, LessonSpec, LessonTarget } from '../contract';
@@ -11,11 +10,10 @@ import {
   projectTarget,
   traceHow,
   traceStartLabel,
+  type GuideOpeners,
 } from './lessons';
-import type { GuideOpeners } from './lessons';
 import { practiceBoard, practicePhoto } from './practice';
-import { guideTools } from './preferences';
-import type { GuideTool } from './preferences';
+import { guideTools, type GuideTool } from './preferences';
 
 type ToolChoice = { tools: GuideTool[]; saved: boolean };
 
@@ -133,7 +131,8 @@ export function GuidePanel({
   const result = progress.lessons.find((item) => item.id === lessonId);
   const done = result?.evidence.status === 'done';
   const preparation = lesson?.id === lessonIds.prepare;
-  const photo = lesson?.id === lessonIds.photo;
+  const photo = lessonId === lessonIds.photo;
+  const calibrating = lessonId === lessonIds.calibrate;
   const placing = lesson?.id === lessonIds.place;
   const pins = lesson?.id === lessonIds.pins;
   const ground = lesson?.id === lessonIds.ground;
@@ -143,6 +142,7 @@ export function GuidePanel({
   const beepLesson = continuity || connect;
   const showToolSettings = !savedTools.saved || editingTools;
   const needsSafety = preparation && !done;
+  const setupTool = calibrating ? text.calibrate.action : placing ? text.library : undefined;
   function fillPair(line: string) {
     return target.kind === 'pair'
       ? line
@@ -193,10 +193,12 @@ export function GuidePanel({
       : continuity
         ? text.continuity.shortHow
         : text.ground.shortHow;
+  const multilineHow = calibrating || placing || ground || beepLesson || trace;
   const howLines =
     how === 'short'
       ? [shortHow]
-      : (lesson?.how ?? '').split(ground || beepLesson || trace ? '\n' : /(?<=[.!?])\s+/u);
+      : (lesson?.how ?? '').split(multilineHow ? '\n' : /(?<=[.!?])\s+/u);
+  if (calibrating && practice) howLines[0] = text.calibrate.practice;
 
   useLayoutEffect(() => {
     if (focusRequest > 0) heading.current?.focus();
@@ -332,6 +334,7 @@ export function GuidePanel({
               </div>
             )}
             {result?.skipped && done && <p className="pcbk-guide__skipped">{text.skipped}</p>}
+            {placing && done && <p>{text.place.rotate}</p>}
             {practice && placing && (done || outcomeShown) && (
               <p>
                 {practiceBoard.answer}. {practiceBoard.next}.
@@ -429,8 +432,11 @@ export function GuidePanel({
                   </Button>
                 </>
               )}
-              {placing && !done && (
-                <Button onClick={() => open(lesson.open)}>{text.library}</Button>
+              {!done && setupTool && <Button onClick={() => open(lesson.open)}>{setupTool}</Button>}
+              {placing && openers.openComponentRecognition && (
+                <Button onClick={() => openers.openComponentRecognition?.(engine.snapshot())}>
+                  {text.place.recognize}
+                </Button>
               )}
               {practice && placing && !done && !outcomeShown && (
                 <Button onClick={() => setOutcomeShown(true)}>{text.showHint}</Button>

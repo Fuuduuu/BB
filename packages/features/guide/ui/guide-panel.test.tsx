@@ -9,6 +9,7 @@ import {
   click,
   componentId,
   enterGroundLesson,
+  finishInspection,
   header,
   lesson,
   mountGuide,
@@ -137,7 +138,9 @@ test('guide_topbar_returns_keyboard_focus_to_current_lesson', () => {
     expect(document.activeElement).toBe(heading());
 
     fireEvent.click(screen.getByRole('tab', { name: 'Teek' }));
-    expect(lesson().getByRole('button', { name: /Valmista plaat ette/ })).toBe(heading());
+    expect(lesson().getByRole('button', { name: /Vaata plaat enne mõõtmist silmaga üle/ })).toBe(
+      heading(),
+    );
     const search = screen.getByRole('textbox', { name: 'Otsing' }) as HTMLInputElement;
     search.focus();
     fireEvent.change(search, { target: { value: 'pistik' } });
@@ -286,6 +289,7 @@ test('guide_moves_focus_to_next_step_when_lesson_completes', () => {
   const initial = engine.snapshot();
   const photographed = board(true, false);
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  finishInspection();
   click(lesson(), text.confirm);
   next();
 
@@ -320,6 +324,7 @@ test('guide_calibrate_lesson_follows_photo_scale', async () => {
   const { engine, openers } = mount(doc);
   const initial = engine.snapshot();
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  finishInspection();
   click(lesson(), text.confirm);
   next();
   next();
@@ -360,6 +365,7 @@ test('guide_place_lesson_shows_rotate_line_after_first_placement', async () => {
   const { engine } = mount(board(true, false));
   const initial = engine.snapshot();
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  finishInspection();
   click(lesson(), text.confirm);
   next();
   next();
@@ -386,6 +392,7 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
   expect(lesson().queryByRole('button', { name: 'Kinnitan' })).toBeNull();
   click(lesson(), 'Salvesta tööriistade valik');
   expect(localStorage.getItem('pcbk.guide.tools')).toBe('["multimeter"]');
+  finishInspection();
   expect(lesson().getByText(text.safety)).toBeDefined();
   click(lesson(), 'Kinnitan');
   expect(engine.snapshot()).toBe(initial);
@@ -443,9 +450,10 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
   ready.doc.guide.skipped = ['components.pins'];
   const targets = lessonTargets(ready, { items: [] });
   const progress = guideProgress(ready, createLessons(openers), targets, { prepared: false });
-  expect(progress.lessons).toHaveLength(9);
+  expect(progress.lessons).toHaveLength(10);
   expect(progress.lessons.some(({ skipped }) => skipped)).toBe(false);
-  expect(progress.lessons.slice(0, 5).map(({ evidence }) => evidence.status)).toEqual([
+  expect(progress.lessons.slice(0, 6).map(({ evidence }) => evidence.status)).toEqual([
+    'pending',
     'pending',
     'done',
     'done',
@@ -460,7 +468,9 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
 
   act(() => engine.replace({ ...ready, sessionId: 'session-reopened' }));
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
-  expect(lesson().getByRole('button', { name: 'Kinnitan' })).toBeDefined();
+  expect(
+    lesson().getByRole('heading', { name: 'Vaata plaat enne mõõtmist silmaga üle.' }),
+  ).toBeDefined();
 });
 
 test('guide_card_stays_above_tabs_and_respects_collapse', () => {
@@ -468,6 +478,7 @@ test('guide_card_stays_above_tabs_and_respects_collapse', () => {
   mount();
   fireEvent.click(screen.getByRole('tab', { name: 'Plaat' }));
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  finishInspection();
   const card = screen.getByRole('region', { name: text.nextLesson });
   const primaryTabs = screen.getByRole('tab', { name: 'Teek' }).closest('[role=tablist]')!;
   expect(card.compareDocumentPosition(primaryTabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

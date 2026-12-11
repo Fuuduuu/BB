@@ -3,105 +3,40 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import type { Snapshot } from '@pcbk/contracts';
 import { newBoardDoc } from '@pcbk/domain';
-import type { MeasuredPin } from '@pcbk/domain';
 import { pinKey } from '@pcbk/domain/rules';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import { openBeepAnchor } from '../../measurements/ui';
 import { resetBeepTool, startBeepPair, useBeepStore } from '../../measurements/ui/beep-store';
 import {
+  addKeyPoint,
   click,
-  componentId,
+  connection,
+  connectorBoard,
+  withConnector,
+  finishInspection,
   header,
   lesson,
+  minus,
   mountGuide,
   next,
   pin,
+  reading,
+  testPoint,
 } from './guide-panel-test-helpers';
+import { guideEt } from './i18n/et';
 import { createLessons, lessonIds, lessonTargets } from './lessons';
 
-const minus = { c: componentId, p: '2', uid: 'pin_j1_2' };
-const testPoint = { c: 'u1', p: '1', uid: 'pin_u1_1' };
 const session = { prepared: true };
 const selection = { items: [] };
-const connectorBoard = {
-  footprint: 'dc_jack' as const,
-  params: {},
-  center: { x: 200, y: 120 },
-  side: 'top' as const,
-  rotationDeg: 0,
-  scaleX: 1,
-  scaleY: 1,
-  customPads: {},
-};
-
-function docWithConnector() {
-  const doc = newBoardDoc('Katseplaat');
-  doc.photos.push({
-    id: 'photo',
-    name: 'Oma plaat.png',
-    widthPx: 1200,
-    heightPx: 760,
-    side: 'top',
-    transform: 'none',
-  });
-  doc.activePhotoId = 'photo';
-  doc.scale.calibrated = true;
-  doc.components.push({
-    id: componentId,
-    ref: 'J1',
-    kind: 'connector',
-    marking: '',
-    value: '',
-    note: '',
-    dnp: false,
-    identified: true,
-    pins: [
-      { id: pin.p, uid: pin.uid, name: '+', nc: false },
-      { id: minus.p, uid: minus.uid, name: '−', nc: false },
-    ],
-    board: connectorBoard,
-  });
-  return doc;
-}
-
-function addKeyPoint(doc: ReturnType<typeof newBoardDoc>) {
-  doc.components.push({
-    ...doc.components[0]!,
-    id: testPoint.c,
-    ref: 'U1',
-    kind: 'ic',
-    pins: [{ id: testPoint.p, uid: testPoint.uid, name: 'VIN', nc: false }],
-    board: { ...connectorBoard, center: { x: 400, y: 120 } },
-  });
-}
-
-function reading(id: string, at: MeasuredPin, ref: MeasuredPin, beep: boolean) {
-  return {
-    id,
-    at,
-    ref,
-    mode: 'continuity' as const,
-    source: 'beep_mode' as const,
-    power: 'off' as const,
-    atLabel: at.uid,
-    refLabel: ref.uid,
-    takenAt: '2026-01-01T10:00:00.000Z',
-    beep,
-  };
-}
-
-function connection(id: string, at: MeasuredPin, ref: MeasuredPin) {
-  return {
-    id,
-    a: { pin: { c: at.c, p: at.p } },
-    b: { pin: { c: ref.c, p: ref.p } },
-    basis: 'visual' as const,
-  };
-}
 
 function begin() {
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  finishInspection();
   click(lesson(), 'Kinnitan');
+}
+
+function docWithConnector() {
+  return withConnector(newBoardDoc('Katseplaat'));
 }
 
 function skipToShortCheck() {
@@ -176,6 +111,7 @@ test('guide_short_check_records_three_answers', () => {
   skipped.guide.skipped.push(lessonIds.prepare);
   const reopened = mountGuide(skipped);
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  finishInspection();
   for (let i = 0; i < 4; i++) next();
   click(lesson(), 'Ei piiksu');
   expect(reopened.execute).toHaveBeenCalledExactlyOnceWith(
@@ -399,8 +335,8 @@ test('guide_short_beep_stops_unpowered_path', () => {
   replaceReadings([beeping]);
   expect(lesson().getByText(stopped)).toBeDefined();
   expect(lesson().getByText(/J1[.]1.*J1[.]2|J1[.]2.*J1[.]1/)).toBeDefined();
-  expect(lesson().getByText('Õpitee lõpp: tehtud 5/9, vahele jäetud 0.')).toBeDefined();
-  expect(screen.getByRole('button', { name: 'Õpetaja · 5/9 tehtud' })).toBeDefined();
+  expect(lesson().getByText('Õpitee lõpp: tehtud 6/10, vahele jäetud 0.')).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Õpetaja · 6/10 tehtud' })).toBeDefined();
   expect(lesson().queryByRole('button', { name: 'Järgmine samm' })).toBeNull();
   expect(lesson().queryByRole('button', { name: 'Jäta vahele' })).toBeNull();
   expect(lesson().queryByRole('button', { name: 'Ava võrgusilt' })).toBeNull();
@@ -511,9 +447,9 @@ test('guide_unnamed_connector_needs_plus_minus_names', () => {
 test('guide_end_reports_done_and_skipped', () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
   const assertEnd = (done: number, skipped: number) => {
-    const end = `Õpitee lõpp: tehtud ${done}/9, vahele jäetud ${skipped}.`;
+    const end = `Õpitee lõpp: tehtud ${done}/10, vahele jäetud ${skipped}.`;
     expect(lesson().getByText(end, { selector: 'p' })).toBeDefined();
-    expect(screen.getByRole('button', { name: `Õpetaja · ${done}/9 tehtud` })).toBeDefined();
+    expect(screen.getByRole('button', { name: `Õpetaja · ${done}/10 tehtud` })).toBeDefined();
     fireEvent.click(header());
     expect(header().textContent).toContain(end);
     cleanup();
@@ -522,9 +458,9 @@ test('guide_end_reports_done_and_skipped', () => {
   const skipped = newBoardDoc('Vahele jäetud');
   skipped.guide.skipped.push(...Object.values(lessonIds));
   mountGuide(skipped);
-  click(screen, 'Õpetaja · 0/9 tehtud');
-  for (let i = 0; i < 9; i++) next();
-  assertEnd(0, 9);
+  click(screen, 'Õpetaja · 0/10 tehtud');
+  for (let i = 0; i < 10; i++) next();
+  assertEnd(0, 10);
 
   const partial = docWithConnector();
   partial.guide.skipped.push(
@@ -538,7 +474,7 @@ test('guide_end_reports_done_and_skipped', () => {
   mountGuide(partial);
   begin();
   for (let i = 0; i < 9; i++) next();
-  assertEnd(4, 5);
+  assertEnd(5, 5);
 
   const complete = docWithConnector();
   const railPoint = { c: 'u2', p: '1', uid: 'pin_u2_1' };
@@ -586,5 +522,74 @@ test('guide_end_reports_done_and_skipped', () => {
   next();
   click(lesson(), 'Jah, see');
   for (let i = 0; i < 4; i++) next();
-  assertEnd(9, 0);
+  assertEnd(10, 0);
+});
+
+test('guide_inspect_lesson_records_answer', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  for (const answer of ['Leidsin kahtlase koha', 'Kahjustusi ei leidnud']) {
+    const { engine, execute } = mountGuide(newBoardDoc('Katseplaat'));
+    const initial = engine.snapshot();
+    click(screen, 'Õpetaja · 0/10 tehtud');
+    expect(
+      lesson().getByRole('heading', { name: 'Vaata plaat enne mõõtmist silmaga üle.' }),
+    ).toBeDefined();
+    expect(lesson().queryByRole('button', { name: 'Järgmine samm' })).toBeNull();
+
+    click(lesson(), answer);
+    const reflects = answer === 'Kahjustusi ei leidnud';
+    expect(Boolean(lesson().queryByText(guideEt.inspect.reflect.question))).toBe(reflects);
+    expect(Boolean(lesson().queryByRole('button', { name: guideEt.showAnswer }))).toBe(reflects);
+    if (reflects) {
+      click(lesson(), guideEt.showAnswer);
+      expect(lesson().getByText(guideEt.inspect.reflect.answer)).toBeDefined();
+    }
+    expect(lesson().getByText('Tehtud')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Õpetaja · 1/10 tehtud' })).toBeDefined();
+    expect(engine.snapshot()).toBe(initial);
+    expect(execute).not.toHaveBeenCalled();
+    next();
+
+    expect(lesson().getByRole('button', { name: 'Kinnitan' })).toBeDefined();
+    expect(lesson().getByText('Tegemata')).toBeDefined();
+    act(() => engine.replace({ ...initial, sessionId: 'session-reopened' }));
+    click(screen, 'Õpetaja · 0/10 tehtud');
+    expect(lesson().getByRole('button', { name: answer })).toBeDefined();
+    expect(lesson().queryByRole('button', { name: 'Järgmine samm' })).toBeNull();
+    cleanup();
+  }
+});
+
+test('guide_place_lesson_shows_suspect_line_after_found', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const reminder = 'Paiguta ka kahtlane komponent ja kirjuta „Märkused“ lahtrisse, mida nägid.';
+  const polarityHelp = 'Kui pistikul pole + ja − märke, nimeta jalad + ja −.';
+  for (const answer of ['Leidsin kahtlase koha', 'Kahjustusi ei leidnud', undefined]) {
+    const doc = docWithConnector();
+    if (!answer) doc.guide.skipped.push('guide.inspect');
+    if (answer === 'Leidsin kahtlase koha')
+      doc.components[0]!.pins = doc.components[0]!.pins.map((pin) => ({ ...pin, name: undefined }));
+    const { engine } = mountGuide(doc);
+    click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+    if (answer) click(lesson(), answer);
+    next();
+    click(lesson(), 'Kinnitan');
+    for (let i = 0; i < 3; i++) next();
+
+    expect(
+      lesson().getByRole('heading', { name: 'Leia fotolt toitepistik ja paiguta see.' }),
+    ).toBeDefined();
+    if (answer === 'Leidsin kahtlase koha') {
+      expect(lesson().getByText(polarityHelp)).toBeDefined();
+      expect(lesson().getByText(reminder)).toBeDefined();
+      const current = engine.snapshot();
+      act(() => engine.replace({ ...current, doc: docWithConnector(), rev: current.rev + 1 }));
+      expect(lesson().getByText('Tehtud')).toBeDefined();
+      expect(lesson().queryByText(polarityHelp)).toBeNull();
+      expect(lesson().getByText(reminder)).toBeDefined();
+    } else {
+      expect(lesson().queryByText(reminder)).toBeNull();
+    }
+    cleanup();
+  }
 });

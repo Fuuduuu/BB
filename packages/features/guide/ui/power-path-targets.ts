@@ -9,6 +9,7 @@ type Component = Snapshot['doc']['components'][number];
 export type PinPair = Extract<LessonTarget, { kind: 'pair' }>;
 
 export const lessonIds = {
+  inspect: 'guide.inspect',
   prepare: 'guide.prepare',
   photo: 'photo.image',
   calibrate: 'photo.calibrate',

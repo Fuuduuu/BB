@@ -110,6 +110,8 @@ test('components_recognition_bubble_opens_from_library_and_lesson', async ({ pag
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   await progress.click();
   await button(panel, 'Salvesta tööriistade valik').click();
+  await button(panel, 'Kahjustusi ei leidnud').click();
+  await next();
   await button(panel, 'Kinnitan').click();
   await next();
   await button(panel, 'Kasuta harjutusplaati').click();
@@ -186,7 +188,7 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
   const next = () => nextButton.press('Enter');
   const finished = panel
     .locator('.pcbk-guide__body')
-    .getByText('Õpitee lõpp: tehtud 9/9, vahele jäetud 0.', { exact: true });
+    .getByText('Õpitee lõpp: tehtud 10/10, vahele jäetud 0.', { exact: true });
   const stopped = panel.getByText(
     'Toiteta õpitee peatub siin. Lühise otsimist see õpitee veel ei õpeta.',
     { exact: true },
@@ -278,6 +280,9 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { name: projectName, exact: true })).toBeVisible();
   await top.press('Enter');
   await button(panel, 'Salvesta tööriistade valik').click();
+  await expectLesson('guide.inspect', 'Vaata plaat enne mõõtmist silmaga üle.');
+  await button(panel, 'Kahjustusi ei leidnud').click();
+  await next();
   await expectLesson('guide.prepare', 'Valmista plaat ette.');
   await expect(panel).toContainText('Ühenda lahti toiteallikad. Veendu, et plaat on pingeta.');
   await button(panel, 'Kinnitan').click();
@@ -400,12 +405,12 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
       await expect(beep).toHaveCount(0);
       if (result) {
         await expect(stopped).toBeVisible();
-        await expect(panel).toContainText('Õpitee lõpp: tehtud 5/9, vahele jäetud 0.');
+        await expect(panel).toContainText('Õpitee lõpp: tehtud 6/10, vahele jäetud 0.');
         await expect(panel).toContainText('J1.1');
         await expect(panel).toContainText('J1.2');
         await expect(nextButton).toBeHidden();
         await expect(button(panel, 'Jäta vahele')).toBeHidden();
-        await expect(top).toHaveText('Õpetaja · 5/9 tehtud');
+        await expect(top).toHaveText('Õpetaja · 6/10 tehtud');
         expect(doc.guide.skipped).toEqual([]);
 
         await button(panel, 'Lühike piiks (kondeka vool)').click();
@@ -484,7 +489,7 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     await expect(airLines).toHaveCount(2);
     await next();
     await expect(finished).toBeVisible();
-    await expect(top).toHaveText('Õpetaja · 9/9 tehtud');
+    await expect(top).toHaveText('Õpetaja · 10/10 tehtud');
   });
 
   await test.step('Tõendid säilivad projekti taasavamisel', async () => {
@@ -503,8 +508,8 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     expect((await readDoc())?.connections).toEqual(before.connections);
 
     await top.press('Enter');
-    await button(panel, 'Kinnitan').click();
     for (const id of [
+      'guide.inspect',
       'guide.prepare',
       'photo.image',
       'photo.calibrate',
@@ -516,6 +521,8 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
       'measurements.keypoints',
     ]) {
       await expect(panel).toHaveAttribute('data-lesson', id);
+      if (id === 'guide.inspect') await button(panel, 'Kahjustusi ei leidnud').click();
+      if (id === 'guide.prepare') await button(panel, 'Kinnitan').click();
       if (id === 'nets.ground') await button(panel, 'Jah, see').click();
       if (id === 'measurements.continuity')
         await expect(panel).toContainText('Lühike piiks viitab kondensaatori laadimisele.');

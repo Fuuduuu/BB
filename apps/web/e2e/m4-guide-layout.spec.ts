@@ -25,9 +25,12 @@ async function openTeacher(page: Page, title: string, initialTab = 'Teek') {
 }
 
 async function prepareLesson(page: Page) {
-  await button(lesson(page), 'Salvesta tööriistade valik').click();
+  const panel = lesson(page);
+  await button(panel, 'Salvesta tööriistade valik').click();
+  await button(panel, 'Kahjustusi ei leidnud').click();
+  await button(panel, 'Järgmine samm').click();
   await expect(
-    lesson(page).getByRole('heading', { name: 'Valmista plaat ette.', exact: true }),
+    panel.getByRole('heading', { name: 'Valmista plaat ette.', exact: true }),
   ).toBeVisible();
 }
 

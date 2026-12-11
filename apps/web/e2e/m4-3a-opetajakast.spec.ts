@@ -63,6 +63,8 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
   const progress = page.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ });
   await progress.click();
   await panel.getByRole('button', { name: 'Salvesta tööriistade valik' }).click();
+  await panel.getByRole('button', { name: 'Kahjustusi ei leidnud', exact: true }).click();
+  await next(page);
   await panel.getByRole('button', { name: 'Kinnitan', exact: true }).click();
   await next(page);
   await panel.getByRole('button', { name: 'Kasuta harjutusplaati' }).click();
@@ -85,6 +87,8 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
   await page.getByRole('button', { name: 'Tagasi avalehele', exact: true }).click();
   await page.getByRole('button', { name: 'Ava LED ei põle', exact: true }).click();
   await progress.click();
+  await panel.getByRole('button', { name: 'Kahjustusi ei leidnud', exact: true }).click();
+  await next(page);
   await panel.getByRole('button', { name: 'Kinnitan', exact: true }).click();
   for (let step = 0; step < 5; step++) await next(page);
   await expect(panel).toHaveAttribute('data-lesson', 'nets.ground');
@@ -92,7 +96,7 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
   const mark = canvas(page).locator('[data-layer="guide.target"]');
   await expect(mark).toHaveAttribute('data-mark', 'confirm');
   await expect(panel.getByRole('button', { name: 'Jah, see' })).toBeVisible();
-  await expect(progress).toHaveText('Õpetaja · 4/9 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 5/10 tehtud');
   await capturePair(page, '06-leitud-enne-tundi');
 
   await header(page).click();
@@ -112,11 +116,11 @@ test('guide_card_visual_states_in_both_themes', async ({ page }) => {
   await expect(mark).toHaveAttribute('data-mark', 'target');
   for (const hint of [question, place, answer])
     await expect(panel.getByText(hint, { exact: true })).toBeVisible();
-  await expect(progress).toHaveText('Õpetaja · 4/9 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 5/10 tehtud');
   await capturePair(page, '05-vihjeredel-lopuni');
 
   await panel.getByRole('button', { name: 'Jah, see' }).click();
-  await expect(progress).toHaveText('Õpetaja · 5/9 tehtud');
+  await expect(progress).toHaveText('Õpetaja · 6/10 tehtud');
   await expect(panel.getByText(reflection, { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Näita vastust', exact: true }).click();
   await expect(

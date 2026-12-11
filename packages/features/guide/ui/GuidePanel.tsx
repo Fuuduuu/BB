@@ -11,6 +11,7 @@ import {
   projectTarget,
   hasRole,
   type GuideOpeners,
+  type InspectionAnswer,
 } from './lessons';
 import { practiceBoard, practicePhoto } from './practice';
 import { guideTools, type GuideTool } from './preferences';
@@ -90,6 +91,8 @@ export function GuidePanel({
   onReflect,
   onSaveTools,
   onMeterHelp,
+  inspectionAnswer,
+  onInspectionAnswer,
   onPrepared,
   onNext,
 }: {
@@ -123,6 +126,8 @@ export function GuidePanel({
   onReflect(): void;
   onSaveTools(tools: GuideTool[]): void;
   onMeterHelp(enabled: boolean): void;
+  inspectionAnswer?: InspectionAnswer | null;
+  onInspectionAnswer?(answer: InspectionAnswer): void;
   onPrepared(): void;
   onNext(): void;
 }) {
@@ -142,7 +147,8 @@ export function GuidePanel({
   const lessonId = lesson?.id;
   const result = progress.lessons.find((item) => item.id === lessonId);
   const done = result?.evidence.status === 'done';
-  const preparation = lesson?.id === lessonIds.prepare;
+  const inspecting = lessonId === lessonIds.inspect;
+  const preparation = lessonId === lessonIds.prepare;
   const photo = lessonId === lessonIds.photo;
   const calibrating = lessonId === lessonIds.calibrate;
   const placing = lesson?.id === lessonIds.place;
@@ -206,7 +212,7 @@ export function GuidePanel({
           ? help?.answer
           : practiceAnswer
       : help?.answer;
-  const reflection = lesson?.reflect;
+  const reflection = inspecting && inspectionAnswer !== 'clear' ? undefined : lesson?.reflect;
   const foundLabel = result?.evidence.status === 'done' ? result.evidence.evidence : undefined;
   const how =
     fullHow || practice
@@ -375,6 +381,7 @@ export function GuidePanel({
                 {preparation && <p>{text.safety}</p>}
               </div>
             )}
+            {placing && inspectionAnswer === 'suspect' && <p>{text.place.suspectNote}</p>}
             {result?.skipped && done && <p className="pcbk-guide__skipped">{text.skipped}</p>}
             {placing && done && <p>{text.place.rotate}</p>}
             {practice && placing && (done || outcomeShown) && (
@@ -427,10 +434,12 @@ export function GuidePanel({
             )}
             {done && reflection && (
               <>
-                <p className="pcbk-guide__discovery">
-                  <span aria-hidden="true">✓</span> {text.found}:{' '}
-                  <b className="pcbk-guide__pin">{foundLabel}</b>
-                </p>
+                {!inspecting && (
+                  <p className="pcbk-guide__discovery">
+                    <span aria-hidden="true">✓</span> {text.found}:{' '}
+                    <b className="pcbk-guide__pin">{foundLabel}</b>
+                  </p>
+                )}
                 <div className="pcbk-guide__reflect">
                   <p>
                     <b>{text.think} · </b>
@@ -458,6 +467,14 @@ export function GuidePanel({
               </details>
             )}
             <div className="pcbk-guide__actions">
+              {inspecting &&
+                !done &&
+                onInspectionAnswer &&
+                (['suspect', 'clear'] as const).map((answer) => (
+                  <Button key={answer} onClick={() => onInspectionAnswer(answer)}>
+                    {text.inspect.answers[answer]}
+                  </Button>
+                ))}
               {needsSafety && (
                 <Button variant="primary" onClick={onPrepared}>
                   {text.confirm}

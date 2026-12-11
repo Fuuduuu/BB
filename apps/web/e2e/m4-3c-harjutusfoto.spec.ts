@@ -17,6 +17,8 @@ async function openPhotoLesson(page: Page, name: string) {
   await page.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ }).click();
   const saveTools = guide(page).getByRole('button', { name: 'Salvesta tööriistade valik' });
   if (await saveTools.isVisible()) await saveTools.click();
+  await guide(page).getByRole('button', { name: 'Kahjustusi ei leidnud', exact: true }).click();
+  await next(page).click();
   await guide(page).getByRole('button', { name: 'Kinnitan', exact: true }).click();
   await next(page).click();
 }

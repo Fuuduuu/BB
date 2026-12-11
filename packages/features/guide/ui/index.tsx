@@ -22,20 +22,21 @@ import {
   projectTarget,
   trailStatus,
 } from './lessons';
-import type { GuideOpeners } from './lessons';
+import type { GuideOpeners, InspectionAnswer } from './lessons';
 import { hasPin, practiceHintPin } from './power-path-targets';
 import { readGuideTools, readMeterHelp, saveGuideTools, saveMeterHelp } from './preferences';
 import { isPracticeBoard, practicePhotoId } from './practice';
 import './guide-panel.css';
 
 export function createGuideUi(openers: GuideOpeners): UiModule {
-  const lessons = createLessons(openers, practiceFor);
+  const lessons = createLessons(openers, practiceFor, () => state.getState().inspectionAnswer);
   const placeStep = lessons.findIndex((lesson) => lesson.id === lessonIds.place);
   const shortStep = lessons.findIndex((lesson) => lesson.id === lessonIds.continuity);
   const groundStep = lessons.findIndex((lesson) => lesson.id === lessonIds.ground);
   const sessionDefaults = {
     visible: false,
     prepared: false,
+    inspectionAnswer: null as InspectionAnswer | null,
     step: 0,
     focusRequest: 0,
     expanded: true,
@@ -325,6 +326,8 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
           saveMeterHelp(enabled);
           state.setState({ meterHelp: enabled });
         }}
+        inspectionAnswer={current.inspectionAnswer}
+        onInspectionAnswer={(inspectionAnswer) => state.setState({ inspectionAnswer })}
         onPrepared={() => state.setState({ prepared: true })}
         onNext={() => nextLesson(engine.snapshot())}
       />

@@ -62,6 +62,8 @@ async function startProject(page: Page, name: string) {
   await page.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ }).click();
   const panel = guide(page);
   await button(panel, 'Salvesta tööriistade valik').click();
+  await button(panel, 'Kahjustusi ei leidnud').click();
+  await button(panel, 'Järgmine samm').click();
   await button(panel, 'Kinnitan').click();
   await button(panel, 'Järgmine samm').click();
 

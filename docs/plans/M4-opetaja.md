@@ -21,7 +21,7 @@
 - **O3 · Edenemine.** Püsiv tunni-ID säilib teksti, keele või järjekorra muutudes. Õpetaja arvutab tõendid iga kord samast `Snapshot`-ist. Õppijal on näha läbitud, pooleli ja vahele jäetud tunnid ning parajasti uuritava võrgu tulemused. `0/0` tähendab „Tõendid puuduvad“. Õppimise edenemine ja projekti „Kaardistuse seis“ on eraldi.
 - **O4 · Toiteta töö.** Enne esimest passiivmõõtmist kuvatakse „Lahuta toiteallikad. Veendu, et plaat on pingeta ja salvestatud energia on ohutu.“ Esimese GND määrab tehnik. Esmalt õpitakse piiksu talletama, seejärel ühendamise aluseid ja nähtava vase joonistamist. [Auditis viidatud mõõteriista juhend, lk 15](https://media.fluke.com/d6882a66-83b2-4309-9ea7-b10800c2b791_original%20file.pdf#page=21)
 - **O5 · Ohutus.** V1 lõpeb tõendite ja staatilise kontroll-loendiga. Õpetaja ei soovita kunagi toidet peale panna. Hinnang `none`, vahelejätt ega lõpetatud tundide arv ei anna luba pingestada. Tehnik otsustab. Tundmatu toite või võrgupingega plaadi juhendatud haru lõpeb enne pingestamist.
-- **O6 · Lihtne rada ja „Täpsemaks“ (kasutaja 2026-12-05).** Põhirajal on viis sammu. Kõik muu on soovitus: üks rida selgitusega, vajadusel nupp „Ava“. Soovitus ei takista edasiliikumist ega lähe edenemise arvestusse. Soovitused on `LessonSpec`-i valikulises väljas `hints` (tekst ja valikuline omaniku avamine), neil pole oma `evidence`-it.
+- **O6 · Lihtne rada ja „Täpsemaks“ (kasutaja 2026-12-05).** Põhirajal on viis sammu. Kõik muu on soovitus: üks rida selgitusega, vajadusel nupp „Ava“. Soovitus ei takista edasiliikumist ega lähe edenemise arvestusse. Soovitused on `LessonSpec`-i valikulises väljas `hints` (tekst ja valikuline omaniku avamine), neil pole oma `evidence`-it. **Muudatus (kasutaja 2026-12-11):** mõõtkava on põhiraja tund `photo.calibrate`, mitte „Täpsemaks“ rida ([M4-5e](#m4-5e--õpetaja-algus-mõõtkava-pööramise-rida-ja-äratundmise-mull--rada-a)). Oma plaadi katses tulid kalibreerimata fotol korpused vales suuruses.
 
   | Samm | Mida tehnik teeb | Tehtud, kui | Täpsemaks |
   |---|---|---|---|
@@ -88,7 +88,7 @@
 | `components.place` | Leia fotolt pistik, mille kaudu plaat toidet saab, ja paiguta see. | Toide tuleb plaadile pistiku kaudu, sealt algab uurimine. Teisi detaile lisad siis, kui mõni küsimus neid vajab. | Vali Teegist sobiv pistiku korpus ja paiguta see fotole. „Näita näidet“ aitab kuju ära tunda. | Valitud komponendil on plaadipaigutus. |
 | `components.pins` | Leia komponendilt mõõdetav jalg. | Jalanumber eristab sama korpuse mõõtepunkte. | Võrdle fotol ja korpusel jala numbrit. Vali vastav jalg. Kui vajaliku jala padjand puudub, lisa see tööriistaga „Lisa jalg“. | Paigutatud komponendil on valitud jalale vastav UID ja padjand. Olemasolev korrektne jalg sobib. |
 
-Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mitte eraldi kohustuslik tund (O6).
+Mõõtkava (`photo.calibrate`) on tunni `photo.image` „Täpsemaks“ rida, mitte eraldi kohustuslik tund (O6). Alates M4-5e on see eraldi kohustuslik tund (kasutaja 2026-12-11).
 
 **Testid.** `guide_panel_keeps_why_and_how_when_target_changes`, `guide_topbar_returns_keyboard_focus_to_current_lesson`, `guide_setup_lessons_open_owner_tools_and_follow_document_evidence`. Viimane hõlmab vaike-mõõtkava, juba paigutatud komponenti ja avamise järel muutumatut dokumendirevisjoni.
 
@@ -290,6 +290,40 @@ Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-u
 1. **Ohutustõend (M4-4).** Kas õpetaja võib suunata pingestama plaati, kus rööbaste vahel on lühis, mõõtmata koht, rollikonflikt või ainult `none`-hinnang? Kas vahelejätt, remont või sama jala kaks vastasjalga annavad vale tõendi?
 2. **M4-2b ja M4-2c parandused.** Kas auditi leiud on kinni ja kas parandused tõid uusi vigu (võrgud, rollid, ühenduse tasemed, raja joonistus, mõõtmise sihtimine ja väärtuste lugemine)?
 3. **Auditist välja jäänud alad.** Veebi- ja töölauaadapterid, Tauri õigused ja CSP ning CI- ja väljalasketöövood. Leiud lähevad M4.3 „Jagatud faili turve“ kaardile ([teekaart](../07-teekaart.md)).
+
+### M4-5e · Õpetaja algus: mõõtkava, pööramise rida ja äratundmise mull · rada A
+
+**Miks (kasutaja katse 2026-12-11).** Oma plaadil tuli SOIC-8 kalibreerimata fotol kiibist mitu korda väiksem. Paigutuse järel ei leidnud tehnik pööramist ega märgistuse välja. Pärast kalibreerimist suurus klappis (53,90 px/mm, U1 istus kiibil). Kasutaja soovitud järjekord: foto → kalibreerimine → komponendid koos juhisega pärast esimest paigutust → juhend, kuidas komponente ära tunda. Äratundmise juhend on eraldi mull, mitte tunni samm.
+
+**Tunnid.** Taseme 1 järjekord on `guide.prepare` → `photo.image` → **`photo.calibrate`** → `components.place` → `components.pins`. Ülariba loendur kasvab ühe võrra (R5.1). Olemasolevad tunni-ID-d ei muutu (O3). Paigutuse käitumine ei muutu: paigutusrežiim jääb järgmise sama korpuse jaoks aktiivseks (02 § 6.1).
+
+| Tunni ID | Mida | Miks | Kuidas | Tõend |
+|---|---|---|---|---|
+| `photo.calibrate` | Määra foto mõõtkava. | Siis tulevad korpused fotol õiges suuruses ja jalad langevad padjanditele. | Mõõda joonlauaga plaadi üks serv. Klõpsa fotol sama serva kaks otsa (K). Sisesta pikkus sentimeetrites ja vajuta „Kalibreeri“. | Aktiivsel fotol on kalibreeritud mõõtkava; alumine riba näitab px/mm, mitte „Kalibreerimata“. Joonduse „Kasuta mõõtkavaks“ annab sama tõendi. |
+| `components.place` | Muutmata. | Muutmata. | Vali Teegist pistiku korpus. Klõpsa fotol pistiku kohale; enne klõpsu pöörab eelvaadet (R). Kuju äratundmiseks ava „Kuidas ära tunda?“. | Muutmata. |
+
+`photo.calibrate` „Täpsemaks“ rida: „Joonlauata: paiguta kiip, joonda see kahe jalaga (A) ja vali „Kasuta mõõtkavaks“.“ Kui harjutusplaat toob mõõtkava kaasa, on tund kohe tehtud; mustand kontrollib, kas see nii on. Vaike- või kalibreerimata mõõtkava tundi tehtuks ei loe.
+
+**Pööramise rida.** Kui tunni `components.place` tõend tekib, näitab tund rida „Vale nurk? Vajuta Esc ja siis R.“ Paigutusrežiimis pöörab `R` järgmise koopia eelvaadet, seepärast nimetab rida enne `Esc`-i. Rida jääb nähtavale, kuni õppija liigub järgmisse tundi (nagu R4 küsimus).
+
+**Äratundmise mull „Kuidas komponenti ära tunda?“.** Mull avaneb nupuga Teegist ja tunnist `components.place` omaniku avamistoiminguga (O2). Mull ja selle tekst kuuluvad `components`-i UI-le, sest Teek on selle oma. Mull püsib, kuni õppija selle sulgeb (`Esc` või sulgemisnupp). See ei ole tunni samm, ei lähe edenemisse ega kirjuta dokumenti. R1 hüpikteadete keeld ei kehti, sest mull on õppija avatav viide, mitte tunni tekst. Sisu mustand (lõpliku teksti kinnitab kasutaja kaardil):
+
+1. **Kuju.** Mitu jalga ja kus: kaks otsa (takisti, kondensaator, diood), kolm jalga (transistor, regulaator), palju jalgu kahel või neljal küljel (mikroskeem).
+2. **Tähis plaadil.** Kõrval olev trükk ütleb tüübi: R takisti, C kondensaator, D diood, Q transistor, U mikroskeem, J pistik (nt C6).
+3. **Märgistus peal.** Kood nagu „EEE“ või „103“ läheb väljale „Korpuse märgistus“. Kui märgistust pole ja korpus on pruun, on see tavaliselt keraamiline kondensaator.
+4. **Suund.** Täpp või sälk näitab mikroskeemi jalga 1, triip dioodi katoodi ja „+“ elektrolüütkondensaatori plusspoolt.
+
+**Failid.** `packages/features/guide/ui` (tund, tekstid, pööramise rida), `packages/features/photo/ui` (mõõtkava lugeja ja avamine, kui neid veel pole) ja `packages/features/components/ui` (mull ja selle avamine). Täpsed failid leiab mustand.
+
+**Testid.** `guide_calibrate_lesson_follows_photo_scale` (kalibreerimata foto: tegemata; kalibreerimine või joonduse mõõtkava: tehtud), `guide_place_lesson_shows_rotate_line_after_first_placement`, `components_recognition_bubble_opens_from_library_and_lesson`. Tundide arvu ja järjekorra muutus olemasolevates testides, ka `teacher_unpowered_path_end_to_end`, on mehaaniline kohandus ([reegel 9](../tasks/README.md#reeglid)).
+
+### M4-5f · Toitepesa suurus · rada A
+
+**Miks (kasutaja katse 2026-12-11).** Tund `components.place` palub esimesena paigutada toitepistiku. Teegi „Toitepesa DC“ (`dc_jack` failis `packages/domain/src/footprints/connectors.ts`) on üks kindel ümarpesa: kere 9 × 14,4 mm, jalad 1 ja 2 6 mm vahega, jalg 3 küljel. Parameetreid pole, nii et väiksema pesa kohal kattis korpus naaberkomponendid.
+
+**Otsus.** `dc_jack` saab parameetrid kere laius, kere pikkus ja jalgade 1–2 vahe; nimed valib ehitaja. Vaikeväärtused on praegune geomeetria, nii et salvestatud plaat (`params` on `{}`) avaneb muutmata ja jalgade UID-d ei muutu. Parameetrid on Teegis ja paneelis „Parameetrid“ nagu teistel parameetritega pistikutel (`jst`, `term`). Jala 3 asukoht järgib kere mõõte; täpse reegli pakub mustand. Kui parameetri lisamine nõuab dokumendi skeemi või valideerimise muudatust, märgib ehitaja `Lahtine:` ja kaart läheb rajale B.
+
+**Testid.** `dc_jack_without_params_keeps_current_geometry`, `dc_jack_params_resize_body_and_pin_spacing`.
 
 ### M4-6 · Vihik · rada B
 

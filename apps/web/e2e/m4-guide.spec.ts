@@ -184,7 +184,13 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
   const saved = page.getByRole('status').filter({ hasText: 'Salvestatud' });
   const nextButton = button(panel, 'Järgmine samm');
   const next = () => nextButton.press('Enter');
-  const finished = panel.locator('p').filter({ hasText: /^Toiteta õpitee on läbitud\.$/ });
+  const finished = panel
+    .locator('.pcbk-guide__body')
+    .getByText('Õpitee lõpp: tehtud 9/9, vahele jäetud 0.', { exact: true });
+  const stopped = panel.getByText(
+    'Toiteta õpitee peatub siin. Lühise otsimist see õpitee veel ei õpeta.',
+    { exact: true },
+  );
   const airLines = canvas.locator('[data-layer="connections.airLines"] line');
   const marks = canvas.locator('[data-probe-mark]');
   const beep = page.getByRole('group', { name: 'Piiks', exact: true });
@@ -367,13 +373,9 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     const connector = (await readDoc())!.components.find(({ ref }) => ref === 'J1')!;
     const contacts = connector.pins.map(({ id, uid }) => ({ c: connector.id, p: id, uid }));
     const outcomes = [
-      ['Piiksub', true, 'Plaadil on arvatavasti lühis. Ära ühenda toidet.'],
-      ['Ei piiksu', false, '+ ja − vahel pole lühist. Plaat võib mujal vigane olla.'],
-      [
-        'Lühike piiks (kondeka vool)',
-        false,
-        'Kondensaator laadib, lühist pole. Plaat võib mujal vigane olla.',
-      ],
+      ['Piiksub', true, '+ ja − vahel kostis pidev piiks. See viitab lühisele. Ära ühenda toidet.'],
+      ['Ei piiksu', false, '+ ja − vahel piiksu ei olnud.'],
+      ['Lühike piiks (kondeka vool)', false, 'Lühike piiks viitab kondensaatori laadimisele.'],
     ] as const;
     for (const [label, result, explanation] of outcomes) {
       const beforeReading = (await readDoc())?.rev ?? 0;
@@ -396,6 +398,27 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
       expect(doc.connections).toHaveLength(0);
       await expect(airLines).toHaveCount(0);
       await expect(beep).toHaveCount(0);
+      if (result) {
+        await expect(stopped).toBeVisible();
+        await expect(panel).toContainText('Õpitee lõpp: tehtud 5/9, vahele jäetud 0.');
+        await expect(panel).toContainText('J1.1');
+        await expect(panel).toContainText('J1.2');
+        await expect(nextButton).toBeHidden();
+        await expect(button(panel, 'Jäta vahele')).toBeHidden();
+        await expect(top).toHaveText('Õpetaja · 5/9 tehtud');
+        expect(doc.guide.skipped).toEqual([]);
+
+        await button(panel, 'Lühike piiks (kondeka vool)').click();
+        await expect.poll(async () => (await readDoc())?.measurements.length).toBe(2);
+        await expect(stopped).toBeHidden();
+        await expect(nextButton).toBeVisible();
+        await button(page, 'Võta tagasi').click();
+        await expect(stopped).toBeVisible();
+        await expect(nextButton).toBeHidden();
+      } else {
+        await expect(stopped).toBeHidden();
+        await expect(nextButton).toBeVisible();
+      }
       await button(page, 'Võta tagasi').click();
       await expect.poll(async () => (await readDoc())?.measurements.length).toBe(0);
       expect((await readDoc())?.connections).toHaveLength(0);
@@ -448,7 +471,7 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     await probe('J1.1', 'D1', '2');
     await record('Ei piiksu');
     await expect(panel).toContainText(
-      'Siia + ei jõua. Kitsenda ala: leia viimane punkt, mis piiksub.',
+      'Nende punktide vahel piiksu ei olnud. Vaata fotolt, mis jääb nende vahele: takisti või diood ei lase piiksu läbi.',
     );
     await button(panel, 'Näita vastust').click();
     await expect(panel).toContainText('Teel võib olla relee, lüliti või transistor');
@@ -494,6 +517,12 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     ]) {
       await expect(panel).toHaveAttribute('data-lesson', id);
       if (id === 'nets.ground') await button(panel, 'Jah, see').click();
+      if (id === 'measurements.continuity')
+        await expect(panel).toContainText('Lühike piiks viitab kondensaatori laadimisele.');
+      if (id === 'measurements.keypoints')
+        await expect(panel).toContainText(
+          'Nende punktide vahel piiksu ei olnud. Vaata fotolt, mis jääb nende vahele: takisti või diood ei lase piiksu läbi.',
+        );
       await expect(panel.getByText('Tehtud', { exact: true })).toBeVisible();
       await expect(button(panel, 'Võta vahelejätt tagasi')).toHaveCount(0);
       await next();

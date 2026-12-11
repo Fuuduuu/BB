@@ -17,7 +17,7 @@ import {
   selectPin,
 } from './guide-panel-test-helpers';
 import { guideEt as text } from './i18n/et';
-import { createLessons, lessonIds } from './lessons';
+import { createLessons, lessonIds, lessonTargets } from './lessons';
 import { practiceBoard } from './practice';
 
 function board(photo = true, placed = true, pad = true) {
@@ -45,8 +45,8 @@ function board(photo = true, placed = true, pad = true) {
     dnp: false,
     identified: true,
     pins: [
-      { id: pin.p, uid: pin.uid, nc: false },
-      { id: '2', uid: 'pin_j1_2', nc: false },
+      { id: pin.p, uid: pin.uid, name: '+', nc: false },
+      { id: '2', uid: 'pin_j1_2', name: '−', nc: false },
     ],
     ...(placed && {
       board: {
@@ -441,7 +441,7 @@ test('guide_setup_lessons_open_owner_tools_and_follow_document_evidence', async 
   expect(lesson().getByText('Tegemata')).toBeDefined();
   const ready = { ...initial, doc: board(), rev: 4 };
   ready.doc.guide.skipped = ['components.pins'];
-  const targets = new Map([[lessonIds.place, { kind: 'component', id: componentId } as const]]);
+  const targets = lessonTargets(ready, { items: [] });
   const progress = guideProgress(ready, createLessons(openers), targets, { prepared: false });
   expect(progress.lessons).toHaveLength(9);
   expect(progress.lessons.some(({ skipped }) => skipped)).toBe(false);
@@ -489,6 +489,27 @@ test('guide_card_stays_above_tabs_and_respects_collapse', () => {
   expect(header().getAttribute('aria-expanded')).toBe('true');
   expect(lesson().getByText(text.prepare.why)).toBeDefined();
   expect(screen.getAllByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ })).toHaveLength(1);
+
+  const voltageHelp = 'Vali multimeetril alalispinge (V⎓).';
+  const instructions = [
+    'Eemalda toide ja patarei.',
+    'Kontrolli multimeetriga (V⎓) suure kondensaatori klemmidel, et pinget pole. Ära lühista klemme.',
+    'Vajuta „Kinnitan“.',
+  ];
+  const mainsWarning =
+    'Võrgutoitega (230 V) plaadi puhul lõpeb juhendatud õpe siin: kasuta harjutusplaati.';
+  fireEvent.click(lesson().getByText('Täpsemaks', { exact: true }));
+  const meter = lesson().getByRole('checkbox', { name: 'Multimeetri juhis' });
+  for (const enabled of [true, false]) {
+    expect(
+      lesson()
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(instructions);
+    expect(lesson().getByText(mainsWarning)).toBeDefined();
+    expect(Boolean(lesson().queryByText(voltageHelp))).toBe(enabled);
+    fireEvent.click(meter);
+  }
   expect(card.textContent).not.toMatch(/\d+\/\d+/);
 });
 

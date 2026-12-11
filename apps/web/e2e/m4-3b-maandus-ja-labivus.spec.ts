@@ -174,6 +174,16 @@ test('guide_shows_measurement_states_in_both_themes', async ({ page }, testInfo)
       await placeFromLibrary(own, 'Pinnirida 1×N', [0.26, 0.39]);
       await placeFromLibrary(own, 'LED SMD', [0.65, 0.39]);
       await own.getByRole('tab', { name: 'Plaat', exact: true }).click();
+      await own.getByRole('tab', { name: 'Valitud', exact: true }).click();
+      for (const [pin, name] of [
+        ['1', '+'],
+        ['2', '−'],
+      ] as const) {
+        await selectPin(own, 'J1', pin);
+        const field = own.getByRole('textbox', { name: 'Jala ' + pin + ' nimi', exact: true });
+        await field.fill(name);
+        await field.press('Enter');
+      }
       await nextLesson(own).click();
       await guidePanel(own).getByRole('button', { name: 'Jäta vahele', exact: true }).click();
       await nextLesson(own).click();

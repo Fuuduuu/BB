@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import type { Snapshot } from '@pcbk/contracts';
 import { newBoardDoc } from '@pcbk/domain';
@@ -8,7 +8,15 @@ import { pinKey } from '@pcbk/domain/rules';
 import { useSessionStore, useViewStore } from '@pcbk/ui';
 import { openBeepAnchor } from '../../measurements/ui';
 import { resetBeepTool, startBeepPair, useBeepStore } from '../../measurements/ui/beep-store';
-import { click, componentId, lesson, mountGuide, next, pin } from './guide-panel-test-helpers';
+import {
+  click,
+  componentId,
+  header,
+  lesson,
+  mountGuide,
+  next,
+  pin,
+} from './guide-panel-test-helpers';
 import { createLessons, lessonIds, lessonTargets } from './lessons';
 
 const minus = { c: componentId, p: '2', uid: 'pin_j1_2' };
@@ -120,18 +128,18 @@ test('guide_short_check_records_three_answers', () => {
     {
       label: 'Piiksub',
       beep: true,
-      result: 'Plaadil on arvatavasti lühis. Ära ühenda toidet.',
+      result: '+ ja − vahel kostis pidev piiks. See viitab lühisele. Ära ühenda toidet.',
     },
     {
       label: 'Ei piiksu',
       beep: false,
-      result: '+ ja − vahel pole lühist. Plaat võib mujal vigane olla.',
+      result: '+ ja − vahel piiksu ei olnud.',
     },
     {
       label: 'Lühike piiks (kondeka vool)',
       beep: false,
       note: 'Lühike piiks (kondensaatori laadimine)',
-      result: 'Kondensaator laadib, lühist pole. Plaat võib mujal vigane olla.',
+      result: 'Lühike piiks viitab kondensaatori laadimisele.',
     },
   ];
 
@@ -218,7 +226,7 @@ test('guide_ground_targets_connector_minus_pin', () => {
     },
   };
   const updated = { ...snapshot, doc: { ...doc, components: [unnamed] } };
-  expect(lessonTargets(updated, selection).get(ground.id)).toEqual(expected);
+  expect(lessonTargets(updated, selection).get(ground.id)).toBeUndefined();
 
   const currentMinus = { ...minus, uid: 'replacement-uid' };
   const alternate = {
@@ -342,7 +350,7 @@ test('guide_key_points_silence_names_relay', () => {
   const initial = engine.snapshot();
   expect(lesson().getByText('Kontrolli, kas + jõuab plaadi põhipunktideni.')).toBeDefined();
   expect(lesson().getByText('Tegemata')).toBeDefined();
-  const outside = reading('outside', minus, pin, true);
+  const outside = reading('outside', testPoint, minus, true);
   act(() => engine.replace({ ...initial, doc: { ...doc, measurements: [outside] }, rev: 1 }));
   expect(lesson().getByText('Tegemata')).toBeDefined();
   const quiet = reading('quiet', testPoint, pin, false);
@@ -351,10 +359,232 @@ test('guide_key_points_silence_names_relay', () => {
   );
   expect(lesson().getByText('Tehtud')).toBeDefined();
   expect(
-    lesson().getByText('Siia + ei jõua. Kitsenda ala: leia viimane punkt, mis piiksub.'),
+    lesson().getByText(
+      'Nende punktide vahel piiksu ei olnud. Vaata fotolt, mis jääb nende vahele: takisti või diood ei lase piiksu läbi.',
+    ),
   ).toBeDefined();
   expect(lesson().getByText('Piiks puudub. Kas rada on katki?')).toBeDefined();
   click(lesson(), 'Näita vastust');
   expect(lesson().getByText(/Teel võib olla relee, lüliti või transistor/)).toBeDefined();
   expect(engine.snapshot().doc.connections).toEqual([]);
+});
+
+test('guide_short_beep_stops_unpowered_path', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const doc = docWithConnector();
+  addKeyPoint(doc);
+  const { engine, execute } = mountGuide(doc);
+  skipToShortCheck();
+  const initial = engine.snapshot();
+  let rev = initial.rev;
+  const replaceReadings = (measurements: Snapshot['doc']['measurements']) =>
+    act(() => engine.replace({ ...initial, doc: { ...doc, measurements }, rev: ++rev }));
+  const stopped = 'Toiteta õpitee peatub siin. Lühise otsimist see õpitee veel ei õpeta.';
+  const beeping = reading('continuous', pin, minus, true);
+  const unrelated = {
+    ...reading('elsewhere', testPoint, minus, false),
+    takenAt: '2026-01-01T10:01:00.000Z',
+  };
+  const quiet = {
+    ...reading('quiet', minus, pin, false),
+    takenAt: '2026-01-01T10:02:00.000Z',
+  };
+  const oldQuiet = { ...quiet, staleByRepairId: 'old-repair' };
+
+  click(lesson(), 'Piiksub');
+  expect(execute).toHaveBeenLastCalledWith(
+    'measurements.add',
+    expect.objectContaining({ at: pin, ref: minus, beep: true }),
+  );
+  replaceReadings([beeping]);
+  expect(lesson().getByText(stopped)).toBeDefined();
+  expect(lesson().getByText(/J1[.]1.*J1[.]2|J1[.]2.*J1[.]1/)).toBeDefined();
+  expect(lesson().getByText('Õpitee lõpp: tehtud 5/9, vahele jäetud 0.')).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Õpetaja · 5/9 tehtud' })).toBeDefined();
+  expect(lesson().queryByRole('button', { name: 'Järgmine samm' })).toBeNull();
+  expect(lesson().queryByRole('button', { name: 'Jäta vahele' })).toBeNull();
+  expect(lesson().queryByRole('button', { name: 'Ava võrgusilt' })).toBeNull();
+  expect(engine.snapshot().doc.guide.skipped).toEqual([]);
+  expect(engine.snapshot().doc.connections).toEqual([]);
+
+  replaceReadings([beeping, unrelated, oldQuiet]);
+  expect(lesson().getByText(stopped)).toBeDefined();
+  click(lesson(), 'Ei piiksu');
+  expect(execute).toHaveBeenLastCalledWith(
+    'measurements.add',
+    expect.objectContaining({ at: pin, ref: minus, beep: false }),
+  );
+  replaceReadings([beeping, unrelated, quiet]);
+  expect(lesson().queryByText(stopped)).toBeNull();
+  expect(lesson().getByRole('button', { name: 'Järgmine samm' })).toBeDefined();
+
+  replaceReadings([beeping, unrelated]);
+  expect(lesson().getByText(stopped)).toBeDefined();
+  replaceReadings([]);
+  expect(lesson().queryByText(stopped)).toBeNull();
+  expect(lesson().getByRole('button', { name: 'Piiksub' })).toBeDefined();
+  expect(lesson().queryByRole('button', { name: 'Järgmine samm' })).toBeNull();
+
+  cleanup();
+  const reopened = mountGuide({ ...doc, measurements: [beeping, unrelated] });
+  skipToShortCheck();
+  expect(lesson().getByText(stopped)).toBeDefined();
+  click(lesson(), 'Lühike piiks (kondeka vool)');
+  expect(reopened.execute).toHaveBeenLastCalledWith(
+    'measurements.add',
+    expect.objectContaining({
+      at: pin,
+      ref: minus,
+      beep: false,
+      note: 'Lühike piiks (kondensaatori laadimine)',
+    }),
+  );
+  const saved = reopened.engine.snapshot();
+  const pulse = { ...quiet, note: 'Lühike piiks (kondensaatori laadimine)' };
+  act(() =>
+    reopened.engine.replace({
+      ...saved,
+      rev: saved.rev + 1,
+      doc: { ...saved.doc, measurements: [...saved.doc.measurements, pulse] },
+    }),
+  );
+  next();
+  expect(lesson().getByText('Märgi J1 − jalg maaks.')).toBeDefined();
+});
+
+test('guide_unnamed_connector_needs_plus_minus_names', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const doc = docWithConnector();
+  const placed = doc.components[0]!;
+  placed.pins = placed.pins.map((pin) => ({ ...pin, name: undefined }));
+  const { engine } = mountGuide(doc);
+  const initial = engine.snapshot();
+  const place = { kind: 'component', id: placed.id };
+  expect(lessonTargets(initial, selection).get(lessonIds.place)).toEqual(place);
+  expect(lessonTargets(initial, selection).get(lessonIds.continuity)).toBeUndefined();
+  expect(lessonTargets(initial, selection).get(lessonIds.ground)).toBeUndefined();
+  expect(lessonTargets(initial, selection, null, true).get(lessonIds.continuity)).toEqual({
+    kind: 'pair',
+    at: pin,
+    ref: minus,
+  });
+
+  begin();
+  for (let i = 0; i < 3; i++) next();
+  expect(lesson().getByText('Kui pistikul pole + ja − märke, nimeta jalad + ja −.')).toBeDefined();
+  expect(
+    lesson().getByText(
+      'Polaarsuse leiad piiksuga: pane sondid pistiku jalale ja suure kondensaatori triibuga jalale. Piiksub → see on −.',
+    ),
+  ).toBeDefined();
+  expect(lesson().getByText('Tegemata')).toBeDefined();
+  expect(lesson().queryByRole('button', { name: 'Järgmine samm' })).toBeNull();
+
+  const rename = (names: (string | undefined)[], rev: number) => ({
+    ...initial,
+    doc: {
+      ...initial.doc,
+      components: [{ ...placed, pins: placed.pins.map((pin, i) => ({ ...pin, name: names[i] })) }],
+    },
+    rev,
+  });
+  const partlyNamed = rename([undefined, '+'], 1);
+  act(() => engine.replace(partlyNamed));
+  expect(lessonTargets(partlyNamed, selection).get(lessonIds.continuity)).toBeUndefined();
+  expect(lesson().getByText('Tegemata')).toBeDefined();
+  expect(lesson().queryByRole('button', { name: 'Järgmine samm' })).toBeNull();
+
+  const named = rename(['-', '+'], 2);
+  act(() => engine.replace(named));
+  expect(lessonTargets(named, selection).get(lessonIds.continuity)).toEqual({
+    kind: 'pair',
+    at: minus,
+    ref: pin,
+  });
+  expect(lessonTargets(named, selection).get(lessonIds.ground)).toEqual({ kind: 'pin', pin });
+  expect(lesson().getByText('Tehtud')).toBeDefined();
+  expect(lesson().queryByText('Kui pistikul pole + ja − märke, nimeta jalad + ja −.')).toBeNull();
+  next();
+  expect(lesson().getByRole('button', { name: 'Ei piiksu' })).toBeDefined();
+});
+
+test('guide_end_reports_done_and_skipped', () => {
+  localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
+  const assertEnd = (done: number, skipped: number) => {
+    const end = `Õpitee lõpp: tehtud ${done}/9, vahele jäetud ${skipped}.`;
+    expect(lesson().getByText(end, { selector: 'p' })).toBeDefined();
+    expect(screen.getByRole('button', { name: `Õpetaja · ${done}/9 tehtud` })).toBeDefined();
+    fireEvent.click(header());
+    expect(header().textContent).toContain(end);
+    cleanup();
+  };
+
+  const skipped = newBoardDoc('Vahele jäetud');
+  skipped.guide.skipped.push(...Object.values(lessonIds));
+  mountGuide(skipped);
+  click(screen, 'Õpetaja · 0/9 tehtud');
+  for (let i = 0; i < 9; i++) next();
+  assertEnd(0, 9);
+
+  const partial = docWithConnector();
+  partial.guide.skipped.push(
+    lessonIds.photo,
+    lessonIds.continuity,
+    lessonIds.ground,
+    lessonIds.connect,
+    lessonIds.power,
+    lessonIds.keypoints,
+  );
+  mountGuide(partial);
+  begin();
+  for (let i = 0; i < 9; i++) next();
+  assertEnd(4, 5);
+
+  const complete = docWithConnector();
+  const railPoint = { c: 'u2', p: '1', uid: 'pin_u2_1' };
+  addKeyPoint(complete);
+  const keyPoint = complete.components[1]!;
+  complete.components.push({
+    ...keyPoint,
+    id: railPoint.c,
+    ref: 'U2',
+    pins: [{ id: railPoint.p, uid: railPoint.uid, name: 'VCC', nc: false }],
+  });
+  complete.roles.push(
+    { id: 'ground', label: 'Maandus', kind: 'ground', color: '#000000' },
+    { id: 'power', label: 'Toide', kind: 'power', color: '#ff0000' },
+  );
+  complete.measurements.push(
+    reading('short', pin, minus, false),
+    reading('ground-linked', testPoint, minus, true),
+    reading('power-linked', railPoint, pin, true),
+    reading('keypoint', testPoint, pin, false),
+  );
+  complete.connections.push(
+    connection('ground-link', testPoint, minus),
+    connection('power-link', railPoint, pin),
+  );
+  const { engine } = mountGuide(complete);
+  skipToShortCheck();
+  const current = engine.snapshot();
+  act(() =>
+    engine.replace({
+      ...current,
+      rev: current.rev + 1,
+      derived: {
+        ...current.derived,
+        nets: {
+          list: [
+            { key: 'gnd', roleId: 'ground' },
+            { key: 'rail', roleId: 'power' },
+          ],
+          netOf: { [pinKey(minus)]: 'gnd', [pinKey(pin)]: 'rail' },
+        },
+      },
+    } as unknown as Snapshot),
+  );
+  next();
+  click(lesson(), 'Jah, see');
+  for (let i = 0; i < 4; i++) next();
+  assertEnd(9, 0);
 });

@@ -5,11 +5,14 @@ import { endKey, pinKey } from '@pcbk/domain/rules';
 import type { LessonEvidence, LessonOpenResult, LessonSpec, LessonTarget } from '../contract';
 import { guideEt as text } from './i18n/et';
 import {
+  connectorPair,
   hasKeyPoints,
   hasPin,
   isKeyPoint,
   lessonIds,
   pinLabel,
+  pinPolarity,
+  powerInput,
   powerPointType,
   practiceHintPin,
 } from './power-path-targets';
@@ -139,15 +142,15 @@ export function pairConnection(snapshot: Snapshot, target: LessonTarget) {
   });
 }
 
-function trailReadings(snapshot: Snapshot, target: LessonTarget) {
+function trailReadings(snapshot: Snapshot, target: LessonTarget, practice: boolean) {
   return target.kind === 'pin'
     ? [...readingsFrom(snapshot, target.pin).values()].filter(
-        ({ pair }) => !sameConnectorPolarityPair(snapshot, pair),
+        ({ pair }) => !sameConnectorPolarityPair(snapshot, pair, practice),
       )
     : [];
 }
 
-function sameConnectorPolarityPair(snapshot: Snapshot, pair: PinPair) {
+function sameConnectorPolarityPair(snapshot: Snapshot, pair: PinPair, practice: boolean) {
   if (pair.at.c !== pair.ref.c) {
     const at = snapshot.doc.components.find(({ id }) => id === pair.at.c);
     const ref = snapshot.doc.components.find(({ id }) => id === pair.ref.c);
@@ -160,20 +163,20 @@ function sameConnectorPolarityPair(snapshot: Snapshot, pair: PinPair) {
     );
   }
   const connector = snapshot.doc.components.find(({ id }) => id === pair.ref.c);
-  const at = connector?.pins.find(({ id }) => id === pair.at.p);
-  const ref = connector?.pins.find(({ id }) => id === pair.ref.p);
-  if (!at || !ref) return false;
-  const plus = (name?: string) => name === '+' || name === 'VBUS';
-  const minus = (name?: string) => name === '−' || name === 'GND';
+  if (connector?.kind !== 'connector') return false;
+  const at = pinPolarity(connector.pins.find(({ id }) => id === pair.at.p)?.name);
+  const ref = pinPolarity(connector.pins.find(({ id }) => id === pair.ref.p)?.name);
+  if (at && ref && at !== ref) return true;
+  const input = practice && connectorPair(connector, snapshot, practice);
   return (
-    (plus(at.name) && minus(ref.name)) ||
-    (plus(ref.name) && minus(at.name)) ||
-    (connector?.pins.length === 2 && !at.name && !ref.name)
+    !!input &&
+    ((input.at.uid === pair.at.uid && input.ref.uid === pair.ref.uid) ||
+      (input.at.uid === pair.ref.uid && input.ref.uid === pair.at.uid))
   );
 }
 
-export function trailStatus(snapshot: Snapshot, target: LessonTarget) {
-  const readings = trailReadings(snapshot, target);
+export function trailStatus(snapshot: Snapshot, target: LessonTarget, practice = false) {
+  const readings = trailReadings(snapshot, target, practice);
   return (
     readings.filter(({ pair, reading }) => reading.beep && pairConnection(snapshot, pair)).at(-1) ??
     readings.at(-1)
@@ -181,7 +184,7 @@ export function trailStatus(snapshot: Snapshot, target: LessonTarget) {
 }
 
 export function measurementHow(snapshot: Snapshot, target: LessonTarget, practice = false) {
-  const readings = trailReadings(snapshot, target);
+  const readings = trailReadings(snapshot, target, practice);
   if (practice || readings.length === 0) return 'full';
   const nets = new Set(readings.map(({ pair }) => pinNet(snapshot, pair.at) ?? pinKey(pair.at)));
   return nets.size > 1 ? 'target' : 'short';
@@ -216,7 +219,7 @@ function connectEvidence(
   if (target.kind !== 'pin' || !hasPin(snapshot, target.pin))
     return { status: 'pending', missing: text.missingConnector };
   const hasAnchorRole = hasRole(snapshot, target.pin, kind);
-  const display = trailStatus(snapshot, target);
+  const display = trailStatus(snapshot, target, practice);
   if (hasAnchorRole && display?.reading.beep && pairConnection(snapshot, display.pair))
     return readingEvidence(snapshot, display.pair, display.reading.id);
   const lessonId = kind === 'ground' ? lessonIds.connect : lessonIds.power;
@@ -237,7 +240,7 @@ function connectEvidence(
 
 export function keyPointReading(snapshot: Snapshot, target: LessonTarget, practice: boolean) {
   if (target.kind !== 'pin') return;
-  return trailReadings(snapshot, target)
+  return trailReadings(snapshot, target, practice)
     .filter(({ pair }) => pair.at.c !== pair.ref.c && isKeyPoint(snapshot, pair.at, practice))
     .at(-1);
 }
@@ -283,6 +286,7 @@ export function createLessons(
       level: 1,
       order: 0,
       ...text.prepare,
+      hints: [{ text: text.prepare.more }],
       question: { text: text.prepare.what, why: text.prepare.why },
       outcomes: { confirmed: { answer: text.confirm, next: text.photo.what } },
       evidence: (_snapshot, _target, { prepared }) => evidence(prepared, text.done, text.safety),
@@ -331,7 +335,12 @@ export function createLessons(
           target.kind === 'component'
             ? snapshot.doc.components.find(({ id }) => id === target.id)
             : undefined;
-        return evidence(!!component?.board, component?.ref ?? '', text.place.what);
+        const input = component && powerInput(snapshot, component.id, practiceFor(snapshot));
+        return evidence(
+          !!input?.pair && input.placedId === component?.id,
+          component?.ref ?? '',
+          text.place.what,
+        );
       },
       open: (snapshot) => ownerResult(openers.openLibrary(snapshot)),
     },
@@ -402,7 +411,7 @@ export function createLessons(
       ...text.keypoints,
       helpSteps: text.keypoints.help,
       question: { text: text.keypoints.what, why: text.keypoints.why },
-      outcomes: { measured: { answer: text.done, next: text.finished } },
+      outcomes: { measured: { answer: text.done, next: '' } },
       evidence: (snapshot, target) => keyPointEvidence(snapshot, target, practiceFor(snapshot)),
       open: openAnchor,
     },

@@ -9,6 +9,11 @@ Sisenemispunkt: `packages/features/measurements/ui/index.tsx`
 export function createMeasurementsUi(ids: IdGen): UiModule;
 ```
 
+### `openBeepAnchor`
+```ts
+export function openBeepAnchor(snapshot: Snapshot, ref: MeasuredPin): boolean;
+```
+
 ### `openMeasurement`
 ```ts
 export function openMeasurement(snapshot: Snapshot, { at, ref, mode, }: {

@@ -2,20 +2,14 @@ import { dirname, resolve } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const projectName = 'Õpetaja toiteta õpitee';
-const photoLesson = 'Lisa plaadi foto.';
-const calibrationLesson = 'Määra foto mõõtkava.';
-const pinLesson = 'Leia komponendilt mõõdetav jalg.';
-const groundLesson = 'Määra esimene maanduspunkt.';
-const continuityLesson = 'Mõõda läbivus J1.2 ja D1.1 vahel.';
-const connectionLesson = 'Märgi kindlaks tehtud ühendus.';
-const traceLesson = 'Joonista fotol nähtav rada.';
-
-const traceWaypoints = [
-  [236, 518],
-  [960, 518],
-  [960, 312],
-] as const;
-
+type BoardDoc = {
+  name: string;
+  rev: number;
+  components: { id: string; ref: string; pins: { id: string; uid: string }[] }[];
+  measurements: unknown[];
+  connections: unknown[];
+  guide: { skipped: string[] };
+};
 test.use({ viewport: { width: 1500, height: 930 }, actionTimeout: 8000 });
 
 function button(scope: Page | Locator, name: string) {
@@ -70,36 +64,6 @@ async function place(page: Page, photo: Locator, footprint: string, x: number, y
   }
   await clickPhoto(page, photo, x, y);
   await button(page, 'Lõpeta paigutamine').click();
-}
-
-async function setPowerRole(page: Page, canvas: Locator) {
-  const view = page.getByRole('group', { name: 'Vaade', exact: true });
-  await button(view, 'Skeem').click();
-  await tab(page, 'Plaat').click();
-  await tab(page, 'Komponendid').click();
-  const components = page.getByRole('tabpanel', { name: 'Komponendid', exact: true });
-  await components.getByRole('radio', { name: /Paigutamata/ }).click();
-  const header = components.getByRole('listitem').filter({ has: button(page, 'Vali J1') });
-  await button(header, 'Paiguta skeemile').click();
-  await canvas.getByRole('img', { name: 'Plaat', exact: true }).click();
-
-  const pin = canvas.locator('g[data-symbol="box"] line[data-pin="1"]');
-  const endpoint = await pin.evaluate((element) => {
-    const line = element as SVGLineElement;
-    const matrix = line.getScreenCTM();
-    if (!matrix) throw new Error('Skeemijala asukoht pole teada');
-    const { x, y } = new DOMPoint(line.x1.baseVal.value, line.y1.baseVal.value).matrixTransform(
-      matrix,
-    );
-    return { x, y };
-  });
-  await page.mouse.click(endpoint.x, endpoint.y, { button: 'right' });
-  await page.getByRole('menuitem', { name: 'Võrgusilt…', exact: true }).click();
-  const label = page.getByRole('dialog', { name: 'Võrgusilt', exact: true });
-  await label.getByRole('textbox', { name: 'Nimi' }).fill('5 V sisend');
-  await label.getByRole('combobox', { name: 'Roll' }).selectOption({ label: '5V' });
-  await button(label, 'Salvesta').click();
-  await button(view, 'Plaat').click();
 }
 
 test('components_recognition_bubble_opens_from_library_and_lesson', async ({ page }) => {
@@ -212,31 +176,93 @@ test('components_recognition_bubble_opens_from_library_and_lesson', async ({ pag
 });
 
 test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   const panel = page.getByRole('region', { name: 'Järgmine samm', exact: true });
   const canvas = page.getByRole('main', { name: 'Plaat', exact: true });
   const photo = canvas.locator('image');
-  const saved = page.getByRole('status').filter({ hasText: 'Salvestatud' });
   const top = page.getByRole('button', { name: /^Õpetaja · \d+\/\d+ tehtud$/ });
-  const heading = (name: string) => panel.getByRole('heading', { name, exact: true });
-  const titleButton = (name: string) => button(panel, 'Õpetaja · ' + name);
+  const saved = page.getByRole('status').filter({ hasText: 'Salvestatud' });
   const nextButton = button(panel, 'Järgmine samm');
   const next = () => nextButton.press('Enter');
-  const airLine = canvas.locator('[data-layer="connections.airLines"] line');
-  const trace = canvas.locator('[data-layer="connections.traces"] polyline');
+  const finished = panel.locator('p').filter({ hasText: /^Toiteta õpitee on läbitud\.$/ });
+  const airLines = canvas.locator('[data-layer="connections.airLines"] line');
+  const marks = canvas.locator('[data-probe-mark]');
   const beep = page.getByRole('group', { name: 'Piiks', exact: true });
-  const measurements = page.getByRole('tabpanel', { name: 'Mõõtmised', exact: true });
-  const pairRecord = button(measurements, 'Kustuta mõõtmine piiksub D1.1 → J1.2');
   const nets = page.getByRole('tabpanel', { name: 'Võrgud', exact: true });
-  const openCurrentLesson = async () => {
+  const readDoc = () =>
+    page.evaluate(async (name) => {
+      const read = <T>(request: IDBRequest<T>) =>
+        new Promise<T>((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const db = await read(indexedDB.open('bb-projects'));
+      try {
+        const rows: { doc: BoardDoc }[] = await read(
+          db.transaction('projects').objectStore('projects').getAll(),
+        );
+        return rows.find(({ doc }) => doc.name === name)?.doc;
+      } finally {
+        db.close();
+      }
+    }, projectName);
+  const expectLesson = async (id: string, text: string) => {
+    await expect(panel).toHaveAttribute('data-lesson', id);
+    await expect(panel.getByRole('heading', { name: text, exact: true })).toBeVisible();
+  };
+  const expectRevision = async (after: number) => {
+    await expect.poll(async () => (await readDoc())?.rev ?? 0).toBeGreaterThan(after);
+    await expect(saved).toBeVisible();
+  };
+  const returnToLesson = async () => {
     await canvas.press('Control+k');
     const command = page.getByRole('dialog', { name: 'Käsud' }).getByRole('combobox');
     await command.fill('Mine jooksva tunni juurde');
     await command.press('Enter');
+    const headingButton = panel.getByRole('button', { expanded: true });
+    await expect(headingButton.or(nextButton).and(page.locator(':focus'))).toHaveCount(1);
   };
-  const returnToLesson = async (name: string) => {
-    await openCurrentLesson();
-    await expect(heading(name)).toBeVisible();
-    await expect(titleButton(name).or(nextButton).and(page.locator(':focus'))).toHaveCount(1);
+
+  const setRole = async (option: string) => {
+    const before = (await readDoc())?.rev ?? 0;
+    await button(panel, 'Ava võrgusilt').click();
+    const label = page.getByRole('dialog', { name: 'Võrgusilt', exact: true });
+    const role = label.getByRole('combobox', { name: 'Roll' });
+    await expect(role).toBeFocused();
+    await role.selectOption({ label: option });
+    await button(label, 'Salvesta').click();
+    await expectRevision(before);
+    const view = button(page.getByRole('group', { name: 'Vaade', exact: true }), 'Plaat');
+    if ((await view.getAttribute('aria-pressed')) !== 'true') await view.click();
+    await tab(page, 'Plaat').click();
+    await tab(page, 'Võrgud').click();
+    await returnToLesson();
+  };
+  const probe = async (anchor: string, part: string, pin: string) => {
+    const open = button(panel, 'Ava Piiks');
+    await open.press('Enter');
+    await expect(open).toBeFocused();
+    await expect(marks.filter({ hasText: 'MUST · ' + anchor })).toBeVisible();
+    await expect(canvas.locator('[data-probe-mark="red"]')).toHaveCount(0);
+    await expect(beep).toHaveCount(0);
+    await clickPad(page, await boardPad(canvas, part, pin));
+    await expect(canvas.locator('[data-probe-mark="red"]')).toHaveText(
+      'PUNANE · ' + part + '.' + pin,
+    );
+  };
+  const expectHint = async (pin: string) => {
+    for (const label of ['Näita vihjet', 'Näita kohta', 'Näita vastust'])
+      await button(panel, label).click();
+    await expect(canvas.locator('[data-layer="guide.target"]')).toContainText(pin);
+  };
+  const record = async (action: 'Piiksub ja ühenda' | 'Ei piiksu') => {
+    const before = (await readDoc())?.rev ?? 0;
+    const answer = button(beep, action);
+    await answer.focus();
+    await expect(answer).toBeFocused();
+    await answer.press('Enter');
+    await expectRevision(before);
+    await returnToLesson();
   };
 
   await page.goto('/');
@@ -246,14 +272,18 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
   await expect(page.getByRole('heading', { name: projectName, exact: true })).toBeVisible();
   await top.press('Enter');
   await button(panel, 'Salvesta tööriistade valik').click();
+  await expectLesson('guide.prepare', 'Valmista plaat ette.');
+  await expect(panel).toContainText('Ühenda lahti toiteallikad. Veendu, et plaat on pingeta.');
   await button(panel, 'Kinnitan').click();
+  await expect(nextButton).toBeFocused();
   await next();
 
   await test.step('Foto avamine ja mõõtkava määramine tunnikaardilt', async () => {
     const addPhoto = button(panel, 'Lisa foto');
     const calibrate = button(page, 'Kalibreeri mõõtkava (K)');
-    await expect(heading(photoLesson)).toBeVisible();
+    await expectLesson('photo.image', 'Lisa plaadi foto.');
     await expect(photo).toHaveCount(0);
+    const initialRev = (await readDoc())?.rev ?? 0;
     await addPhoto.focus();
     await expect(addPhoto).toBeFocused();
     const [chooser] = await Promise.all([
@@ -264,12 +294,13 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
       resolve(dirname(testInfo.file), '../../../packages/features/guide/ui/practice/led-board.png'),
     );
     await expect(photo).toBeVisible();
-    await expect(saved).toBeVisible();
+    await expectRevision(initialRev);
     await expect(nextButton).toBeFocused();
     await expect(calibrate).toHaveText('Kalibreerimata');
-
     await next();
-    await expect(heading(calibrationLesson)).toBeVisible();
+
+    await expectLesson('photo.calibrate', 'Määra foto mõõtkava.');
+    const beforeCalibration = (await readDoc())?.rev ?? 0;
     await button(panel, 'Kalibreeri mõõtkava').click();
     await clickPhoto(page, photo, 250, 360);
     await clickPhoto(page, photo, 650, 360);
@@ -280,202 +311,194 @@ test('teacher_unpowered_path_end_to_end', async ({ page }, testInfo) => {
     await length.fill('5');
     await button(dialog, 'Kalibreeri').click();
     await expect(calibrate).toHaveText('8,00 px/mm');
-    await expect(saved).toBeVisible();
-    await returnToLesson(calibrationLesson);
+    await expectRevision(beforeCalibration);
+    await returnToLesson();
     await button(page, 'Sobita').click();
     await next();
   });
 
-  await test.step('Pistiku paigutamine ja J1.1 valik klaviatuuriga naasmise järel', async () => {
-    await expect(canvas.locator('[data-layer="components.pins"] [data-pin]')).toHaveCount(0);
-    await button(panel, 'Ava Teek').click();
+  await test.step('Toitepistiku paigutamine', async () => {
+    await expectLesson('components.place', 'Leia fotolt toitepistik ja paiguta see.');
+    const pads = canvas.locator('[data-layer="components.pins"] [data-pin]');
+    await expect(pads).toHaveCount(0);
+    const target = button(panel, 'Ava Teek');
+    await target.focus();
+    await expect(target).toBeFocused();
+    await target.press('Enter');
     await expect(page.getByRole('tabpanel', { name: 'Teek', exact: true })).toBeVisible();
-    await place(page, photo, 'Pinnirida 1×N', 235.2, 325.28);
-    await place(page, photo, 'LED SMD', 870, 311.6);
-    await expect(canvas.locator('[data-layer="components.pins"] [data-pin]')).toHaveCount(4);
+
+    for (const [part, ref, x, y] of [
+      ['Pinnirida 1×N', 'J1', 235.2, 325.28],
+      ['Takisti SMD', 'R1', 499.5, 312],
+      ['LED SMD', 'D1', 870, 311.6],
+    ] as const) {
+      const before = (await readDoc())?.rev ?? 0;
+      await place(page, photo, part, x, y);
+      await expectRevision(before);
+      const doc = await readDoc();
+      expect(doc?.components.find((part) => part.ref === ref)?.pins).toHaveLength(2);
+    }
+    await expect(pads).toHaveCount(6);
     await tab(page, 'Plaat').click();
-    await next();
-    await expect(heading(pinLesson)).toBeVisible();
-    await button(panel, 'Vali teine').click();
-    const j11 = await boardPad(canvas, 'J1', '1');
-    await expect(j11.locator('[stroke="var(--sel)"]')).toHaveCount(0);
-    await expect(button(panel, 'Jah, see')).toHaveCount(0);
-    await clickPad(page, j11);
-    await expect(j11.locator('[stroke="var(--sel)"]')).toBeVisible();
-    await returnToLesson(pinLesson);
-    await expect(
-      panel.getByText('Leitud: J1.1. Kas see on õige jalg?', { exact: true }),
-    ).toBeVisible();
-    await tab(page, 'Mõõtmised').click();
-    await expect(measurements.getByRole('button', { name: /^Kustuta mõõtmine/ })).toHaveCount(0);
-    await expect(airLine).toHaveCount(0);
-    await returnToLesson(pinLesson);
-    await button(panel, 'Jah, see').click();
-    await expect(nextButton).toBeVisible();
-    await setPowerRole(page, canvas);
-    await tab(page, 'Võrgud').click();
-    await expect(button(nets, '5 V sisend · 1 liige · 5V')).toBeVisible();
-    await returnToLesson(pinLesson);
+    await returnToLesson();
+    await expect(panel).toContainText('Kontrolli, kas J1 + ja − vahel piiksub.');
     await next();
   });
 
-  await test.step('J1.2 saab maandusrolli', async () => {
-    await expect(heading(groundLesson)).toBeVisible();
-    await expect(nets.getByRole('button', { name: / · GND$/ })).toHaveCount(0);
-    await button(panel, 'Ava võrgusilt').click();
-    const label = page.getByRole('dialog', { name: 'Võrgusilt', exact: true });
-    const role = label.getByRole('combobox', { name: 'Roll' });
-    await expect(role).toBeFocused();
-    await role.selectOption({ label: 'Maandus (GND)' });
-    await button(label, 'Salvesta').click();
-    await returnToLesson(groundLesson);
-    await expect(panel).toContainText('Leitud: J1.2');
+  await test.step('Lühisekontrolli vahelejätt, tagasivõtt ja näit ilma ühenduseta', async () => {
+    await expectLesson('measurements.continuity', 'Kontrolli, kas J1 + ja − vahel piiksub.');
+    const beforeSkip = (await readDoc())?.rev ?? 0;
+    await button(panel, 'Jäta vahele').click();
+    await expect(panel.getByText('Vahele jäetud', { exact: true })).toBeVisible();
+    await expectRevision(beforeSkip);
+    expect((await readDoc())?.guide.skipped).toContain('measurements.continuity');
+    const beforeUndo = (await readDoc())?.rev ?? 0;
+    const undoSkip = button(panel, 'Võta vahelejätt tagasi');
+    await undoSkip.focus();
+    await expect(undoSkip).toBeFocused();
+    await undoSkip.press('Enter');
+    await expect(panel.getByText('Tegemata', { exact: true })).toBeVisible();
+    await expect(button(panel, 'Jäta vahele')).toBeFocused();
+    await expect(undoSkip).toHaveCount(0);
+    await expectRevision(beforeUndo);
+    expect((await readDoc())?.guide.skipped).not.toContain('measurements.continuity');
+    expect((await readDoc())?.measurements).toHaveLength(0);
+
+    const connector = (await readDoc())!.components.find(({ ref }) => ref === 'J1')!;
+    const contacts = connector.pins.map(({ id, uid }) => ({ c: connector.id, p: id, uid }));
+    const outcomes = [
+      ['Piiksub', true, 'Plaadil on arvatavasti lühis. Ära ühenda toidet.'],
+      ['Ei piiksu', false, '+ ja − vahel pole lühist. Plaat võib mujal vigane olla.'],
+      [
+        'Lühike piiks (kondeka vool)',
+        false,
+        'Kondensaator laadib, lühist pole. Plaat võib mujal vigane olla.',
+      ],
+    ] as const;
+    for (const [label, result, explanation] of outcomes) {
+      const beforeReading = (await readDoc())?.rev ?? 0;
+      await button(panel, label).click();
+      await expect(panel).toContainText(explanation);
+      await expectRevision(beforeReading);
+      const doc = (await readDoc())!;
+      expect(doc.measurements).toHaveLength(1);
+      expect(doc.measurements[0]).toMatchObject({
+        mode: 'continuity',
+        at: contacts[0],
+        ref: contacts[1],
+        power: 'off',
+        beep: result,
+      });
+      const { note } = doc.measurements[0] as { note?: string };
+      expect(note).toBe(
+        label.startsWith('Lühike') ? 'Lühike piiks (kondensaatori laadimine)' : undefined,
+      );
+      expect(doc.connections).toHaveLength(0);
+      await expect(airLines).toHaveCount(0);
+      await expect(beep).toHaveCount(0);
+      await button(page, 'Võta tagasi').click();
+      await expect.poll(async () => (await readDoc())?.measurements.length).toBe(0);
+      expect((await readDoc())?.connections).toHaveLength(0);
+      await expect(button(panel, label)).toBeVisible();
+    }
+    await button(panel, 'Lühike piiks (kondeka vool)').click();
+    await expect.poll(async () => (await readDoc())?.measurements.length).toBe(1);
+    await next();
+  });
+
+  await test.step('Maandus ja esimene ühendus', async () => {
+    await expectLesson('nets.ground', 'Märgi J1 − jalg maaks.');
+    await setRole('Maandus (GND)');
     await expect(nets.getByRole('button', { name: / · 1 liige · GND$/ })).toBeVisible();
     await next();
-  });
 
-  const openBeep = async () => {
-    await button(panel, 'Ava Piiks').click();
-    await expect(button(beep, 'Piiksub ja ühenda')).toBeFocused();
-    await expect(canvas.locator('[data-probe-mark="black"]')).toHaveText('MUST · J1.2');
+    await expectLesson('measurements.connect', 'Leia punase sondiga kohad, mis piiksuvad maaga.');
+    await page.keyboard.press('Escape');
+    await clickPad(page, await boardPad(canvas, 'D1', '1'));
+    await tab(page, 'Valitud').click();
     await expect(canvas.locator('[data-probe-mark="red"]')).toHaveText('PUNANE · D1.1');
-    await clickPad(page, await boardPad(canvas, 'D1', '1'));
-  };
-
-  await test.step('Läbivuse vahelejätt, tagasivõtt ja eraldi näit', async () => {
-    await tab(page, 'Mõõtmised').click();
-    await returnToLesson(continuityLesson);
-    await expect(panel).toHaveAttribute('data-lesson', 'measurements.continuity');
-    await expect(pairRecord).toHaveCount(0);
-    await expect(titleButton(continuityLesson)).toContainText('Tegemata');
-    await button(panel, 'Jäta vahele').click();
-    await expect(titleButton(continuityLesson)).toContainText('Vahele jäetud');
-    await expect(pairRecord).toHaveCount(0);
-    await expect(saved).toBeVisible();
-    const unskip = button(panel, 'Võta vahelejätt tagasi');
-    await unskip.focus();
-    await expect(unskip).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(titleButton(continuityLesson)).toContainText('Tegemata');
-    await expect(button(panel, 'Jäta vahele')).toBeFocused();
-    await expect(unskip).toHaveCount(0);
-    await expect(pairRecord).toHaveCount(0);
-
-    await openBeep();
-    await button(beep, 'Ainult mõõtmine').click();
-    await returnToLesson(continuityLesson);
-    await expect(panel).toHaveAttribute('data-lesson', 'measurements.continuity');
-    await expect(pairRecord).toHaveCount(1);
-    await expect(airLine).toHaveCount(0);
+    await probe('J1.2', 'D1', '1');
+    await record('Piiksub ja ühenda');
+    await expect(airLines).toHaveCount(1);
+    const doc = (await readDoc())!;
+    expect(doc.measurements).toHaveLength(2);
+    expect(doc.measurements[1]).toMatchObject({ atLabel: 'D1.1', refLabel: 'J1.2', beep: true });
+    expect(doc.connections).toHaveLength(1);
     await next();
   });
 
-  await test.step('Kinnitatud ühendus ja nähtava raja tõend', async () => {
-    const connection = panel.getByText('Ühendus · J1.2 → D1.1', { exact: true });
-    const measure = panel.getByText('Mõõtmine · Piiksus', { exact: true });
-    await expect(heading(connectionLesson)).toBeVisible();
-    await expect(measure).toBeVisible();
-    await expect(connection).toHaveCount(0);
-    await openBeep();
-    await button(beep, 'Piiksub ja ühenda').click();
-    await returnToLesson(connectionLesson);
-    await expect(measure).toBeVisible();
-    await expect(connection).toBeVisible();
-    await expect(pairRecord).toHaveCount(2);
-    await expect(airLine).toHaveCount(1);
+  await test.step('Toiterada ja põhipunkti vaikus', async () => {
+    await expectLesson('nets.power', 'Järgi piiksuga + rada mööda plaati.');
+    await setRole('5V');
+    await expect(nets.getByRole('button', { name: / · 1 liige · 5V$/ })).toBeVisible();
+    await expectHint('R1.1');
+    await probe('J1.1', 'R1', '1');
+    await record('Piiksub ja ühenda');
+    await expect(airLines).toHaveCount(2);
+    expect((await readDoc())?.connections).toHaveLength(2);
+    expect((await readDoc())?.measurements[2]).toMatchObject({
+      atLabel: 'R1.1',
+      refLabel: 'J1.1',
+      beep: true,
+    });
     await next();
 
-    await expect(heading(traceLesson)).toBeVisible();
-    await expect(trace).toHaveCount(0);
-    const from = (await airLine.getAttribute('x1')) + ',' + (await airLine.getAttribute('y1'));
-    const to = (await airLine.getAttribute('x2')) + ',' + (await airLine.getAttribute('y2'));
-    await button(panel, 'Joonista rada fotol').click();
-    await expect(page.getByRole('status').filter({ hasText: 'Rada · pealmine' })).toBeVisible();
-    for (const [x, y] of traceWaypoints) await clickPhoto(page, photo, x, y);
-    await clickPad(page, await boardPad(canvas, 'D1', '1'));
-    await returnToLesson(traceLesson);
-    await expect(panel).toContainText('Leitud: Rada on fotole joonistatud.');
-    await expect(airLine).toHaveCount(0);
-    await expect(trace).toBeVisible();
-    const points = (await trace.getAttribute('points'))?.split(' ') ?? [];
-    expect([points[0], points.at(-1)]).toEqual([from, to]);
+    await expectLesson('measurements.keypoints', 'Kontrolli, kas + jõuab plaadi põhipunktideni.');
+    await expectHint('D1.2');
+    await probe('J1.1', 'D1', '2');
+    await record('Ei piiksu');
+    await expect(panel).toContainText(
+      'Siia + ei jõua. Kitsenda ala: leia viimane punkt, mis piiksub.',
+    );
+    await button(panel, 'Näita vastust').click();
+    await expect(panel).toContainText('Teel võib olla relee, lüliti või transistor');
+    expect((await readDoc())?.measurements[3]).toMatchObject({
+      atLabel: 'D1.2',
+      refLabel: 'J1.1',
+      beep: false,
+    });
+    expect((await readDoc())?.connections).toHaveLength(2);
+    await expect(airLines).toHaveCount(2);
     await next();
+    await expect(finished).toBeVisible();
+    await expect(top).toHaveText('Õpetaja · 9/9 tehtud');
   });
 
-  const safety = page.getByRole('region', { name: 'Ohutustõend', exact: true });
-  const safetyTable = safety.getByRole('table', { name: 'Ohutustõend', exact: true });
-  const rail = safetyTable.getByRole('row').filter({ hasText: '5 V sisend' });
-  const checklist = safety.getByRole('region', { name: 'Enne pingestamist', exact: true });
-  const chooseRailPair = async () => {
-    await rail.getByRole('combobox', { name: 'Rööpa jalg' }).selectOption({ label: 'J1.1' });
-    await rail.getByRole('combobox', { name: 'Võrdlusmaa' }).selectOption({ label: 'J1.2' });
-  };
-  const expectSafety = async () => {
-    await expect(safetyTable).toBeVisible();
-    await expect(rail).toBeVisible();
-    await expect(rail.getByText('Mõõtmata', { exact: true })).toBeVisible();
-    await expect(checklist).toBeVisible();
-    await expect(checklist.getByRole('button')).toHaveCount(0);
-    await expect(safety.getByRole('button', { name: /^Pingesta/ })).toHaveCount(0);
-    await expect(safety.getByText('Pingestamise otsustab tehnik.', { exact: true })).toBeVisible();
-  };
-
-  await test.step('Ohutustabel ja salvestatud tõendid pärast taasavamist', async () => {
-    await expectSafety();
-    const railBeep = button(measurements, 'Kustuta mõõtmine piiksub J1.1 → J1.2');
-    await expect(railBeep).toHaveCount(0);
-    await chooseRailPair();
-    await button(rail, 'Ava mõõtmine').click();
-    const measure = page.getByRole('region', { name: 'Mõõda', exact: true });
-    const mode = measure.getByRole('combobox', { name: 'Režiim' });
-    await expect(mode.locator('option:checked')).toHaveText('Takistus');
-    await expect(measure.getByRole('group', { name: 'Punane sond' })).toContainText('J1.1');
-    await expect(measure.getByRole('group', { name: 'Must sond' })).toContainText('J1.2');
-    await mode.selectOption({ label: 'Läbivus' });
-    await button(measure, 'Piiksub').click();
-    await tab(page, 'Plaat').click();
-    await tab(page, 'Mõõtmised').click();
-    await expect(railBeep).toHaveCount(1);
-    await expectSafety();
-    await expect(saved).toBeVisible();
+  await test.step('Tõendid säilivad projekti taasavamisel', async () => {
+    const before = (await readDoc())!;
     await button(page, 'Tagasi avalehele').click();
     await button(page, 'Ava ' + projectName).click();
     await expect(page.getByRole('heading', { name: projectName, exact: true })).toBeVisible();
     await expect(photo).toBeVisible();
-    await expect(trace).toBeVisible();
-    await expect(airLine).toHaveCount(0);
+    await expect(button(page, 'Kalibreeri mõõtkava (K)')).toHaveText('8,00 px/mm');
+    await expect(airLines).toHaveCount(2);
     await tab(page, 'Plaat').click();
     await tab(page, 'Võrgud').click();
-    await expect(button(nets, '5 V sisend · 1 liige · 5V')).toBeVisible();
+    await expect(nets.getByRole('button', { name: / · 2 liiget · 5V$/ })).toBeVisible();
     await expect(nets.getByRole('button', { name: / · 2 liiget · GND$/ })).toBeVisible();
-    await tab(page, 'Mõõtmised').click();
-    await expect(pairRecord).toHaveCount(2);
-    await expect(railBeep).toHaveCount(1);
+    expect((await readDoc())?.measurements).toEqual(before.measurements);
+    expect((await readDoc())?.connections).toEqual(before.connections);
 
-    await openCurrentLesson();
+    await top.press('Enter');
     await button(panel, 'Kinnitan').click();
-    await next();
-    await expect(heading(photoLesson)).toBeVisible();
-    await expect(button(page, 'Kalibreeri mõõtkava (K)')).toHaveText('8,00 px/mm');
-    await next();
-    await expect(heading(calibrationLesson)).toBeVisible();
-    await next();
-    await next();
-    await expect(heading(pinLesson)).toBeVisible();
-    await expect(panel).toContainText('Leitud: J1.1. Kas see on õige jalg?');
-    await button(panel, 'Jah, see').click();
-    await next();
-    await expect(heading(groundLesson)).toBeVisible();
-    await expect(panel).toContainText('J1.2');
-    await button(panel, 'Jah, see').click();
-    for (const name of [groundLesson, continuityLesson, connectionLesson, traceLesson]) {
-      await expect(heading(name)).toBeVisible();
-      await expect(titleButton(name)).toContainText('Tehtud');
-      await expect(panel.getByText('Vahele jäetud', { exact: true })).toHaveCount(0);
+    for (const id of [
+      'guide.prepare',
+      'photo.image',
+      'photo.calibrate',
+      'components.place',
+      'measurements.continuity',
+      'nets.ground',
+      'measurements.connect',
+      'nets.power',
+      'measurements.keypoints',
+    ]) {
+      await expect(panel).toHaveAttribute('data-lesson', id);
+      if (id === 'nets.ground') await button(panel, 'Jah, see').click();
+      await expect(panel.getByText('Tehtud', { exact: true })).toBeVisible();
       await expect(button(panel, 'Võta vahelejätt tagasi')).toHaveCount(0);
       await next();
     }
-    await chooseRailPair();
-    await expectSafety();
+    await expect(finished).toBeVisible();
+    expect((await readDoc())?.rev).toBe(before.rev);
   });
 });

@@ -12,7 +12,6 @@ import {
 } from '../../../client/src/__tests__/fakes';
 import { openTrace as openOwnedTrace } from '../../connections/ui';
 import { guideProgress } from '../contract';
-import type { LessonTarget } from '../contract';
 import { GuidePanel } from './GuidePanel';
 import {
   createLessons,
@@ -22,13 +21,15 @@ import {
   lessonTargets,
   measurementHow,
   pairConnection,
-  traceHow,
 } from './lessons';
 import { isPracticeBoard, PRACTICE_PHOTO_SHA256, practiceBoard, practicePhotoId } from './practice';
 
+const plus = { c: 'j1', p: '1', uid: 'plus' } as const;
 const ground = { c: 'j1', p: '2', uid: 'ground' } as const;
 const cathode = { c: 'd1', p: '1', uid: 'cathode' } as const;
 const other = { c: 'd1', p: '2', uid: 'other' } as const;
+const shortPair = { kind: 'pair', ref: ground, at: plus } as const;
+const groundTarget = { kind: 'pin', pin: ground } as const;
 const pair = { kind: 'pair', ref: ground, at: cathode } as const;
 const session = { prepared: true };
 
@@ -39,6 +40,7 @@ function board(practice = false) {
   const snapshot = {
     doc: {
       activePhotoId: photoId,
+      scale: { pxPerMm: 10 },
       photos: [
         {
           id: photoId,
@@ -48,7 +50,25 @@ function board(practice = false) {
         },
       ],
       components: [
-        { id: 'j1', ref: 'J1', pins: [{ id: '2', uid: ground.uid }] },
+        {
+          id: 'j1',
+          ref: 'J1',
+          kind: 'connector',
+          board: {
+            footprint: 'dc_jack',
+            params: {},
+            center: { x: 120, y: 120 },
+            side: 'top',
+            rotationDeg: 0,
+            scaleX: 1,
+            scaleY: 1,
+            customPads: {},
+          },
+          pins: [
+            { id: '1', name: '+', uid: plus.uid },
+            { id: '2', name: '−', uid: ground.uid },
+          ],
+        },
         {
           id: 'd1',
           ref: 'D1',
@@ -93,9 +113,8 @@ function measure(id: string, at: MeasuredPin, ref: MeasuredPin, beep: boolean, s
 }
 
 function lessons() {
-  const openContinuity = vi.fn(() => true);
+  const openBeepAnchor = vi.fn(() => true);
   const openNetRole = vi.fn(() => true);
-  const openTrace = vi.fn(() => true);
   const photoDigest = vi.fn(async (id: string) =>
     id === 'practice-photo' ? PRACTICE_PHOTO_SHA256 : null,
   );
@@ -105,17 +124,14 @@ function lessons() {
     openCalibration: () => ({ opened: true as const }),
     importPhoto: () => ({ opened: true as const }),
     openLibrary: () => true,
-    openOwnPin: () => true,
-    openContinuity,
+    openBeepAnchor,
     openNetRole,
-    openTrace,
     photoDigest,
   };
   return {
     openers,
-    openContinuity,
+    openBeepAnchor,
     openNetRole,
-    openTrace,
     async classifyPractice(snapshot: Snapshot) {
       const id = practicePhotoId(snapshot);
       if (id) digests.set(id, await photoDigest(id));
@@ -127,78 +143,81 @@ function lessons() {
 
 test('guide_requires_ground_role_and_continuity_for_the_exact_pair', async () => {
   const { snapshot, measurements } = board();
-  const { specs, openContinuity, openNetRole, classifyPractice } = lessons();
+  const { specs, openBeepAnchor, openNetRole, classifyPractice } = lessons();
   const continuity = specs.find(({ id }) => id === lessonIds.continuity)!;
   const groundLesson = specs.find(({ id }) => id === lessonIds.ground)!;
   const selected = { items: [{ kind: 'pin' as const, id: cathode.p, componentId: cathode.c }] };
-  const chosen = lessonTargets(snapshot, selected, ground).get(lessonIds.continuity)!;
-  expect(chosen).toEqual(pair);
-  expect(continuity.open(snapshot, chosen)).toEqual({ opened: true });
-  expect(openContinuity).toHaveBeenCalledExactlyOnceWith(snapshot, ground, cathode);
-  expect(continuity.open(snapshot, { ...pair, at: { ...cathode, uid: 'old-uid' } }).opened).toBe(
-    false,
-  );
-  expect(openContinuity).toHaveBeenCalledTimes(1);
-  expect(groundLesson.open(snapshot, { kind: 'pin', pin: ground })).toEqual({ opened: true });
+  const targets = lessonTargets(snapshot, selected);
+  const chosen = targets.get(lessonIds.continuity)!;
+  expect(chosen).toEqual(shortPair);
+  continuity.open(snapshot, chosen);
+  expect(openBeepAnchor).not.toHaveBeenCalled();
+  expect(groundLesson.open(snapshot, groundTarget)).toEqual({ opened: true });
   expect(openNetRole).toHaveBeenCalledExactlyOnceWith(snapshot, ground);
   expect(snapshot.doc.measurements).toEqual([]);
-  const groundTarget: LessonTarget = { kind: 'pin', pin: ground };
   expect(groundUids(snapshot)).toEqual(new Set([ground.uid]));
-  expect(lessonTargets(snapshot, selected, ground).get(lessonIds.ground)).toEqual(groundTarget);
+  expect(targets.get(lessonIds.ground)).toEqual(groundTarget);
   expect(groundLesson.evidence(snapshot, groundTarget, session).status).toBe('done');
   expect(groundLesson.evidence(snapshot, { kind: 'pin', pin: other }, session).status).toBe(
     'pending',
   );
-  expect(measurementHow(snapshot, pair)).toBe('full');
+  expect(measurementHow(snapshot, groundTarget, false)).toBe('full');
 
   measurements.push(measure('unrelated', other, ground, true));
-  expect(continuity.evidence(snapshot, pair, session).status).toBe('pending');
-  expect(measurementHow(snapshot, pair)).toBe('target');
+  expect(continuity.evidence(snapshot, shortPair, session).status).toBe('pending');
+  expect(measurementHow(snapshot, groundTarget, false)).toBe('short');
+  measurements.push(measure('other-net', cathode, ground, true, 1));
+  expect(measurementHow(snapshot, groundTarget, false)).toBe('target');
 
-  measurements.splice(0, 1, measure('matched', cathode, ground, true, 1));
-  expect(continuity.evidence(snapshot, pair, session)).toMatchObject({
+  measurements.splice(0, measurements.length, measure('matched', plus, ground, true, 2));
+  expect(continuity.evidence(snapshot, shortPair, session)).toMatchObject({
     status: 'done',
     measurementId: 'matched',
   });
-  expect(measurementHow(snapshot, pair)).toBe('short');
-  measurements.push(measure('reversed', ground, cathode, false, 2));
-  expect(continuity.evidence(snapshot, pair, session)).toMatchObject({
+  expect(measurementHow(snapshot, groundTarget, false)).toBe('full');
+  expect(
+    continuity.evidence(snapshot, { ...shortPair, at: { ...plus, uid: 'old-uid' } }, session)
+      .status,
+  ).toBe('pending');
+  measurements.push(measure('reversed', ground, plus, false, 3));
+  expect(continuity.evidence(snapshot, shortPair, session)).toMatchObject({
     status: 'done',
     measurementId: 'reversed',
   });
   measurements[1] = { ...measurements[1]!, staleByRepairId: 'repair' };
-  expect(continuity.evidence(snapshot, pair, session)).toMatchObject({ measurementId: 'matched' });
+  expect(continuity.evidence(snapshot, shortPair, session)).toMatchObject({
+    measurementId: 'matched',
+  });
   expect(snapshot.doc.connections).toEqual([]);
 
   const practice = board(true);
   const recognized = await classifyPractice(practice.snapshot);
   expect(
     lessonTargets(practice.snapshot, { items: [] }, null, recognized).get(lessonIds.continuity),
-  ).toEqual(pair);
-  practice.measurements.push(measure('silence', cathode, ground, false, 2));
-  expect(measurementHow(practice.snapshot, pair, recognized)).toBe('full');
-  expect(continuity.evidence(practice.snapshot, pair, session)).toEqual({
-    status: 'pending',
-    missing: 'Salvestasid „Ei piiksu“. Ootasid piiksu.',
+  ).toEqual(shortPair);
+  practice.measurements.push(measure('silence', plus, ground, false, 2));
+  expect(measurementHow(practice.snapshot, groundTarget, recognized)).toBe('full');
+  expect(continuity.evidence(practice.snapshot, shortPair, session)).toMatchObject({
+    status: 'done',
+    measurementId: 'silence',
   });
-  practice.measurements.push(measure('beep', cathode, ground, true, 3));
-  expect(continuity.evidence(practice.snapshot, pair, session)).toMatchObject({
+  practice.measurements.push(measure('beep', plus, ground, true, 3));
+  expect(continuity.evidence(practice.snapshot, shortPair, session)).toMatchObject({
     measurementId: 'beep',
   });
 });
 
-function link(id: string, a: MeasuredPin, b: MeasuredPin, drawn = false) {
+function link(id: string, a: MeasuredPin, b: MeasuredPin) {
   return {
     id,
     a: { pin: { c: a.c, p: a.p } },
     b: { pin: { c: b.c, p: b.p } },
-    ...(drawn && { board: { kind: 'trace' } }),
   } as Snapshot['doc']['connections'][number];
 }
 
 test('guide_teaches_measure_only_before_connect', () => {
   const { snapshot, measurements, connections } = board();
-  const { specs, openers, openContinuity } = lessons();
+  const { specs, openers, openBeepAnchor } = lessons();
   const connect = specs.find(({ id }) => id === lessonIds.connect)!;
   const fixture = emptySnapshot();
   const engine = new FakeEngine({
@@ -207,13 +226,14 @@ test('guide_teaches_measure_only_before_connect', () => {
     doc: { ...snapshot.doc, guide: fixture.doc.guide },
   });
   const projects = new FakeProjects();
-  const targets = new Map([[connect.id, pair]]);
+  const targets = new Map([[connect.id, groundTarget]]);
   const noop = () => {};
   const panel = () => (
     <EngineProvider engine={engine} projects={projects}>
       <GuidePanel
         lesson={connect}
-        target={pair}
+        target={groundTarget}
+        readingTarget={pair}
         connected={!!pairConnection(snapshot, pair)}
         readingBeep={latestPairReading(snapshot, pair)?.beep}
         progress={guideProgress(engine.snapshot(), [connect], targets, session)}
@@ -227,7 +247,6 @@ test('guide_teaches_measure_only_before_connect', () => {
         onHint={noop}
         confirmationLabel={null}
         onConfirm={noop}
-        onChooseOther={noop}
         reflected={false}
         onReflect={noop}
         onSaveTools={noop}
@@ -237,20 +256,20 @@ test('guide_teaches_measure_only_before_connect', () => {
       />
     </EngineProvider>
   );
-  expect(connect.open(snapshot, pair)).toEqual({ opened: true });
-  expect(openContinuity).toHaveBeenCalledExactlyOnceWith(snapshot, ground, cathode);
+  expect(connect.open(snapshot, groundTarget)).toEqual({ opened: true });
+  expect(openBeepAnchor).toHaveBeenCalledExactlyOnceWith(snapshot, ground);
   expect(connections).toHaveLength(0);
   measurements.push(measure('measure-only', cathode, ground, true));
-  expect(connect.evidence(snapshot, pair, session).status).toBe('pending');
+  expect(connect.evidence(snapshot, groundTarget, session).status).toBe('pending');
   expect(connections).toHaveLength(0);
   const measured = renderToStaticMarkup(panel());
   expect(measured).toContain('<p>Mõõtmine · Piiksus</p>');
   expect(measured).not.toContain('<p>Ühendus ·');
 
   connections.push(link('wrong', ground, other), link('indirect', other, cathode));
-  expect(connect.evidence(snapshot, pair, session).status).toBe('pending');
+  expect(connect.evidence(snapshot, groundTarget, session).status).toBe('pending');
   connections.push(link('pair', ground, cathode));
-  expect(connect.evidence(snapshot, pair, session)).toMatchObject({
+  expect(connect.evidence(snapshot, groundTarget, session)).toMatchObject({
     status: 'done',
     measurementId: 'measure-only',
   });
@@ -259,7 +278,7 @@ test('guide_teaches_measure_only_before_connect', () => {
   expect(connected).toContain('<p>Mõõtmine · Piiksus</p>');
   expect(connected).toContain('<p>Ühendus · J1.2 → D1.1</p>');
   measurements.push(measure('silence', ground, cathode, false, 1));
-  expect(connect.evidence(snapshot, pair, session)).toEqual({
+  expect(connect.evidence(snapshot, groundTarget, session)).toEqual({
     status: 'pending',
     missing: 'Ühendus on olemas, kuid viimane näit ei piiksunud. Mõõda uuesti.',
   });
@@ -267,8 +286,6 @@ test('guide_teaches_measure_only_before_connect', () => {
 
 test('guide_tracks_connections_and_visible_traces_per_net', () => {
   const { snapshot, connections } = board();
-  const { specs, openTrace } = lessons();
-  const trace = specs.find(({ id }) => id === lessonIds.trace)!;
   const netOf = {
     [pinKey(ground)]: 'signal',
     [pinKey(cathode)]: 'signal',
@@ -296,20 +313,7 @@ test('guide_tracks_connections_and_visible_traces_per_net', () => {
       scale: { pxPerMm: 10 },
     },
   } as unknown as Snapshot;
-  expect(traceHow(networked, pair)).toBe('full');
-  expect(trace.open(networked, { kind: 'project' }).opened).toBe(false);
-  expect(openTrace).not.toHaveBeenCalled();
-  expect(trace.open(networked, pair)).toEqual({ opened: true });
-  expect(openTrace).toHaveBeenLastCalledWith(networked, { end: { pin: { c: 'd1', p: '1' } } });
-
-  const unplaced = { c: 'absent', p: '1', uid: 'unplaced' };
-  connections.push(link('schematic-only', cathode, unplaced));
-  expect(trace.open(networked, pair)).toEqual({ opened: true });
-  expect(openTrace).toHaveBeenLastCalledWith(networked, { end: { pin: { c: 'd1', p: '1' } } });
   connections.push(link('existing', ground, cathode));
-  expect(trace.open(networked, pair)).toEqual({ opened: true });
-  expect(openTrace).toHaveBeenLastCalledWith(networked, { connectionId: 'existing' });
-  expect(trace.evidence(networked, pair, session).status).toBe('pending');
 
   const placed = { ...networked, sessionId: 'session-trace' };
   const { sessionId, toolId } = useSessionStore.getState();
@@ -329,20 +333,4 @@ test('guide_tracks_connections_and_visible_traces_per_net', () => {
     useSessionStore.setState({ sessionId, toolId });
     useViewStore.setState({ activeView });
   }
-
-  const far = { c: 'j2', p: '1', uid: 'far' };
-  const withOtherNet = {
-    ...networked,
-    derived: {
-      ...networked.derived,
-      nets: { ...networked.derived.nets!, netOf: { ...netOf, [pinKey(far)]: 'other' } },
-    },
-  };
-  connections.push(link('other-net', other, far, true));
-  expect(trace.evidence(withOtherNet, pair, session).status).toBe('pending');
-  expect(traceHow(withOtherNet, pair)).toBe('target');
-  expect(traceHow(withOtherNet, pair, true)).toBe('full');
-  connections.splice(0, connections.length, link('drawn', ground, cathode, true));
-  expect(trace.evidence(withOtherNet, pair, session)).toMatchObject({ status: 'done' });
-  expect(traceHow(withOtherNet, pair)).toBe('short');
 });

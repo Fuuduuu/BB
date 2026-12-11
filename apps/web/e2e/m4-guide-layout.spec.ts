@@ -11,7 +11,6 @@ const navigationTabs = (page: Page) =>
 const tab = (page: Page, name: string) =>
   navigationTabs(page).getByRole('tab', { name, exact: true });
 const lesson = (page: Page) => page.getByRole('region', { name: 'Järgmine samm', exact: true });
-const safetyLesson = (page: Page) => page.getByRole('region', { name: 'Ohutustõend', exact: true });
 
 async function openTeacher(page: Page, title: string, initialTab = 'Teek') {
   await page.goto('/');
@@ -133,37 +132,4 @@ test('guide_box_caps_height_and_keeps_tabs_visible', async ({ page }) => {
   await tab(page, 'Teek').click();
   expect(await boxHeight(panel)).toBe(cappedHeight);
   expect(await visibleTabContentHeight(page, 'Teek')).toBeGreaterThanOrEqual(120);
-});
-
-test('guide_safety_box_has_single_scroll_area', async ({ page }, testInfo) => {
-  await openTeacher(page, 'Ohutustõendi paigutus');
-  await prepareLesson(page);
-  const panel = lesson(page);
-  await button(panel, 'Kinnitan').click();
-  const next = button(panel, 'Järgmine samm');
-  await next.press('Enter');
-  for (let step = 0; step < 8; step += 1) {
-    await button(panel, 'Jäta vahele').click();
-    await next.press('Enter');
-  }
-
-  const safety = safetyLesson(page);
-  await expect(safety.getByRole('heading', { name: 'Ohutustõend', exact: true })).toBeVisible();
-  const contentId = await button(safety, 'Ohutustõend').getAttribute('aria-controls');
-  const body = safety.locator('[id="' + contentId + '"]');
-  expect
-    .soft(
-      await body.evaluate((node) => getComputedStyle(node).maxHeight),
-      'Ohutustõendi kehal ei ole iseseisvat kõrgusepiiri',
-    )
-    .toBe('none');
-  expect((await verticalScrollAreas(safety)).length).toBeLessThanOrEqual(1);
-  const libraryHeight = await boxHeight(safety);
-  await tab(page, 'Plaat').click();
-  expect(await boxHeight(safety)).toBe(libraryHeight);
-  await tab(page, 'Teek').click();
-  expect(await boxHeight(safety)).toBe(libraryHeight);
-  expect(await visibleTabContentHeight(page, 'Teek')).toBeGreaterThanOrEqual(120);
-  await expectVisibleTabRow(page);
-  if (testInfo.errors.length === 0) await capture(page, testInfo, '03-ohutustund.png');
 });

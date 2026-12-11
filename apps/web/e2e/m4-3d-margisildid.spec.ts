@@ -51,7 +51,7 @@ async function openPracticeMeasurement(page: Page, theme: Theme) {
   await place(page, 'LED SMD', 0.707, 0.41, 2);
   await page.getByRole('tab', { name: 'Plaat', exact: true }).click();
   await next(page);
-  await guideButton(page, 'Jah, see').click();
+  await guideButton(page, 'Ei piiksu').click();
   await next(page);
   await guideButton(page, 'Ava võrgusilt').click();
   const roleEditor = page.getByRole('dialog', { name: 'Võrgusilt' });
@@ -67,6 +67,9 @@ async function openPracticeMeasurement(page: Page, theme: Theme) {
   await expect(
     canvas(page).locator('[data-probe-mark=black]').getByText('MUST · J1.2'),
   ).toBeVisible();
+  await expect(canvas(page).locator('[data-probe-mark=red]')).toHaveCount(0);
+  const target = await padCenter(page, 'D1', '1');
+  await page.mouse.click(target.x, target.y);
   await expect(
     canvas(page).locator('[data-probe-mark=red]').getByText('PUNANE · D1.1'),
   ).toBeVisible();

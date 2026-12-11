@@ -6,7 +6,7 @@ import { useSessionStore, useViewStore } from '@pcbk/ui';
 import type { ContextMenuItemSpec, KeySpec, UiModule } from '@pcbk/ui';
 import { BEEP_TOOL_ID, BeepHint, createBeepToolSpec } from './BeepTool';
 import { probePosition, type ProbeView } from './beep-probe-position';
-import { resetBeepTool, startBeepPair, useBeepStore } from './beep-store';
+import { resetBeepTool, startBeepAnchor, startBeepPair, useBeepStore } from './beep-store';
 import { contactFromSelection, resolveContact } from './contacts';
 import { measureEt } from './i18n/et';
 import { READING_LABELS_LAYER } from './layers/ReadingLabels';
@@ -63,6 +63,15 @@ const measureMenuItem: ContextMenuItemSpec = {
   run: focusMeasurement,
 };
 
+export function openBeepAnchor(snapshot: Snapshot, ref: MeasuredPin): boolean {
+  const session = useSessionStore.getState();
+  if (session.sessionId !== snapshot.sessionId || !resolveContact(snapshot, ref)) return false;
+
+  session.setToolId(BEEP_TOOL_ID);
+  startBeepAnchor(ref);
+  return true;
+}
+
 export function openMeasurement(
   snapshot: Snapshot,
   {
@@ -117,13 +126,15 @@ function MeasureProbeLayer({
   const at = useMeasureStore((state) => state.measureAt);
   const ref = useMeasureStore((state) => state.blackProbe);
   const beepActive = useSessionStore((state) => state.toolId === BEEP_TOOL_ID);
-  const beepAt = useBeepStore((state) => Boolean(state.guard?.pin ?? state.target));
+  const beepOwnsTarget = useBeepStore(
+    (state) => state.hideMeasureTarget || Boolean(state.guard?.pin ?? state.target),
+  );
   const beepRef = useBeepStore((state) => state.anchor !== null);
   if (!open || !at) return null;
   return (
     <ProbeMarks
       snapshot={snapshot}
-      at={beepActive && beepAt ? null : at}
+      at={beepActive && beepOwnsTarget ? null : at}
       reference={beepActive && beepRef ? null : ref}
       view={view}
       zoom={zoom}

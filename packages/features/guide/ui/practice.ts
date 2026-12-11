@@ -22,9 +22,13 @@ export const practiceBoard = {
   story: 'LED ei põle, uurime miks',
   question: 'Kust plaat toite saab?',
   answer: 'Pistikust J1',
-  next: 'Leia J1 + jalg, sealt algab mõõtmine',
+  next: 'Kontrolli, kas J1 + ja − vahel piiksub.',
   component: 'J1',
-  pin: '1',
+  measurementHints: [
+    { lessonId: 'measurements.connect', ref: 'D1', name: 'K' },
+    { lessonId: 'nets.power', ref: 'R1', near: { x: 433, y: 312 } },
+    { lessonId: 'measurements.keypoints', ref: 'D1', name: 'A' },
+  ],
 } as const;
 
 export async function practicePhoto(): Promise<File> {

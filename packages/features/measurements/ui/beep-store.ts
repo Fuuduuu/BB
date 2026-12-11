@@ -21,6 +21,7 @@ export type ProbePad = string | number;
 interface BeepState {
   anchor: MeasuredPin | null;
   anchorPad: ProbePad | null;
+  hideMeasureTarget: boolean;
   target: MeasuredPin | null;
   targetAt: Vec2 | null;
   targetPad: ProbePad | null;
@@ -40,7 +41,12 @@ export const closedBeepTarget = {
   error: null,
 };
 
-const initial: BeepState = { anchor: null, anchorPad: null, ...closedBeepTarget };
+const initial: BeepState = {
+  anchor: null,
+  anchorPad: null,
+  hideMeasureTarget: false,
+  ...closedBeepTarget,
+};
 export const useBeepStore = create<BeepState>(() => initial);
 
 export function resetBeepTool() {
@@ -62,11 +68,16 @@ export function expireBeepState(snapshot: Snapshot) {
   if (targetExpired || guardExpired) useBeepStore.setState(closedBeepTarget);
 }
 
+export function startBeepAnchor(anchor: MeasuredPin) {
+  useBeepStore.setState({ ...closedBeepTarget, anchor, anchorPad: null, hideMeasureTarget: true });
+}
+
 export function startBeepPair(anchor: MeasuredPin, target: MeasuredPin, targetAt: Vec2) {
   useBeepStore.setState({
     ...closedBeepTarget,
     anchor,
     anchorPad: null,
+    hideMeasureTarget: false,
     target,
     targetAt,
     focusTarget: true,

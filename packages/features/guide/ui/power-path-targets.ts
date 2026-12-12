@@ -100,8 +100,33 @@ function firstConnectorPair(parts: readonly Component[], snapshot: Snapshot, pra
   }
 }
 
+function componentsByRef(snapshot: Snapshot) {
+  return [...snapshot.doc.components].sort((a, b) => refOrder.compare(a.ref, b.ref));
+}
+
+function powerPointPair(components: readonly Component[]): PinPair | undefined {
+  const plus = components.find((part) => powerPointType(part) === 'power_plus');
+  const minus = components.find((part) => powerPointType(part) === 'power_minus');
+  const at = plus && contact(plus, '1');
+  const ref = minus && contact(minus, '1');
+  return at && ref ? { kind: 'pair', at, ref } : undefined;
+}
+
+export function otherPowerPairs(snapshot: Snapshot, primary: PinPair, practice: boolean) {
+  const components = componentsByRef(snapshot);
+  const pairs: PinPair[] = [];
+  for (const part of components) {
+    if (part.id === primary.at.c) continue;
+    const pair = connectorPair(part, snapshot, practice);
+    if (pair) pairs.push(pair);
+  }
+  const points = powerPointPair(components);
+  if (points && points.at.uid !== primary.at.uid) pairs.push(points);
+  return pairs;
+}
+
 export function powerInput(snapshot: Snapshot, powerConnectorId: string | null, practice: boolean) {
-  const components = [...snapshot.doc.components].sort((a, b) => refOrder.compare(a.ref, b.ref));
+  const components = componentsByRef(snapshot);
   const connectors = components.filter(({ kind, board }) => kind === 'connector' && board);
   const preferred = connectors.find(({ id, ref }) =>
     practice ? ref === practiceBoard.component : id === powerConnectorId,
@@ -111,11 +136,7 @@ export function powerInput(snapshot: Snapshot, powerConnectorId: string | null, 
     firstConnectorPair(connectors, snapshot, practice);
 
   const points = connector ? [] : components.filter((part) => powerPointType(part) !== undefined);
-  const plus = points.find((part) => powerPointType(part) === 'power_plus');
-  const minus = points.find((part) => powerPointType(part) === 'power_minus');
-  const at = plus && contact(plus, '1');
-  const ref = minus && contact(minus, '1');
-  const pair = connector ?? (at && ref ? { kind: 'pair' as const, at, ref } : undefined);
+  const pair = connector ?? powerPointPair(points);
   const placedId = pair?.at.c ?? preferred?.id ?? connectors[0]?.id ?? points[0]?.id;
   return { pair, placedId };
 }

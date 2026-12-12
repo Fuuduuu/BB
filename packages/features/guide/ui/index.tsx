@@ -20,6 +20,7 @@ import {
   lessonTargets,
   pairConnection,
   projectTarget,
+  shortCheckReading,
   trailStatus,
 } from './lessons';
 import type { GuideOpeners, InspectionAnswer } from './lessons';
@@ -105,10 +106,23 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
   function readPath(snapshot: Snapshot, current: typeof sessionDefaults) {
     const practice = practiceFor(snapshot);
     const targets = targetsFor(snapshot, current.powerConnectorId, practice);
-    const pair = targets.get(lessonIds.continuity);
-    const short = current.step >= shortStep && pair ? latestPairReading(snapshot, pair) : undefined;
+    const primary = targets.get(lessonIds.continuity);
+    const check =
+      current.step >= shortStep && primary?.kind === 'pair'
+        ? shortCheckReading(snapshot, primary, practice)
+        : undefined;
+    const pair = check?.pair ?? primary;
+    const short = check?.reading;
     const stopped = short?.beep === true;
-    return { practice, targets, pair, short, stopped, step: stopped ? shortStep : current.step };
+    return {
+      practice,
+      targets:
+        pair && pair !== primary ? new Map(targets).set(lessonIds.continuity, pair) : targets,
+      pair,
+      short,
+      stopped,
+      step: stopped ? shortStep : current.step,
+    };
   }
 
   function useProgress() {
@@ -130,18 +144,19 @@ export function createGuideUi(openers: GuideOpeners): UiModule {
       state.setState({ powerConnectorId: placedId });
     }, [current.step, current.powerConnectorId, placedId, practice, snapshot.sessionId]);
 
+    const ground = targets.get(lessonIds.ground);
     const needsConfirmation =
       current.step === groundStep &&
-      target.kind === 'pin' &&
-      current.entryGroundUids.has(target.pin.uid) &&
+      ground?.kind === 'pin' &&
+      current.entryGroundUids.has(ground.pin.uid) &&
       !current.confirmed;
     let confirmationLabel: string | null = null;
     let done = progress.done;
     const visibleLessons = progress.lessons.map((item) => {
-      if (stopped || item.id !== lessonIds.ground || item.evidence.status !== 'done') return item;
+      if (item.id !== lessonIds.ground || item.evidence.status !== 'done') return item;
       if (current.step > groundStep || (current.step === groundStep && !needsConfirmation))
         return item;
-      if (needsConfirmation) confirmationLabel = item.evidence.evidence;
+      if (step === groundStep && needsConfirmation) confirmationLabel = item.evidence.evidence;
       done--;
       return { ...item, evidence: { status: 'pending' as const, missing: text.missingGround } };
     });

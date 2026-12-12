@@ -4,15 +4,16 @@ import { afterEach, expect, test } from 'vitest';
 import type { Snapshot } from '@pcbk/contracts';
 import { newBoardDoc } from '@pcbk/domain';
 import { pinKey } from '@pcbk/domain/rules';
-import { useSessionStore, useViewStore } from '@pcbk/ui';
+import { useSessionStore } from '@pcbk/ui';
 import { openBeepAnchor } from '../../measurements/ui';
 import { resetBeepTool, startBeepPair, useBeepStore } from '../../measurements/ui/beep-store';
 import {
   addKeyPoint,
+  beginGuide,
   click,
   connection,
   connectorBoard,
-  withConnector,
+  docWithConnector,
   finishInspection,
   header,
   lesson,
@@ -21,7 +22,9 @@ import {
   next,
   pin,
   reading,
+  skipToShortCheck,
   testPoint,
+  unmountGuide,
 } from './guide-panel-test-helpers';
 import { guideEt } from './i18n/et';
 import { createLessons, lessonIds, lessonTargets } from './lessons';
@@ -29,32 +32,15 @@ import { createLessons, lessonIds, lessonTargets } from './lessons';
 const session = { prepared: true };
 const selection = { items: [] };
 
-function begin() {
-  click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
-  finishInspection();
-  click(lesson(), 'Kinnitan');
-}
-
-function docWithConnector() {
-  return withConnector(newBoardDoc('Katseplaat'));
-}
-
-function skipToShortCheck() {
-  begin();
-  for (let i = 0; i < 4; i++) next();
-}
-
 afterEach(() => {
-  cleanup();
-  useSessionStore.getState().reset('');
-  useViewStore.getState().reset();
+  unmountGuide();
   resetBeepTool();
   localStorage.clear();
 });
 
 test('guide_short_check_records_three_answers', () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
-  const { engine, execute } = mountGuide(docWithConnector());
+  const { engine, execute } = mountGuide(docWithConnector(newBoardDoc));
   skipToShortCheck();
 
   const initial = engine.snapshot();
@@ -107,7 +93,7 @@ test('guide_short_check_records_three_answers', () => {
   }
 
   cleanup();
-  const skipped = docWithConnector();
+  const skipped = docWithConnector(newBoardDoc);
   skipped.guide.skipped.push(lessonIds.prepare);
   const reopened = mountGuide(skipped);
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
@@ -121,7 +107,7 @@ test('guide_short_check_records_three_answers', () => {
 });
 
 test('guide_ground_targets_connector_minus_pin', () => {
-  const doc = docWithConnector();
+  const doc = docWithConnector(newBoardDoc);
   const named = doc.components[0]!;
   doc.roles.push({ id: 'ground', label: 'Maandus', kind: 'ground', color: '#000000' });
   named.pins.reverse();
@@ -201,7 +187,7 @@ test('guide_ground_targets_connector_minus_pin', () => {
 
 test('guide_connections_never_use_short_check_pair', () => {
   const links: ReturnType<typeof newBoardDoc>['connections'] = [];
-  const doc = { ...docWithConnector(), connections: links };
+  const doc = { ...docWithConnector(newBoardDoc), connections: links };
   addKeyPoint(doc);
   const { engine, openers } = mountGuide(doc);
   const initial = engine.snapshot();
@@ -271,7 +257,7 @@ test('guide_connections_never_use_short_check_pair', () => {
 
 test('guide_key_points_silence_names_relay', () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
-  const doc = docWithConnector();
+  const doc = docWithConnector(newBoardDoc);
   addKeyPoint(doc);
   doc.guide.skipped.push(
     'measurements.continuity',
@@ -280,7 +266,7 @@ test('guide_key_points_silence_names_relay', () => {
     'nets.power',
   );
   const { engine } = mountGuide(doc);
-  begin();
+  beginGuide();
   for (let i = 0; i < 8; i++) next();
 
   const initial = engine.snapshot();
@@ -307,7 +293,7 @@ test('guide_key_points_silence_names_relay', () => {
 
 test('guide_short_beep_stops_unpowered_path', () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
-  const doc = docWithConnector();
+  const doc = docWithConnector(newBoardDoc);
   addKeyPoint(doc);
   const { engine, execute } = mountGuide(doc);
   skipToShortCheck();
@@ -390,7 +376,7 @@ test('guide_short_beep_stops_unpowered_path', () => {
 
 test('guide_unnamed_connector_needs_plus_minus_names', () => {
   localStorage.setItem('pcbk.guide.tools', '["multimeter"]');
-  const doc = docWithConnector();
+  const doc = docWithConnector(newBoardDoc);
   const placed = doc.components[0]!;
   placed.pins = placed.pins.map((pin) => ({ ...pin, name: undefined }));
   const { engine } = mountGuide(doc);
@@ -405,7 +391,7 @@ test('guide_unnamed_connector_needs_plus_minus_names', () => {
     ref: minus,
   });
 
-  begin();
+  beginGuide();
   for (let i = 0; i < 3; i++) next();
   expect(lesson().getByText('Kui pistikul pole + ja − märke, nimeta jalad + ja −.')).toBeDefined();
   expect(
@@ -462,7 +448,7 @@ test('guide_end_reports_done_and_skipped', () => {
   for (let i = 0; i < 10; i++) next();
   assertEnd(0, 10);
 
-  const partial = docWithConnector();
+  const partial = docWithConnector(newBoardDoc);
   partial.guide.skipped.push(
     lessonIds.photo,
     lessonIds.continuity,
@@ -472,11 +458,11 @@ test('guide_end_reports_done_and_skipped', () => {
     lessonIds.keypoints,
   );
   mountGuide(partial);
-  begin();
+  beginGuide();
   for (let i = 0; i < 9; i++) next();
   assertEnd(5, 5);
 
-  const complete = docWithConnector();
+  const complete = docWithConnector(newBoardDoc);
   const railPoint = { c: 'u2', p: '1', uid: 'pin_u2_1' };
   addKeyPoint(complete);
   const keyPoint = complete.components[1]!;
@@ -565,7 +551,7 @@ test('guide_place_lesson_shows_suspect_line_after_found', () => {
   const reminder = 'Paiguta ka kahtlane komponent ja kirjuta „Märkused“ lahtrisse, mida nägid.';
   const polarityHelp = 'Kui pistikul pole + ja − märke, nimeta jalad + ja −.';
   for (const answer of ['Leidsin kahtlase koha', 'Kahjustusi ei leidnud', undefined]) {
-    const doc = docWithConnector();
+    const doc = docWithConnector(newBoardDoc);
     if (!answer) doc.guide.skipped.push('guide.inspect');
     if (answer === 'Leidsin kahtlase koha')
       doc.components[0]!.pins = doc.components[0]!.pins.map((pin) => ({ ...pin, name: undefined }));
@@ -583,7 +569,9 @@ test('guide_place_lesson_shows_suspect_line_after_found', () => {
       expect(lesson().getByText(polarityHelp)).toBeDefined();
       expect(lesson().getByText(reminder)).toBeDefined();
       const current = engine.snapshot();
-      act(() => engine.replace({ ...current, doc: docWithConnector(), rev: current.rev + 1 }));
+      act(() =>
+        engine.replace({ ...current, doc: docWithConnector(newBoardDoc), rev: current.rev + 1 }),
+      );
       expect(lesson().getByText('Tehtud')).toBeDefined();
       expect(lesson().queryByText(polarityHelp)).toBeNull();
       expect(lesson().getByText(reminder)).toBeDefined();

@@ -1,6 +1,6 @@
 # M4 · Õpetaja v1. Teostusplaan
 
-**Olek** · Kinnitatud koos tunnitekstidega (kasutaja 04.12.2026). Mustandi kirjutas ehitaja (alus `origin/main` `3bcfde8`), arhitekt otsustas lahtised punktid 04.12.2026. **Lihtsustatud 05.12.2026** (kasutaja kinnitus pärast Gemini ülevaadet): lihtne viiesammuline rada ja selle kõrval „Täpsemaks“ soovitused, vt O6–O8. Sama päeva Codexi ettepanek: tund algab küsimusest, harjutusplaat v1-s ja inimkatse pärast M4-2, vt O9; lisad kolmas vastus, mõtlemisküsimus, v2 „Jätka remonti“, tööriistade küsimus ja foorumiuuringu täpsustused. Viie kaardi siht on `v0.11.0`. Kaardimustandid tehakse pärast `v0.10.0`-i.
+**Olek** · Kinnitatud koos tunnitekstidega (kasutaja 04.12.2026). Mustandi kirjutas ehitaja (alus `origin/main` `3bcfde8`), arhitekt otsustas lahtised punktid 04.12.2026. **Lihtsustatud 05.12.2026** (kasutaja kinnitus pärast Gemini ülevaadet): lihtne viiesammuline rada ja selle kõrval „Täpsemaks“ soovitused, vt O6–O8. Sama päeva Codexi ettepanek: tund algab küsimusest, harjutusplaat v1-s ja inimkatse pärast M4-2, vt O9; lisad kolmas vastus, mõtlemisküsimus, v2 „Jätka remonti“, tööriistade küsimus ja foorumiuuringu täpsustused. Viie kaardi siht on `v0.11.0`. Kaardimustandid tehakse pärast `v0.10.0`-i. **V1 õpitee (2026-12-11):** kümme toiteta tundi, vt M4-5i, M4-5j ja M4-5k; kasutaja teekonnas [§ 3.1](../02-kasutaja-teekond.md#31-õpetaja-järgmine-samm).
 
 **Eesmärk** · Tehnik alustab fotost ja esimesest maanduspunktist, eristab mõõdetud läbivust elektrilisest ühendusest, märgib nähtava raja ning näeb oma plaadi toiterööbaste kohta olemasolevaid ja puuduvaid tõendeid.
 
@@ -333,6 +333,8 @@ Katseprotokolli arusaamise küsimused koostab arhitekt oskustega `checking-for-u
 
 ### M4-5i · Toiteta õpitee tööpingi järjekorras · rada A
 
+**Hiljem muudetud.** Tunni 1 „Kuidas“, tunni 5 tulemused ja peatus, tunni 9 vaikus, lõputekst ja nimedeta pistiku reegel: [M4-5j](#m4-5j--ohutus-ja-ausad-vastused--rada-a). Tund 0: [M4-5k](#m4-5k--tund-0-silmaga-ülevaatus--rada-a).
+
 **Miks (kasutaja läbimäng 2026-12-11).** Tunnid peavad käima nii, nagu remonditehnik tööpingil päriselt teeb: pärast toitepistiku paigutamist kohe lühisekontroll + ja − vahel, siis maa ja selle ühendused, siis + rada ja põhipunktid. Kasutaja põhimõte: „lihtsuses peitub võlu“. Iga tund algab füüsilisest tegevusest. Rakendus järeldab ise, mida saab (+ ja − jalg, maa siht), ja tehnik ei pea seda eraldi valima.
 
 **Käik (9 tundi).** Tunnist välja jäävad `components.pins` (jalatund), `connections.trace` (raja joonistamine; tööriist jääb rakendusse) ja `guide.safety` (Ohutustõend; domeenireegel `safety-evidence.ts` ja selle testid jäävad, õpetaja UI tuleb tagasi toitega tasemel). Vanad vahelejätud tundmatu ID-ga jäetakse edenemises arvestamata; dokumendi skeem ei muutu (`guide.skipped` on vaba tekst). Uued tunni-ID-d: `nets.power` ja `measurements.keypoints`. R1–R5 kehtivad.
@@ -486,5 +488,7 @@ Ootenimekirjas pärast v2-te: tundmatu või põlenud SMD-detaili tuvastus jalgad
 | GND valib tehnik ja terve plaadiga saab edasi töötada võrgu kaupa | M4-3 kahe eraldi maa katse, üks sünteetiline E2E ja kasutaja GND → ühendus → rada katse. |
 | Ohutusread säilitavad mõõtmise päritolu ja puudujäägid | M4-4 puhas reeglitabel ja viiepunktiline staatiline kontroll-loend. |
 | Väljalaskekandidaat on kontrollitud | Igal kaardil `pnpm bb-review-card <ID> --plan`. Avaliku liidese muudatusel `pnpm api`. Rajal A kaardi testid ja `pnpm check`. Rajal B `pnpm bb-review-card <ID>` täisring koos E2E ja `cargo test`-iga. M4-5 lisab Tauri kooste, tegelikud tulemused ja tehniku vastuvõtuotsuse. |
+
+**M4-5i järel (2026-12-11).** Raja ja ohutustõendi tund on õpiteelt väljas. Kasutaja katse märgib maaks valitud − jala, ühenduse põhjenduse, toiteraja ja koha, kus õpetaja peatus. M4-4 ohutusreegli tabelitest jääb domeenireegli tõendiks.
 
 Kasutaja kinnitab plaani, tunnitekstid ja verstaposti. Seejärel kirjutab ehitaja kaardimustandid järjest (M4-1 esimesena), alus on `v0.10.0`.

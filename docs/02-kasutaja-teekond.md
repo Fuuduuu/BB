@@ -66,8 +66,8 @@ Sammud ei ole väravad. Iga tööriist on igal ajal kasutatav ja järjekord on a
 ├───────────────┬───────────────────────────────────────────┬──────────────────┤
 │ Teek          │ ┌─┐                                         │ KONTEKST         │
 │ Plaadil       │ │⬚│   plaadi foto + komponendid + rajad     │ (valitud objekt) │
-│ Võrgud        │ │╱│                                         │  või             │
-│ Mõõtmised     │ │◎│                                         │ „Järgmine samm“  │
+│ Võrgud        │ │╱│                                         │                  │
+│ Mõõtmised     │ │◎│                                         │                  │
 │ Logi          │ └─┘ tööriistariba                           │                  │
 │ (navigaator)  │                                             │                  │
 ├───────────────┴───────────────────────────────────────────┴──────────────────┤
@@ -75,26 +75,35 @@ Sammud ei ole väravad. Iga tööriist on igal ajal kasutatav ja järjekord on a
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Vasakul navigaator:** vahekaardid *Teek* (korpused), *Plaadil* (kõik paigutatud asjad rühmades), *Võrgud*, *Mõõtmised* ja *Logi* (muudatuste ning remondi ajalugu). Siit valitakse paigutatud komponente, jalgu ja võrke.
+- **Vasakul navigaator:** vahekaardid *Teek* (korpused), *Plaadil* (kõik paigutatud asjad rühmades), *Võrgud*, *Mõõtmised* ja *Logi* (muudatuste ning remondi ajalugu). Siit valitakse paigutatud komponente, jalgu ja võrke. Vahekaartide kohal on **Õpetaja** kast (osa 3.1).
 - **Keskel lõuend:** foto ja kogu kaardistus. Vasakus servas on tööriistariba.
-- **Paremal kontekstipaneel:** valitud objekti andmed, muutmine ja mõõtmine. Kui midagi pole valitud, on seal **„Järgmine samm“** (osa 3.1).
+- **Paremal kontekstipaneel:** valitud objekti andmed, muutmine ja mõõtmine.
 - **All mõõteriba:** foto nähtavuse liugur (kohe foto all), kontrast, pööra, peegelda, poole valik, kihid, suum, mõõtkava ja kursori koordinaadid millimeetrites.
 - **Ülariba:** projekti nimi, edenemine (osa 13), vaate lüliti **Plaat | Skeem**, tagasi/uuesti, käsupalett `Ctrl+K` ja Ekspordi.
 
-### 3.1 „Järgmine samm“ (juhend)
+### 3.1 Õpetaja („Järgmine samm“)
 
-Kontrollnimekiri. Iga rida on klõpsatav ja aktiveerib vastava tööriista; tehtud read on linnukesega. Järjekord:
+Õpetaja juhendab toiteta õpiteed nii, nagu remonditehnik tööpingil päriselt teeb. Kast on navigaatori vahekaartide kohal. Ülariba nupp **„Õpetaja · n/10 tehtud“** avab ja peidab selle. Iga tund algab füüsilisest tegevusest. Õpetaja avab vajaliku tööriista ja loeb tõendi projekti andmetest. Tekstid ja otsused on [M4 õpetaja plaanis](plans/M4-opetaja.md#m4-5i--toiteta-õpitee-tööpingi-järjekorras--rada-a).
 
-1. Lisa plaadi foto *(või „Jätan vahele“)*
-2. Kalibreeri mõõtkava
-3. Paiguta komponendid: *12 paigutatud*
-4. Ühenda jalad: *48 % jalgadest võrgus või märgitud ühendamata*
-5. Määra toide ja maandus: *GND ✓, 5V ✓, 12V –*
-6. Mõõda toiteliinid: *2 / 3 toitevõrku mõõdetud*
-7. Vaata skeem üle
-8. Märgi kaardistus valmis
+| # | Tund | Tehtud, kui |
+|---|---|---|
+| 0 | Silmaga ülevaatus | tehnik vastas „Leidsin kahtlase koha“ või „Kahjustusi ei leidnud“ (seansi piires) |
+| 1 | Ettevalmistus | tehnik vajutas „Kinnitan“ (seansi piires) |
+| 2 | Plaadi foto | foto on projektis |
+| 3 | Mõõtkava | foto on kalibreeritud |
+| 4 | Toitepistik | pistik või toitepunktid on paigutatud ning + ja − on teada |
+| 5 | Lühisekontroll | + ja − vahel on läbivuse näit |
+| 6 | Maandus | − jala võrgul on roll „Maandus“ |
+| 7 | Ühendus | vähemalt üks jalg on piiksu järel maaga ühendatud |
+| 8 | Toiterada | + võrgul on roll „Toide“ ja vähemalt üks jalg on piiksu järel ühendatud |
+| 9 | Põhipunktid | + ja kiibi või regulaatori jala vahel on näit |
 
-Juhend ei peata kasutajat kunagi. Rida „Jätan vahele“ (nt fotota töö) märgib selle punkti vahelejäetuks.
+- Õpetaja ei soovita kunagi plaati pingestada. Ta näitab näitu ja võrdlust, mitte otsust („korras“, „vigane“).
+- Võrgutoitega (230 V) plaadi puhul lõpeb juhendatud õpe tunnis 1. Õppimiseks on harjutusplaat.
+- Pidev piiks tunnis 5 peatab toiteta õpitee. Uus näit sama paari vahel (vaikus või lühike piiks) laseb jätkata.
+- „Jäta vahele“ märgib tunni vahelejäetuks ja selle saab tagasi võtta. Õpetaja ei takista muud tööd rakenduses.
+- Lõpus: „Õpitee lõpp: tehtud n/10, vahele jäetud m.“
+- Ohutustõend (toiterööbas × maa) ja toitega tunnid tulevad v2-s. Kaardistuse valmidus ja „Märgi kaardistus valmis“ on [osas 13.2](#132-valmidus).
 
 ---
 

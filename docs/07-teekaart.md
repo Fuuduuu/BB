@@ -252,7 +252,7 @@ M4 jaguneb kolmeks osaks; iga osa võetakse eraldi vastu. **v1.0 on M4.3 lõpus.
 
 ### M4.0 · Õpetaja
 
-Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani: toiteta kaardistus ja GND, ohutustõend, siis (v2) toide sees, komponendid ja diagnoos. Asendab M4.1 juhendi. Järjekord, piirid ja ohutusreeglid: [M4 õpetaja suund](plans/M4-opetaja-suund.md) (kasutaja 2026-12-04). Väljalasked `v0.11.0` (v1) ja `v0.12.0` (v2).
+Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani. v1 on toiteta õpitee kümnes tunnis silmaga ülevaatusest põhipunktideni ([kasutaja teekond § 3.1](02-kasutaja-teekond.md#31-õpetaja-järgmine-samm), [plaan](plans/M4-opetaja.md)). v2 lisab ohutustõendi, toite sees, komponendid ja diagnoosi. Asendab M4.1 juhendi. Järjekord, piirid ja ohutusreeglid: [M4 õpetaja suund](plans/M4-opetaja-suund.md) (kasutaja 2026-12-04). Väljalasked `v0.11.0` (v1) ja `v0.12.0` (v2).
 
 **Hooldusvoor pärast `v0.11.0`-i, enne v2-te** (Gemini ringide 1–3 audit, kasutaja 2026-12-06). Selle verstaposti ainus hooldusvoor, kolm kaarti. Iga väite kohta kirjutab ehitaja enne parandust kukkuva testi; mittekukkuv väide märgitakse ümberlükatuks.
 

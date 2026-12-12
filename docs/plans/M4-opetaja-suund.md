@@ -31,7 +31,7 @@ Codex Astra auditeeris plaani 2026-12-04 (`output/review/opetaja-audit.md`, koha
 - M3-15: väljalase `v0.10.0`. Rada B.
 - **Osa D** (kasutaja otsus, muudab O1 ja O7): GND-kandidaadi valija jääb Mõõda-ploki omanikule ja läheb õpetaja v1 GND-kaardile (leid 10). „Salvesta ja järgmine“ jääb ootenimekirja, kuni katse näitab vajadust. `v0.10.0` tuleb ilma osa D-ta.
 
-**2. M4 · Õpetaja v1, toiteta õpe ja ohutustõend (`v0.11.0`).** Umbes 5 kaarti:
+**2. M4 · Õpetaja v1, toiteta õpe ja ohutustõend (`v0.11.0`).** Umbes 5 kaarti *(muudetud 2026-12-11: v1 õpitee on kümme toiteta tundi ja ohutustõendi UI tuleb toitega tasemele, vt [plaan M4-5i–M4-5k](M4-opetaja.md#m4-5i--toiteta-õpitee-tööpingi-järjekorras--rada-a))*:
 1. **Leping, omand ja Undo (rada B).**
    - ~~Lepingu `LessonSpec` ja `UiModule.guideSteps` asukoht on `@pcbk/ui`.~~ Asendatud: [ADR-006](../adr/ADR-006-opetaja-omab-oppekava.md) (2026-12-05), õppekava ja `LessonSpec` on `guide`-is, tööriistad annavad lugejad ja avamistoimingud koostest.
    - Mootori ja UI paar `guide` omab ainult välja `guide`; käsud `guide.skip` ja `guide.unskip` muudavad ainult `guide.skipped`.
@@ -115,4 +115,4 @@ Codex Astra auditeeris plaani 2026-12-04 (`output/review/opetaja-audit.md`, koha
   - ohutusreegli tabelitest;
   - üks sünteetiline õpitee e2e-na (siht, fookus, tagasitee, vahelejätmine ja selle tagasivõtmine);
   - depcruise'i negatiivne näide.
-- **Kasutaja katse `v0.11.0`-ga:** õpetaja juhatab GND-st ühenduste ja radadeni ning peatub ohutustõendi juures.
+- **Kasutaja katse `v0.11.0`-ga:** õpetaja juhatab GND-st ühenduste ja radadeni ning peatub ohutustõendi juures. *(2026-12-11: peatub toiteta õpitee lõpus või pideva piiksu korral tunnis 5.)*

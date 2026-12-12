@@ -254,7 +254,14 @@ M4 jaguneb kolmeks osaks; iga osa võetakse eraldi vastu. **v1.0 on M4.3 lõpus.
 
 Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani. v1 on toiteta õpitee kümnes tunnis silmaga ülevaatusest põhipunktideni ([kasutaja teekond § 3.1](02-kasutaja-teekond.md#31-õpetaja-järgmine-samm), [plaan](plans/M4-opetaja.md)). v2 lisab ohutustõendi, toite sees, komponendid ja diagnoosi. Asendab M4.1 juhendi. Järjekord, piirid ja ohutusreeglid: [M4 õpetaja suund](plans/M4-opetaja-suund.md) (kasutaja 2026-12-04). Väljalasked `v0.11.0` (v1) ja `v0.12.0` (v2).
 
-**Hooldusvoor pärast `v0.11.0`-i, enne v2-te** (Gemini ringide 1–3 audit, kasutaja 2026-12-06). Selle verstaposti ainus hooldusvoor, kolm kaarti. Iga väite kohta kirjutab ehitaja enne parandust kukkuva testi; mittekukkuv väide märgitakse ümberlükatuks.
+**Hooldusvoor pärast `v0.11.0`-i, enne v2-te** (Gemini ringide 1–3 audit, kasutaja 2026-12-06; Astra koodiaudit, kasutaja 2026-12-12). Selle verstaposti ainus hooldusvoor. Astra lisas kaardid 1b, 2b ja 2c; leiu viide „5/01“ on osa 5 leid 01, kirjeldused on failis [Astra paigutus](review/2026-12-12-astra-koodiaudit-445221e.md). Iga väite kohta kirjutab ehitaja enne parandust kukkuva testi; mittekukkuv väide märgitakse ümberlükatuks.
+
+**`v0.11.1` · H-4 · Käsk läheb õigele sihtmärgile** (rada A, enne hooldusvooru, kasutaja 2026-12-12). Tehnik kasutab `v0.11.0`-i ja need tekivad tavalise hiire või klaviatuuriga.
+- Mitmikvaliku teise jala kontekstimenüü kasutab paremklõpsatud jalga, mitte valiku esimest (5/01).
+- Lõuendi tööriista klahvid (`Delete`, nooled) ei tööta, kui fookus on paneeli nupul või vahekaardil (5/02).
+- Kordusmõõtmine ei võta teise režiimi pooleli arvu: mustandi võtmes on ka režiim (4/01).
+- Kordusmõõtmine lõpetab Piiksu sihi; lõuendi sondimärgid vastavad salvestatavale paarile (4/02).
+- Sildivorm saadab ainult muutunud nime ja rolli; muutmata vormi salvestus ei kustuta liidetud võrgu teise sildi nime ega rolli (4/04).
 
 **1 · Salvestuse vastupidavus** (rada B).
 - Raske failitöö (avamine, salvestus, koopia, täisvarukoopia, taastamine, logi eksport) ei külmuta akent: `ipc.rs` käsud asünkroonseks nagu fotoimport, globaalne seansilukk ei ole kinni kogu `VACUUM INTO` aja.
@@ -264,6 +271,13 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani. v1 on t
 - Adapter lisab faili viimaste projektide hulka alles pärast edukat valideerimist; `stale_rev` ei muutu `unknown`-iks, kui `actual_rev` puudub (Gemini ring 4c).
 - Logisse läheb `Unknown` vea tegelik OS-i või SQLite'i kood ilma failiteeta.
 - Akna miinimummõõt umbes 1024 × 600 (praegu 1100 × 700 nii `tauri.conf.json`-is kui `shell.css`-i `.pcbk-app`-il); paigutus kontrollitakse 1093 × 614 juures (1366 × 768 ekraan, 125 % skaleering).
+- Astra: toiming seob kutsumise hetke seansi (1/01); loobumise ajal mootor käske vastu ei võta (1/02); A sulgemisviga ei varja B salvestusviga ja B esimene teavitus kasutab B fotohoidlat (1/05–06); loomise ja taaste veateade ütleb, kas fail loodi ja kus (6/07); asenduse kinnitus kontrollib ka faili identiteeti (6/03).
+
+**1b · Varukoopiad** (rada B, Astra osa 6).
+- Varukoopiate alus ja koristus ei sõltu faili muutmisajast: kella tagasinihke järel viitab dokumendikoopia fotoga täiskoopiale ja koristus ei kustuta uusimat täiskoopiat (6/01–02).
+- Taaste kontrollib enne lõppfaili avaldamist, et kõik viidatud fotod on alusest olemas; puudumisel selge teade (6/01).
+- Automaatse varukoopia tõrge jõuab kasutajani eraldi hoiatusena; põhifaili salvestus jääb kehtima (6/05).
+- Negatiivne ajavahe ei lükka dokumendikoopiat edasi (6/06).
 
 **2 · Lõuendi ja kesta vead** (rada A, Gemini ring 3).
 - Foto piilumine (`S`) lohistamise ajal: nupu vabastamisel tühistatakse ka algse tööriista žest, eelvaade ei jää kursori külge (`Canvas.tsx`, `photo-peek.ts`).
@@ -275,6 +289,18 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani. v1 on t
 - Ringist 4: joondus ja mõõtkava on üks Undo samm; „Eemalda käänupunkt“ annab tagasisidet; `WireTool` `Backspace` uuendab eelvaadet; mõõtkava väljal ja kahjustatud ala märkuses tühistab `Esc` pooleli teksti; korpuse parameetrid on eesti keeles; mõõtenäidu juhtjoon ei saa `NaN` koordinaate; kinnitusava jalad on teegis ja dialoogis ühtmoodi.
 - Ristmoodulilised eelvaate-omanikud (`'components.scale'`, `'connections.schematicJunction'`) tulevad omaniku lepingust, mitte toorstringina; iga mooduli seansipood lähtestub projekti vahetusel ühest kohast (koondraport).
 - Ringist 4b–4c: kahjustatud ala kustub `Delete`-ga; ajaloos on kuupäev, mitte ainult kellaaeg; foto lohistamise kiht reageerib ainult failidele; foto nupud on skeemivaates peidus; CSV ekspordis ei tõlgendata `+5V`, `-12V` ega `=…` nimesid valemina; tühja projektinime korral on failinimi „Nimetu“; veebirežiimis puuduv foto ei kukuta lõuendit.
+- Astra: teine klõps algusjalal ei ühenda kõrvaljalaga ja kattuvate padjandite korral eelistatakse valitud kihti (3/01–02); pooleli joonistus või avatud sildivorm katkeb, kui dokument selle all muutub (3/03–04, 3/08, 3/11, 4/03); plaadiotsa ümberkinnitus ei jäta skeemijuhet diagonaaliks (3/07); kontekstimenüü sulgub dialoogi avanemisel (5/03); sildivormi paremklõps ja ratas ei lähe lõuendile (5/06); lõuendi fookus on nähtav (5/11); projekti vahetus lähtestab ootel sulgemise, veaoleku, lohistuse ja puuduva faili märke (5/07–10); joonduse mõõtkavaküsimus, QFN-i taaspaigutus ja ala juhtmejoonis (2/03–04, 2/07); väiksemad 3/10, 3/13, 5/12–14; tootekood ei impordi testikausta ega kasuta muutujaga `import()`, `.spec.ts` ühiktest käivitub või keelatakse (7/09, 7/13).
+
+**2b · Mõõtmised, võrgud ja remont** (rada A, Astra osad 4 ja 7).
+- Remondi lisamine ja eemaldamine kasutavad sama järjestusreeglit, kella tagasinihe ei taasta remondieelset näitu (4/05); tühi võrguloend remondil tõrjutakse (7/02).
+- Jala ja võrgu ajaloos on aegunud ja kustutatud kontakti märgid (4/06); remondi mõjuarv loeb ainult kehtinud näidud (4/13).
+- Piiksu kinnitus aegub uuema näidu järel (4/09); NC-märkega jala ühendamisel küsitakse „Jalg on märgitud NC. Eemaldan märke?“ (3/09, kasutaja 2026-12-12).
+- Samanimelised rollid on eristatavad või keelatud (4/10); vaikerolli liiki ja pinget ei saa muuta (4/11).
+- Remondilogi ei vii uuele samanimelisele jalale ja näitab mitut ankrut (4/12, 4/15).
+
+**2c · Sama kihi ristumine** (rada A, kasutaja 2026-12-12).
+- Raja joonistamine ja muutmine ei luba sama kihi ristumist: ka käänupunkt täpselt teise raja peal (3/05), käänu lohistamine ja eemaldamine, otsa liigutamine ning liitepunkti kinnitus (3/06).
+- Komponendi nihutamine on lubatud; tekkinud ristumine saab nähtava konfliktimärgi (1/07).
 
 **3 · Jõudlus tihedal plaadil** (rada A). Mõõdetakse enne ja pärast H-2 ja M3-15 sama 3000 jalaga plaadiga.
 - Näidusiltide paigutus (H-2: 101 ms nähtavate tekstidega, käsust kaadrini 220 ms; piir 100 ms).
@@ -288,7 +314,7 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani. v1 on t
 - moodul `dimensions` (`guide` tuleb M4.0 õpetajaga);
 - mõõtjooned ja kontuur, valmiduse näitajad ja „Märgi kaardistus valmis“;
 - tekstimärkused mõlemas vaates (`textNotes`, `notes.*`) koos mooduliga `dimensions`;
-- skeemi **automaatpaigutus abilisena** (ELK-i proov 20–50 komponendiga, ainult paigutamata või valitud sümbolid);
+- skeemi **automaatpaigutus abilisena** (ELK-i proov 20–50 komponendiga, ainult paigutamata või valitud sümbolid); liigutus, pööre ja jala eemaldamine ei jäta eri võrkude skeemijuhtmeid kohakuti (Astra 1/09–10);
 - seadete vaade: teema, varukoopiate asukoht ja kettakulu ([03 § 9](03-arhitektuur.md#9-salvestus-ja-projekti-fail)).
 
 **Valmis kui:**
@@ -318,7 +344,7 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani. v1 on t
 - avalehe „Näidisprojekt“: avaneb kirjutuskaitstud koopia näidisplaadist, esimene muudatus pakub „Salvesta oma koopiana“ ([02 § 1](02-kasutaja-teekond.md));
 - avalehe kaartidel pisipilt ja edenemisriba;
 - paigaldus ja allkirjastamine ([03 § 14](03-arhitektuur.md#14-paigaldus-ja-väljalase)).
-- **Jagatud faili turve** (rada B, arhitektuurikontroll 2026-12-05): algfotolt eemaldatakse EXIF koos GPS-iga, pööramine säilib (praegu salvestab `storage/photos.rs` algbaidid muutmata); võõra `.pcbk` avamisel SQLite'i kaitserežiim (`DEFENSIVE`, `trusted_schema=OFF`) ja oodatud tabelite loend ilma päästikute ja vaadeteta; CI-sse `cargo audit` ja `pnpm audit`; diagnostikalogi ei sisalda kasutajanime ega täisteid; teksti- ja logieksport kirjutatakse atomaarselt (`PendingFile`); fotoimpordil keelatakse 0 × 0 mõõdud ja fail loetakse mahupiiranguga enne mällu võtmist (Gemini ring 1, kasutaja 2026-12-06). Gemini M4 ring 3 (2026-12-09, tulemus `output/gemini/m4-ring3-tulemus.md`): viimaste loendi kirje ning avamise ja migratsiooni varukoopia alles pärast valideerimist; `document`- ja `view`-JSON-i mahupiir enne lugemist; sama `project_id` ja `file_id`-ga failide ühine varukoopiarühm (`prune` võib kustutada teise faili koopia); IPC-teede karmistamine (UNC, seadmenimed, sümbollingid) käskudes `log_export`, `text_export`, `project_create` ja `project_copy`; `pcbk:` protokollile `nosniff`, maagiliste baitide kontroll ja lõimede piir; `recent_add` valideerimine Rustis. Mustandi kirjutab Codex M4.3 alguses.
+- **Jagatud faili turve** (rada B, arhitektuurikontroll 2026-12-05): algfotolt eemaldatakse EXIF koos GPS-iga, pööramine säilib (praegu salvestab `storage/photos.rs` algbaidid muutmata); võõra `.pcbk` avamisel SQLite'i kaitserežiim (`DEFENSIVE`, `trusted_schema=OFF`) ja oodatud tabelite loend ilma päästikute ja vaadeteta; CI-sse `cargo audit` ja `pnpm audit`; diagnostikalogi ei sisalda kasutajanime ega täisteid; teksti- ja logieksport kirjutatakse atomaarselt (`PendingFile`); fotoimpordil keelatakse 0 × 0 mõõdud ja fail loetakse mahupiiranguga enne mällu võtmist (Gemini ring 1, kasutaja 2026-12-06). Gemini M4 ring 3 (2026-12-09, tulemus `output/gemini/m4-ring3-tulemus.md`): viimaste loendi kirje ning avamise ja migratsiooni varukoopia alles pärast valideerimist; `document`- ja `view`-JSON-i mahupiir enne lugemist; sama `project_id` ja `file_id`-ga failide ühine varukoopiarühm (`prune` võib kustutada teise faili koopia); IPC-teede karmistamine (UNC, seadmenimed, sümbollingid) käskudes `log_export`, `text_export`, `project_create` ja `project_copy`; `pcbk:` protokollile `nosniff`, maagiliste baitide kontroll ja lõimede piir; `recent_add` valideerimine Rustis. Astra koodiaudit (2026-12-12, [Astra paigutus](review/2026-12-12-astra-koodiaudit-445221e.md)): avamine kontrollib dokumenti sama reegliga kui käsk (läbivus pole korraga „OL“ ja piiks, negatiivne takistus, tolerants käsu piirides, vastuoluta kalibreering, aktiivne foto, raja otsad samal kihil, vorming 0, `1e308` mõõdud: 7/01, 7/03–04, 2/05, 1/04, 1/11–12, 2/09); jala eemaldamine vahetatud `padMap`-iga ei anna padjandile vale jalga, mudelisse tähis „padjand ilma jalata“ (1/03). Mustandi kirjutab Codex M4.3 alguses.
 - Enne v1.0 otsustada (Gemini disainiülevaade 2026-12-05): koodi allkirjastamine (nt Azure Trusted Signing või EV-sertifikaat), WebView2 võrguühenduseta paigaldus, uuendused ainult kasutaja kinnitusega ja väljalülitatavad, juhend eelmisele versioonile naasmiseks, „Ekspordi diagnostika“ (versioonid ja viimased logiread, ilma fotodeta), HiDPI ja mitme monitori kontroll.
 - Hiljemalt M4.3 salvestuskaardil kontrolli sama sekundi fotovarukoopia taastamist (09), faili ja kausta NTFS-õigusi tegelikul Windowsi kasutajakontol (10; sama sekundi fotovarukoopia parandatakse varem, hooldusvooru kaardil H-1) ning skeemivaate säilimist käsuga „Salvesta mujale…“ (15). [Kordusjuhud](plans/M2-4-gemini-parandusring.md)
 

@@ -41,8 +41,8 @@ const initial: MeasureState = {
   lastSavedId: null,
 };
 
-export function pairKey(at: MeasuredPin, ref: MeasuredPin | null): PairKey {
-  return JSON.stringify([at.uid, ref?.uid ?? null]);
+export function pairKey(at: MeasuredPin, ref: MeasuredPin | null, mode: MeasureMode): PairKey {
+  return JSON.stringify([at.uid, ref?.uid ?? null, mode]);
 }
 
 export const useMeasureStore = create<MeasureStore>((set) => ({

@@ -3,6 +3,7 @@ import { useEngine, useSnapshot } from '@pcbk/client';
 import type { Measurement } from '@pcbk/domain';
 import { compareTimestamps } from '@pcbk/domain/rules';
 import { Button, TrashIcon, useSessionStore, useViewStore } from '@pcbk/ui';
+import { BEEP_TOOL_ID } from './BeepTool';
 import { resolveContact } from './contacts';
 import { commandError, measureEt, measurementListText } from './i18n/et';
 import { pairKey, useMeasureStore } from './measure-store';
@@ -12,6 +13,7 @@ import {
   measuredComponents,
   type MeasurementFilters,
 } from './measurement-filters';
+import { PICK_REF_TOOL_ID } from './PickRefTool';
 import { ToleranceSetting } from './ToleranceSetting';
 import './measurement-list.css';
 
@@ -55,10 +57,14 @@ export function MeasurementList() {
   const text = measurementListText.filters;
 
   function measureAgain({ at, ref, mode, power }: Measurement) {
+    const session = useSessionStore.getState();
+    if (session.toolId === BEEP_TOOL_ID || session.toolId === PICK_REF_TOOL_ID) {
+      session.setToolId('select');
+    }
     const store = useMeasureStore.getState();
-    const pair = pairKey(at, ref ?? null);
+    const pair = pairKey(at, ref ?? null, mode);
     store.setDraft(pair, { text: store.drafts[pair]?.text ?? '', power });
-    useSessionStore.getState().setSelection({
+    session.setSelection({
       items: resolveContact(snapshot, at) ? [{ kind: 'pin', componentId: at.c, id: at.p }] : [],
     });
     store.setMeasureAt(at);

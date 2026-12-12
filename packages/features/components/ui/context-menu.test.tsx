@@ -238,7 +238,7 @@ test('right_click_keeps_selected_components_and_skips_the_menu_during_tools_and_
   expect(document.activeElement).toBe(svg);
 });
 
-test('pin_menu_uses_the_first_selected_pin_without_changing_the_keyboard_binding', () => {
+test('pin_menu_uses_right_clicked_pin_without_changing_the_keyboard_binding', () => {
   const app = mountMeasurements();
   const { svg } = app;
   const selected = {
@@ -259,10 +259,10 @@ test('pin_menu_uses_the_first_selected_pin_without_changing_the_keyboard_binding
   open(svg, second.x, second.y);
   expect(useSessionStore.getState().selection).toEqual(selected);
   fireEvent.click(within(menu()).getByRole('menuitem', { name: 'Mõõda' }));
-  expect(useMeasureStore.getState().measureAt).toEqual(pinRef('3'));
+  expect(useMeasureStore.getState().measureAt).toEqual(pinRef('2'));
   expect(useSessionStore.getState().selection).toEqual(selected);
 
   open(svg, second.x, second.y);
   fireEvent.click(within(menu()).getByRole('menuitem', { name: 'Nimeta jalg' }));
-  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Jala 3 nimi' }));
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Jala 2 nimi' }));
 });

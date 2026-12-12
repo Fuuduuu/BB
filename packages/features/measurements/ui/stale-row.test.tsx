@@ -87,12 +87,12 @@ test('measure_again_restores_recorded_power', () => {
     },
   });
   const history = engine.snapshot().doc.measurements;
-  const otherPair = pairKey(at, pinRef('2'));
+  const otherPair = pairKey(at, pinRef('2'), 'voltage');
   const otherDraft = { text: '1,8', power: 'on' } as const;
   act(() => {
     const store = useMeasureStore.getState();
     store.setLastSaved('msr_off', 'off');
-    store.setDraft(pairKey(at, ref), { text: '3,26', power: 'off' });
+    store.setDraft(pairKey(at, ref, 'voltage'), { text: '3,26', power: 'off' });
     store.setDraft(otherPair, otherDraft);
   });
   const openRow = (powerLabel: string) => {

@@ -32,7 +32,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 - 2026-12-07: [tunni kujundusreeglid](plans/M4-opetaja.md#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) R1–R5 kinnitatud. M4-2 inimkatse: esimene tund sobib. Õpetaja kasti kujundus kinnitatud ([disainilõuend](https://claude.ai/artifact/BgHvmrHenxkSarWPVXvfCf)).
 - M4-3 jagati kolmeks raja A kaardiks: [M4-3a](tasks/M4-3a.md) kast ja esiletõst, M4-3b maandus ja läbivus koos sondimärkidega, M4-3c ühendus, rada ja harjutusplaadi tuvastus.
 
-**Järgmine:** `v0.11.0` silt (vajab kasutaja luba). Enne silti Gemini ring 4: toiteta õpitee M4-5h…M4-5k (küsimused `output/gemini/m4-ring4-kysimused.md`). [Plaani](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b) ringid 1–3 tehti 2026-12-09; nende leiud parandas M4-5b või on teekaardis. M4 dokumendid on seotud (`a7124db`). Veaotsingu tunnid 10–14 on plaanimisel.
+**Järgmine:** M4-5l: Gemini ringi 4 (2026-12-12) kaks T5 peatuse parandust: ajatemplite järjestus ja peatus iga teadaoleva + ja − paari kohta (tulemus `output/gemini/m4-ring4-tulemus.md`). Seejärel `v0.11.0` silt (vajab kasutaja luba). [Plaani](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b) ringid 1–3 tehti 2026-12-09; nende leiud parandas M4-5b või on teekaardis. M4 dokumendid on seotud (`a7124db`). Veaotsingu tunnid 10–14 on plaanimisel.
 
 ## Lahtised tööd järgmistele kaartidele
 

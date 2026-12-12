@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { EngineProvider, useSnapshot } from '@pcbk/client';
 import type { Snapshot } from '@pcbk/contracts';
 import type { MeasuredPin, newBoardDoc } from '@pcbk/domain';
-import { AppShell, Canvas, UiRegistry, useSessionStore } from '@pcbk/ui';
+import { AppShell, Canvas, UiRegistry, useSessionStore, useViewStore } from '@pcbk/ui';
 import { FakeEngine, FakeProjects, snapshot } from '../../../client/src/__tests__/fakes';
 import { guideEt as text } from './i18n/et';
 import { createGuideUi } from './index';
@@ -125,6 +125,23 @@ export function finishInspection() {
   click(lesson(), 'Kahjustusi ei leidnud');
   next();
 }
+export function beginGuide() {
+  click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
+  finishInspection();
+  click(lesson(), 'Kinnitan');
+}
+
+export function skipToShortCheck() {
+  beginGuide();
+  for (let i = 0; i < 4; i++) next();
+}
+
+export function unmountGuide() {
+  cleanup();
+  useSessionStore.getState().reset('');
+  useViewStore.getState().reset();
+}
+
 export async function enterGroundLesson() {
   click(screen, /^Õpetaja · \d+\/\d+ tehtud$/);
   finishInspection();
@@ -187,6 +204,10 @@ export function withConnector(doc: ReturnType<typeof newBoardDoc>) {
     board: connectorBoard,
   });
   return doc;
+}
+
+export function docWithConnector(createDoc: typeof newBoardDoc) {
+  return withConnector(createDoc('Katseplaat'));
 }
 
 export function addKeyPoint(doc: ReturnType<typeof newBoardDoc>) {

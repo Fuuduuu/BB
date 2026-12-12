@@ -1,7 +1,7 @@
 import type { useEngine } from '@pcbk/client';
 import type { Snapshot } from '@pcbk/contracts';
 import type { MeasuredPin } from '@pcbk/domain';
-import { endKey, pinKey } from '@pcbk/domain/rules';
+import { compareTimestamps, endKey, pinKey } from '@pcbk/domain/rules';
 import type { LessonEvidence, LessonOpenResult, LessonSpec, LessonTarget } from '../contract';
 import { guideEt as text } from './i18n/et';
 import {
@@ -10,6 +10,7 @@ import {
   hasPin,
   isKeyPoint,
   lessonIds,
+  otherPowerPairs,
   pinLabel,
   pinPolarity,
   powerInput,
@@ -98,10 +99,14 @@ function validContinuity(snapshot: Snapshot) {
         ? [{ ...measurement, ref, beep }]
         : [];
     })
-    .sort((a, b) => a.takenAt.localeCompare(b.takenAt));
+    .sort((a, b) => compareTimestamps(a.takenAt, b.takenAt));
 }
 
-function readingsFrom(snapshot: Snapshot, anchor: MeasuredPin) {
+function readingsFrom(
+  snapshot: Snapshot,
+  anchor: MeasuredPin,
+  readings = validContinuity(snapshot),
+) {
   const recent = new Map<
     string,
     {
@@ -109,7 +114,7 @@ function readingsFrom(snapshot: Snapshot, anchor: MeasuredPin) {
       reading: ReturnType<typeof validContinuity>[number];
     }
   >();
-  for (const reading of validContinuity(snapshot)) {
+  for (const reading of readings) {
     const other =
       reading.at.uid === anchor.uid
         ? reading.ref
@@ -124,10 +129,25 @@ function readingsFrom(snapshot: Snapshot, anchor: MeasuredPin) {
   return recent;
 }
 
-export function latestPairReading(snapshot: Snapshot, target: LessonTarget) {
+export function latestPairReading(
+  snapshot: Snapshot,
+  target: LessonTarget,
+  readings?: ReturnType<typeof validContinuity>,
+) {
   if (target.kind !== 'pair' || !hasPin(snapshot, target.at) || !hasPin(snapshot, target.ref))
     return;
-  return readingsFrom(snapshot, target.ref).get(target.at.uid)?.reading;
+  return readingsFrom(snapshot, target.ref, readings).get(target.at.uid)?.reading;
+}
+
+export function shortCheckReading(snapshot: Snapshot, primary: PinPair, practice: boolean) {
+  const readings = validContinuity(snapshot);
+  const reading = latestPairReading(snapshot, primary, readings);
+  if (reading?.beep || readings.length === 0) return { pair: primary, reading };
+  for (const pair of otherPowerPairs(snapshot, primary, practice)) {
+    const candidate = latestPairReading(snapshot, pair, readings);
+    if (candidate?.beep) return { pair, reading: candidate };
+  }
+  return { pair: primary, reading };
 }
 
 export function pairConnection(snapshot: Snapshot, target: LessonTarget) {

@@ -57,7 +57,7 @@ export function MeasureBlock({ ids, suggestions }: { ids: IdGen; suggestions: Me
   const missingRef = blackProbe !== null && !refContact;
   const blocked = !atContact || missingRef;
   const saveBlocked = blocked || (mode !== 'voltage' && !blackProbe);
-  const pair = pairKey(at, blackProbe);
+  const pair = pairKey(at, blackProbe, mode);
   const draft = drafts[pair] ?? { text: '', power: lastPower };
   const activeError = error?.pair === pair ? error : undefined;
   const selectedPin = contactFromSelection(snapshot, selection);

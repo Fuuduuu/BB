@@ -103,7 +103,6 @@ function NetLabelPopover({
   api,
   close,
 }: NetLabelPopoverProps) {
-  const [name, setName] = useState(net && net.nameSource !== 'auto' ? net.name : '');
   const roles = snapshot.doc.roles;
   const initialRole = net?.roleId;
   const missingRole = initialRole && !roles.some(({ id }) => id === initialRole);
@@ -112,9 +111,12 @@ function NetLabelPopover({
     : missingRole
       ? roleLabel(roles, initialRole)
       : undefined;
-  const [roleId, setRoleId] = useState<string | null | undefined>(
-    currentRole ? undefined : (initialRole ?? null),
-  );
+  const [initialValues] = useState(() => ({
+    name: net && net.nameSource !== 'auto' ? net.name : '',
+    roleId: currentRole ? undefined : (initialRole ?? null),
+  }));
+  const [name, setName] = useState(initialValues.name);
+  const [roleId, setRoleId] = useState(initialValues.roleId);
   let currentOption = 'current-role';
   while (currentRole && roles.some(({ id }) => id === currentOption)) currentOption += '-';
   const [error, setError] = useState<string>();
@@ -136,11 +138,17 @@ function NetLabelPopover({
   }
 
   function save() {
+    const nameChanged = name.trim() !== initialValues.name.trim();
+    const roleChanged = roleId !== undefined && roleId !== initialValues.roleId;
+    if (!nameChanged && !roleChanged) {
+      dismiss();
+      return;
+    }
     const result = api.execute('nets.assign', {
       anchor,
       labelId: ids.newId('lbl'),
-      name,
-      ...(roleId !== undefined && { roleId }),
+      ...(nameChanged && { name }),
+      ...(roleChanged && { roleId }),
     });
     if (result.ok) dismiss();
     else setError(netCommandError(result.error));

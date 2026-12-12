@@ -178,7 +178,7 @@ export function useCanvasContextMenu({
         : session.selection;
     if (currentSelection !== session.selection) api.select(currentSelection);
     const kind = target?.kind ?? 'empty';
-    const selection = menuSelection(kind, currentSelection);
+    const selection = target?.kind === 'pin' ? { items: [target] } : currentSelection;
     const items = availableItems(contextMenu(kind), api.snapshot(), selection);
     if (items.length > 0) setOpen({ at, screen, items, selection, target });
     else close();

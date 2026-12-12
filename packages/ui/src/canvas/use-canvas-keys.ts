@@ -20,6 +20,17 @@ interface CanvasKeys {
 }
 
 const getSession = useSessionStore.getState;
+const controlSelector =
+  'button, a[href], summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="checkbox"], [role="radio"], [role="switch"], [role="slider"]';
+
+function isOutsideCanvasControl(target: EventTarget | null): boolean {
+  // The scene SVG and its tool HUD share the same viewport.
+  return (
+    target instanceof Element &&
+    target.closest(controlSelector) !== null &&
+    target.closest(':has(> svg > [data-view])') === null
+  );
+}
 
 export function useCanvasKeys({
   board,
@@ -58,14 +69,6 @@ export function useCanvasKeys({
         }
         return;
       }
-      if (
-        matchesShellKey(event, SHELL_KEYS.contextMenu) ||
-        matchesShellKey(event, SHELL_KEYS.contextMenuKey)
-      ) {
-        if (!event.repeat) openContextMenu();
-        event.preventDefault();
-        return;
-      }
       if (matchesShellKey(event, SHELL_KEYS.cancel)) {
         if (active.onKey?.(event, api)) {
           event.preventDefault();
@@ -76,6 +79,15 @@ export function useCanvasKeys({
         if (getSession().toolId === 'select') cancel(active);
         else getSession().setToolId('select');
         api.select({ items: [] });
+        event.preventDefault();
+        return;
+      }
+      if (isOutsideCanvasControl(event.target)) return;
+      if (
+        matchesShellKey(event, SHELL_KEYS.contextMenu) ||
+        matchesShellKey(event, SHELL_KEYS.contextMenuKey)
+      ) {
+        if (!event.repeat) openContextMenu();
         event.preventDefault();
         return;
       }

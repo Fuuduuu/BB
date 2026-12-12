@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { snapshot } from '../../../client/src/__tests__/fakes';
 import { bindHistoryKeys } from '../shell/keymap';
@@ -337,4 +337,105 @@ test('context_menu_uses_the_board_area_visible_beside_overlay_panels', () => {
     width.mockRestore();
     height.mockRestore();
   }
+});
+
+test('canvas_pin_menu_targets_right_clicked_pin', () => {
+  const first = { kind: 'pin', componentId: 'R1', id: '1' };
+  const clicked = { kind: 'pin', componentId: 'R1', id: '2' };
+  const at = { x: 60, y: 42 };
+  const available = vi.fn(() => true);
+  const run = vi.fn(() => true);
+  const svg = setup({
+    layers: [
+      {
+        id: 'pins',
+        z: 0,
+        render: () => null,
+        hits: () => [{ ...clicked, shape: { type: 'point', at, r: 4 } }],
+      },
+    ],
+    contextMenu: () => [
+      {
+        id: 'pin-action',
+        appliesTo: ['pin'],
+        order: 10,
+        label: () => 'Märgi NC-ks',
+        available,
+        run,
+      },
+    ],
+  });
+  svg.parentElement!.getBoundingClientRect = () => new DOMRect(0, 0, 600, 400);
+  const scene = svg.querySelector<SVGGElement>('[data-scene]')!;
+  scene.getScreenCTM = () =>
+    ({ inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }) as DOMMatrix;
+  act(() => getSession().setSelection({ items: [first, clicked] }));
+
+  fireEvent.contextMenu(svg, { button: 2, clientX: at.x, clientY: at.y });
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Märgi NC-ks' }));
+
+  expect(run).toHaveBeenCalledWith(expect.anything(), { items: [clicked] }, at, clicked);
+  expect(available).toHaveBeenCalledWith(expect.anything(), { items: [clicked] });
+  expect(getSession().selection.items).toEqual([first, clicked]);
+});
+
+test('canvas_tool_keys_respect_focused_panel_controls', () => {
+  const remove = vi.fn(() => true);
+  const onKey = vi.fn((event: KeyboardEvent) => event.key === 'ArrowDown');
+  const svg = setup({
+    keys: [{ id: 'remove', key: 'Delete', run: remove }],
+    huds: [{ id: 'tool-hud', render: () => <button type="button">Tool action</button> }],
+    tools: [
+      {
+        id: 'custom',
+        key: 'T',
+        label: 'Custom',
+        icon: '',
+        group: 'draw',
+        create: () => ({
+          id: 'custom',
+          cursor: 'crosshair',
+          onPointerDown() {},
+          onPointerMove() {},
+          onPointerUp() {},
+          onKey,
+        }),
+      },
+    ],
+  });
+  render(
+    <>
+      <button type="button">Kustuta mõõtmine</button>
+      <button type="button" role="tab">
+        Valitud
+      </button>
+    </>,
+  );
+  svg.focus();
+  fireEvent.keyDown(svg, { key: 't' });
+  onKey.mockClear();
+
+  const button = screen.getByRole('button', { name: 'Kustuta mõõtmine' });
+  button.focus();
+  const panelDelete = fireEvent.keyDown(button, { key: 'Delete' });
+  const tab = screen.getByRole('tab', { name: 'Valitud' });
+  tab.focus();
+  const panelArrow = fireEvent.keyDown(tab, { key: 'ArrowDown' });
+
+  expect(remove).not.toHaveBeenCalled();
+  expect(onKey).not.toHaveBeenCalled();
+  expect(panelDelete).toBe(true);
+  expect(panelArrow).toBe(true);
+
+  svg.focus();
+  expect(fireEvent.keyDown(svg, { key: 'Delete' })).toBe(false);
+  expect(remove).toHaveBeenCalledOnce();
+
+  const toolButton = screen.getByRole('button', { name: 'Tool action' });
+  toolButton.focus();
+  expect(fireEvent.keyDown(toolButton, { key: 'ArrowDown' })).toBe(false);
+  expect(onKey).toHaveBeenLastCalledWith(
+    expect.objectContaining({ key: 'ArrowDown' }),
+    expect.anything(),
+  );
 });

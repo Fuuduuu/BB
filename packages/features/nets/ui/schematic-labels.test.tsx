@@ -15,6 +15,7 @@ import { uiFeatures } from '../../ui';
 
 async function mountLabels(doc: BoardDoc) {
   const { engine, host: engineHost } = setupWithAllFeatures(doc);
+  const execute = vi.spyOn(engine, 'execute');
   const projects: ProjectService = new FakeProjects();
   vi.spyOn(projects, 'open').mockResolvedValue(
     ok({
@@ -71,7 +72,7 @@ async function mountLabels(doc: BoardDoc) {
   }
   const key = (pressed: string) => fireEvent.keyDown(svg, { key: pressed });
   const undo = () => fireEvent.keyDown(svg, { key: 'z', ctrlKey: true });
-  return { container, engine, engineHost, svg, openView, clickAt, key, undo };
+  return { container, engine, engineHost, execute, svg, openView, clickAt, key, undo };
 }
 
 afterEach(() => {
@@ -350,6 +351,69 @@ test('role_net_air_lines_hide_on_schematic', () => {
   expect(
     container.querySelectorAll('[data-layer="connections.airLines"] line').length,
   ).toBeGreaterThanOrEqual(3);
+});
+
+test('net_label_unchanged_save_preserves_joined_labels', async () => {
+  const doc = newBoardDoc('Liidetud võrgusildid');
+  const first = wirePart('cmp_vcc', 'R1', { x: 90, y: 100 });
+  const second = wirePart('cmp_vbus', 'R2', { x: 250, y: 100 });
+  const vcc = wirePin(first.id, '2');
+  const vbus = wirePin(second.id);
+  const bridge = connection('con_bridge', vcc, vbus);
+  doc.components.push(first, second);
+  doc.connections.push(bridge);
+  doc.netLabels.push(
+    { id: 'lbl_vcc', anchor: vcc, name: 'VCC', roleId: 'rol_5v', source: 'user' },
+    { id: 'lbl_vbus', anchor: vbus, name: 'VBUS', roleId: 'rol_5v', source: 'user' },
+  );
+  const points = schematicEndpoints(doc);
+  const start = points.get(endKey(vcc))!;
+  const end = points.get(endKey(vbus))!;
+  const { engine, engineHost, execute, clickAt, key, undo } = await mountLabels(doc);
+  act(() => {
+    expect(engine.execute('connections.drawOnSchematic', { id: bridge.id, waypoints: [] }).ok).toBe(
+      true,
+    );
+  });
+  const before = engine.snapshot().doc.netLabels;
+  engineHost.drainJournal();
+  execute.mockClear();
+
+  function openLabel() {
+    key('l');
+    clickAt(start);
+    return within(screen.getByRole('dialog', { name: 'Võrgusilt' }));
+  }
+  function saveLabel(editor: ReturnType<typeof openLabel>) {
+    fireEvent.click(editor.getByRole('button', { name: 'Salvesta' }));
+    expect(screen.queryByRole('dialog', { name: 'Võrgusilt' })).toBeNull();
+  }
+
+  saveLabel(openLabel());
+  expect(engine.snapshot().doc.netLabels).toEqual(before);
+  expect(execute).not.toHaveBeenCalled();
+  expect(engineHost.drainJournal()).toEqual([]);
+
+  const editor = openLabel();
+  fireEvent.change(editor.getByRole('combobox', { name: 'Roll' }), { target: { value: '' } });
+  saveLabel(editor);
+  expect(execute).toHaveBeenLastCalledWith('nets.assign', {
+    anchor: vcc,
+    labelId: expect.any(String),
+    roleId: null,
+  });
+  expect(
+    engine
+      .snapshot()
+      .doc.netLabels.map(({ name }) => name)
+      .sort(),
+  ).toEqual(['VBUS', 'VCC']);
+
+  undo();
+  clickAt({ x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 });
+  key('Delete');
+  expect(engine.snapshot().doc.connections).toEqual([]);
+  expect(engine.snapshot().doc.netLabels).toEqual(before);
 });
 
 test('same_name_labels_keep_nets_separate', () => {

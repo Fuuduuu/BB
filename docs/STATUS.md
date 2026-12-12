@@ -32,7 +32,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 - 2026-12-07: [tunni kujundusreeglid](plans/M4-opetaja.md#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) R1–R5 kinnitatud. M4-2 inimkatse: esimene tund sobib. Õpetaja kasti kujundus kinnitatud ([disainilõuend](https://claude.ai/artifact/BgHvmrHenxkSarWPVXvfCf)).
 - M4-3 jagati kolmeks raja A kaardiks: [M4-3a](tasks/M4-3a.md) kast ja esiletõst, M4-3b maandus ja läbivus koos sondimärkidega, M4-3c ühendus, rada ja harjutusplaadi tuvastus.
 
-**Järgmine:** M4 dokumentide sidumine enne `v0.11.0` silti. Veaotsingu tunnid 10–14 on plaanimisel.
+**Järgmine:** `v0.11.0` silt (vajab kasutaja luba). Enne silti otsustab kasutaja, kas [plaani](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b) kolm Gemini ringi jäävad. M4 dokumendid on seotud (`a7124db`). Veaotsingu tunnid 10–14 on plaanimisel.
 
 ## Lahtised tööd järgmistele kaartidele
 

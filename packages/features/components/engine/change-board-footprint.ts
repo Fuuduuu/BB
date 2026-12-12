@@ -29,6 +29,10 @@ function compatiblePadMap(padMap: Record<string, string>, footprintIds: Readonly
   );
 }
 
+function isPowerPointType(type: string | number | undefined) {
+  return type === 'power_plus' || type === 'power_minus' || type === 'power_other';
+}
+
 export function changeBoardFootprint(
   doc: BoardDoc,
   target: Component,
@@ -46,6 +50,15 @@ export function changeBoardFootprint(
     return;
   }
 
+  const oldPowerMark =
+    target.kind === 'wire_point' &&
+    board.footprint === 'point' &&
+    params.footprint === 'point' &&
+    board.params.type !== footprintParams.type &&
+    isPowerPointType(board.params.type) &&
+    isPowerPointType(footprintParams.type)
+      ? footprintGeometry(board.footprint, board.params)?.pads.find(({ id }) => id === '1')?.name
+      : undefined;
   const footprintIds = new Set(geometry.pads.map(({ id }) => id));
   const removedIds = new Set(
     target.pins
@@ -62,7 +75,17 @@ export function changeBoardFootprint(
       const ownPins = target.pins.filter(({ id }) => !footprintIds.has(id));
       const footprintPins = geometry.pads.map(({ id, name }) => {
         const retained = existing.get(id);
-        if (retained) return retained;
+        if (retained) {
+          if (
+            id === '1' &&
+            oldPowerMark !== undefined &&
+            retained.name === oldPowerMark &&
+            name !== undefined
+          ) {
+            return { ...retained, name };
+          }
+          return retained;
+        }
         if (!Object.hasOwn(params.newPinUids, id)) reject('missing_pin_uid');
         return {
           id,

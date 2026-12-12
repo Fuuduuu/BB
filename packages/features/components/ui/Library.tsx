@@ -93,10 +93,20 @@ function LibraryParameters({
   ids?: IdGen;
   anchor: PlacementAnchor | null;
 }) {
-  const [params, setParams] = useState<FootprintParams>(entry.params);
-  const isPlacing = usePlaceStore(
-    ({ request }) => request?.mode === 'new' && request.entryId === entry.id,
+  const activeParams = usePlaceStore(({ request }) =>
+    request?.mode === 'new' && request.entryId === entry.id ? request.params : undefined,
   );
+  const isPlacing = activeParams !== undefined;
+  const [params, setParams] = useState<FootprintParams>(() => activeParams ?? entry.params);
+
+  useLayoutEffect(() => {
+    const { request } = usePlaceStore.getState();
+    // Recover an invalid placement on reopen without interrupting an edit in this form.
+    if (request?.mode === 'new' && request.entryId === entry.id && request.params === null) {
+      updatePlacementParams(entry.params);
+    }
+  }, [entry]);
+
   const placementParams = validatedFootprintParams(entry, params);
   const setParam = (key: string, value: string | number) => {
     const next = { ...params, [key]: value };

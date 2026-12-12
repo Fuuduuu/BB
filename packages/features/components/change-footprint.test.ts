@@ -271,6 +271,61 @@ test('pad_names_set_on_add_and_for_new_pins_only', () => {
   });
 });
 
+test('components_power_point_change_updates_standard_mark', () => {
+  const { engine, host } = setup();
+  const pin = { id: '1', uid: 'pin_original_1', name: '+' };
+  expect(
+    engine.execute('components.add', {
+      id: 'cmp_a',
+      kind: 'wire_point',
+      pins: [pin],
+      board: { footprint: 'point', params: { type: 'power_plus' }, center: { x: 5, y: 6 } },
+    }).ok,
+  ).toBe(true);
+  addMeasurement(engine, 1);
+  const before = engine.snapshot();
+  host.drainJournal();
+
+  function changeType(type: 'power_minus' | 'power_other') {
+    expect(
+      engine.execute('components.changeFootprint', {
+        id: 'cmp_a',
+        footprint: 'point',
+        params: { type },
+        newPinUids: {},
+      }).ok,
+    ).toBe(true);
+  }
+
+  changeType('power_minus');
+  const changed = engine.snapshot();
+  expect(changed.doc.components[0]).toMatchObject({
+    board: { params: { type: 'power_minus' } },
+    pins: [{ ...pin, name: '−', nc: false }],
+  });
+  expect(changed.doc.measurements).toEqual(before.doc.measurements);
+  expect(changed.derived.pinReadings[pin.uid]?.measurementId).toBe('msr_1');
+  expect(host.drainJournal()).toEqual([
+    expect.objectContaining({ commandId: 'components.changeFootprint' }),
+  ]);
+
+  expect(engine.undo().ok).toBe(true);
+  expect(engine.snapshot().doc.components[0]).toEqual(before.doc.components[0]);
+  expect(engine.snapshot().doc.measurements).toEqual(before.doc.measurements);
+
+  expect(
+    engine.execute('components.renamePin', { id: 'cmp_a', pinId: '1', name: 'Kasutaja nimi' }).ok,
+  ).toBe(true);
+  changeType('power_other');
+  const custom = engine.snapshot();
+  expect(custom.doc.components[0]).toMatchObject({
+    board: { params: { type: 'power_other' } },
+    pins: [{ ...pin, name: 'Kasutaja nimi', nc: false }],
+  });
+  expect(custom.doc.measurements).toEqual(before.doc.measurements);
+  expect(custom.derived.pinReadings[pin.uid]?.measurementId).toBe('msr_1');
+});
+
 test('area_to_package_matches_legacy_pin_ids_and_uses_target_order', () => {
   const { engine } = setup();
   expect(

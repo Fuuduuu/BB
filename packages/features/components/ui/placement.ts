@@ -1,7 +1,7 @@
 import type { Snapshot } from '@pcbk/contracts';
 import type { Pin } from '@pcbk/domain';
 import { schematicSymbolId } from '@pcbk/domain/schematic';
-import { footprintPinIds, type FootprintParams } from '@pcbk/domain/footprints';
+import { footprintGeometry, footprintPinIds, type FootprintParams } from '@pcbk/domain/footprints';
 import { COMPONENT_LIBRARY, type LibraryEntry, type ParamSpec } from '../contract';
 import { placementEt } from './i18n/et';
 
@@ -78,16 +78,26 @@ type PlacementOption = { params: FootprintParams; reason?: never } | { reason: s
 
 export function compatiblePlacement(
   entry: LibraryEntry,
-  pins: readonly Pick<Pin, 'id'>[],
+  pins: readonly Pick<Pin, 'id' | 'name'>[],
 ): PlacementOption {
   if (entry.footprint === 'area') return { params: entry.params };
 
+  const pin = pins.length === 1 ? pins[0] : undefined;
+  const powerType =
+    entry.id === 'power_point' && pin?.name
+      ? ['power_plus', 'power_minus', 'power_other'].find((type) =>
+          footprintGeometry(entry.footprint, { ...entry.params, type })?.pads.some(
+            (pad) => pad.id === pin.id && pad.name === pin.name,
+          ),
+        )
+      : undefined;
+  const preferred = powerType === undefined ? entry.params : { ...entry.params, type: powerType };
   const defaultIds = footprintPinIds(entry.footprint, entry.params);
   const pinIds = new Set(pins.map((pin) => pin.id));
   const countSpec = entry.paramSpec.find(({ key }) => key === 'pins');
   const candidates = [
-    entry.params,
-    ...(countSpec ? pinCountChoices(countSpec).map((pins) => ({ ...entry.params, pins })) : []),
+    preferred,
+    ...(countSpec ? pinCountChoices(countSpec).map((pins) => ({ ...preferred, pins })) : []),
   ];
   let matchingCount = false;
   for (const params of candidates) {

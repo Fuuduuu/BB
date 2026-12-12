@@ -10,6 +10,7 @@ Claude on arhitekt ja Codex on ehitaja; tööriistu ehitab ka Astra põhikaustas
 
 | Versioon | Verstapost | Kuupäev | Märkus |
 |---|---|---|---|
+| [`v0.11.1`](https://github.com/Fuuduuu/BB/releases/tag/v0.11.1) | Parandusväljalase: käsk läheb õigele sihtmärgile | 2026-12-12 | [H-4](tasks/H-4.md) vastu võetud `08a68f9`, liitmine ja silt `98774f7` |
 | [`v0.11.0`](https://github.com/Fuuduuu/BB/releases/tag/v0.11.0) | M4 õpetaja: toiteta õpitee | 2026-12-12 | [M4-5](tasks/M4-5.md) vastu võetud `0f3b56d`, silt M4-5m liitmisel `d2bc031` |
 | [`v0.10.0`](https://github.com/Fuuduuu/BB/releases/tag/v0.10.0) | M3 mõõtmine ja remont | 2026-12-05 | [M3-15](tasks/M3-15.md) vastu võetud `64e516c` |
 | [`v0.9.0`](https://github.com/Fuuduuu/BB/releases/tag/v0.9.0) | M2.4 skeemi juhtmed, sildid, mõõtmine skeemilt | 2026-12-01 | liidetud `dbdfda4`, suitsukatse 6/6 ([üleandmine](plans/M2-4-uleandmine.md#v090-avaldamise-seis)) |
@@ -33,7 +34,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 - 2026-12-07: [tunni kujundusreeglid](plans/M4-opetaja.md#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) R1–R5 kinnitatud. M4-2 inimkatse: esimene tund sobib. Õpetaja kasti kujundus kinnitatud ([disainilõuend](https://claude.ai/artifact/BgHvmrHenxkSarWPVXvfCf)).
 - M4-3 jagati kolmeks raja A kaardiks: [M4-3a](tasks/M4-3a.md) kast ja esiletõst, M4-3b maandus ja läbivus koos sondimärkidega, M4-3c ühendus, rada ja harjutusplaadi tuvastus.
 
-**Järgmine:** Silt `v0.11.1` H-4 liitmisel (kasutaja luba). Seejärel teekaardi hooldusvoor, kuhu kanti Astra koodiauditi leiud ([paigutus](review/2026-12-12-astra-koodiaudit-445221e.md), kasutaja 2026-12-12). [Plaani](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b) ringid 1–3 tehti 2026-12-09; nende leiud parandas M4-5b või on teekaardis. M4 dokumendid on seotud (`a7124db`). Veaotsingu tunnid 10–14 on plaanimisel.
+**Järgmine:** Teekaardi hooldusvoor, kuhu kanti Astra koodiauditi leiud ([paigutus](review/2026-12-12-astra-koodiaudit-445221e.md), kasutaja 2026-12-12). [Plaani](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b) ringid 1–3 tehti 2026-12-09; nende leiud parandas M4-5b või on teekaardis. M4 dokumendid on seotud (`a7124db`). Veaotsingu tunnid 10–14 on plaanimisel.
 
 ## Lahtised tööd järgmistele kaartidele
 

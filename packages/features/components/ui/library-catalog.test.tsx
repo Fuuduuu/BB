@@ -166,3 +166,74 @@ test('compatible_placement_matches_candidate_pad_ids_for_pairs_and_extra_pads', 
     params: { pins: 16, pitch: 0.5, ep: 'jah', body: 0 },
   });
 });
+
+test('components_power_point_replace_matches_pin_mark', () => {
+  const entry = COMPONENT_LIBRARY.find(({ id }) => id === 'power_point')!;
+  const types = [
+    ['+', 'power_plus'],
+    ['−', 'power_minus'],
+    ['muu', 'power_other'],
+    ['VREF', entry.params.type],
+  ] as const;
+  for (const [name, type] of types) {
+    const pins = [{ id: '1', name }];
+    expect(compatiblePlacement(entry, pins)).toEqual({ params: { ...entry.params, type } });
+  }
+  expect(compatiblePlacement(entry, [{ id: '1' }])).toEqual({ params: entry.params });
+  expect(compatiblePlacement(entry, [{ id: '2' }])).toHaveProperty('reason');
+  expect(compatiblePlacement(entry, [{ id: '1' }, { id: '2' }])).toHaveProperty('reason');
+});
+
+test('components_library_reopen_shows_active_placement', () => {
+  const powerPoint = 'Toitepunkt';
+  const pinHeader = 'Pinnirida 2×N';
+  const openEntry = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const reopenEntry = (name: string) => {
+    openEntry(name);
+    openEntry(name);
+  };
+  const start = () => fireEvent.click(screen.getByRole('button', { name: 'Paiguta' }));
+  const mark = () => screen.getByRole<HTMLSelectElement>('combobox');
+  const pairs = () => screen.getByLabelText<HTMLInputElement>('Paare');
+  const request = () => usePlaceStore.getState().request;
+
+  render(<Library />);
+  openEntry(powerPoint);
+  fireEvent.change(mark(), { target: { value: 'power_minus' } });
+  start();
+  const activePowerPoint = request();
+  expect(activePowerPoint).toEqual({
+    mode: 'new',
+    entryId: 'power_point',
+    params: expect.objectContaining({ type: 'power_minus' }),
+  });
+  reopenEntry(powerPoint);
+  expect(mark().value).toBe('power_minus');
+  expect(request()).toBe(activePowerPoint);
+
+  const header = COMPONENT_LIBRARY.find(({ id }) => id === 'hdr2')!;
+  openEntry(pinHeader);
+  expect(pairs().value).toBe(String(header.params.pins));
+  expect(request()).toBe(activePowerPoint);
+  fireEvent.change(pairs(), { target: { value: '7' } });
+  start();
+  const activeHeader = request();
+  expect(activeHeader).toEqual({
+    mode: 'new',
+    entryId: header.id,
+    params: { ...header.params, pins: 7 },
+  });
+  reopenEntry(pinHeader);
+  expect(pairs().value).toBe('7');
+  expect(request()).toBe(activeHeader);
+
+  fireEvent.change(pairs(), { target: { value: '' } });
+  const invalidHeader = request();
+  expect(invalidHeader).toEqual({ mode: 'new', entryId: header.id, params: null });
+  openEntry(powerPoint);
+  expect(mark().value).toBe('power_plus');
+  expect(request()).toBe(invalidHeader);
+  openEntry(pinHeader);
+  expect(pairs().value).toBe(String(header.params.pins));
+  expect(request()).toEqual({ mode: 'new', entryId: header.id, params: header.params });
+});

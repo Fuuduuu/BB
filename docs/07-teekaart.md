@@ -263,7 +263,7 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani. v1 on t
 - Kordusmõõtmine lõpetab Piiksu sihi; lõuendi sondimärgid vastavad salvestatavale paarile (4/02).
 - Sildivorm saadab ainult muutunud nime ja rolli; muutmata vormi salvestus ei kustuta liidetud võrgu teise sildi nime ega rolli (4/04).
 
-**1 · Salvestuse vastupidavus** (rada B).
+**1 · Salvestuse vastupidavus** (rada B; kaardid [H-5](tasks/H-5.md) Rusti failitöö ja [H-6](tasks/H-6.md) projektivahetus, H-5 enne).
 - Raske failitöö (avamine, salvestus, koopia, täisvarukoopia, taastamine, logi eksport) ei külmuta akent: `ipc.rs` käsud asünkroonseks nagu fotoimport, globaalne seansilukk ei ole kinni kogu `VACUUM INTO` aja.
 - Salvestus töötab mälupulgal ja võrgukettal: `pending.rs` sulgeb kinnitatud sihtfaili enne asendamist, vale „kirjutuskaitstud“ teadet ei tule.
 - Päästetee „Taaslae“ ei jäta faili lukku: Rusti seanss suletakse või orb vabastatakse uuel käivitusel.

@@ -34,7 +34,7 @@ Iga verstaposti tõendid on teekaardi olekureal ([07](07-teekaart.md)) ja plaani
 - 2026-12-07: [tunni kujundusreeglid](plans/M4-opetaja.md#tunni-kujundusreeglid--m4-3-m4-4-ja-v2) R1–R5 kinnitatud. M4-2 inimkatse: esimene tund sobib. Õpetaja kasti kujundus kinnitatud ([disainilõuend](https://claude.ai/artifact/BgHvmrHenxkSarWPVXvfCf)).
 - M4-3 jagati kolmeks raja A kaardiks: [M4-3a](tasks/M4-3a.md) kast ja esiletõst, M4-3b maandus ja läbivus koos sondimärkidega, M4-3c ühendus, rada ja harjutusplaadi tuvastus.
 
-**Järgmine:** Teekaardi hooldusvoor, kuhu kanti Astra koodiauditi leiud ([paigutus](review/2026-12-12-astra-koodiaudit-445221e.md), kasutaja 2026-12-12). [Plaani](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b) ringid 1–3 tehti 2026-12-09; nende leiud parandas M4-5b või on teekaardis. M4 dokumendid on seotud (`a7124db`). Veaotsingu tunnid 10–14 on plaanimisel.
+**Järgmine:** [H-5](tasks/H-5.md) failitöö ei külmuta ega luku, seejärel [H-6](tasks/H-6.md) projektivahetus ja veateated (hooldusvooru kaart 1, rada B). Teekaardi hooldusvoor, kuhu kanti Astra koodiauditi leiud ([paigutus](review/2026-12-12-astra-koodiaudit-445221e.md), kasutaja 2026-12-12). [Plaani](plans/M4-opetaja.md#m4-5--vastuvõtt-v0110--rada-b) ringid 1–3 tehti 2026-12-09; nende leiud parandas M4-5b või on teekaardis. M4 dokumendid on seotud (`a7124db`). Veaotsingu tunnid 10–14 on plaanimisel.
 
 ## Lahtised tööd järgmistele kaartidele
 

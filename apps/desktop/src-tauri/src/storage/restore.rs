@@ -311,12 +311,15 @@ mod tests {
                 );
             }
         };
+        let canonical_dest = dunce::canonicalize(dest.parent().unwrap())
+            .unwrap()
+            .join(dest.file_name().unwrap());
         assert_eq!(
             error,
             StorageErrorDto {
                 reason: Reason::Exists,
                 actual_rev: None,
-                published_path: Some(super::super::display_path(&dest).unwrap()),
+                published_path: Some(super::super::display_path(&canonical_dest).unwrap()),
             }
         );
         assert!(store.sessions().unwrap().by_id.is_empty());

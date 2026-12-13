@@ -26,7 +26,10 @@ use std::{
     collections::HashMap,
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard, Weak},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex, MutexGuard, Weak,
+    },
 };
 use ts_rs::TS;
 
@@ -62,6 +65,7 @@ pub struct ProjectStore {
 
 struct StoreState {
     sessions: Mutex<SessionTable>,
+    release_lock: Mutex<()>,
     app_data: PathBuf,
     clock: Arc<dyn Clock + Send + Sync>,
     recent_lock: Mutex<()>,
@@ -73,6 +77,8 @@ struct SessionTable {
     by_id: HashMap<String, Arc<Session>>,
     order: Vec<String>,
     reserved: Vec<PathBuf>,
+    generation: u64,
+    releasing: bool,
 }
 
 struct Session {
@@ -80,6 +86,7 @@ struct Session {
     // Closing takes the database out so callers that already looked up this
     // session cannot write through a stale handle once the close has succeeded.
     db: Mutex<Option<db::ProjectDb>>,
+    retired: AtomicBool,
     backup_lock: Arc<Mutex<()>>,
 }
 
@@ -89,6 +96,9 @@ impl Session {
         operation: impl FnOnce(&mut db::ProjectDb) -> StorageResult<T>,
     ) -> StorageResult<T> {
         let mut slot = storage_lock(&self.db)?;
+        if self.retired.load(Ordering::Acquire) {
+            return Err(unknown_session());
+        }
         operation(slot.as_mut().ok_or_else(unknown_session)?)
     }
 }
@@ -104,6 +114,7 @@ fn unknown_session() -> StorageErrorDto {
 struct PathReservation<'a> {
     store: &'a ProjectStore,
     path: PathBuf,
+    generation: u64,
 }
 
 impl Drop for PathReservation<'_> {
@@ -181,6 +192,7 @@ impl ProjectStore {
         Self {
             state: Arc::new(StoreState {
                 sessions: Mutex::new(SessionTable::default()),
+                release_lock: Mutex::new(()),
                 app_data,
                 clock,
                 recent_lock: Mutex::new(()),
@@ -230,10 +242,11 @@ impl ProjectStore {
             })
             .unwrap_or(path);
         let mut sessions = self.sessions()?;
-        if sessions
-            .by_id
-            .values()
-            .any(|session| same_project_path(&session.path, &path))
+        if sessions.releasing
+            || sessions
+                .by_id
+                .values()
+                .any(|session| same_project_path(&session.path, &path))
             || sessions
                 .reserved
                 .iter()
@@ -242,7 +255,11 @@ impl ProjectStore {
             return Err(StorageErrorDto::new(Reason::Locked));
         }
         sessions.reserved.push(path.clone());
-        Ok(PathReservation { store: self, path })
+        Ok(PathReservation {
+            store: self,
+            path,
+            generation: sessions.generation,
+        })
     }
 
     fn destination(&self, path: &Path, exclusive: bool) -> StorageResult<PathReservation<'_>> {
@@ -286,7 +303,7 @@ impl ProjectStore {
         Ok(lock)
     }
 
-    fn register(&self, db: db::ProjectDb) -> StorageResult<OpenedProjectDto> {
+    fn register(&self, db: db::ProjectDb, generation: u64) -> StorageResult<OpenedProjectDto> {
         let opened = db.describe(uuid::Uuid::new_v4().to_string())?;
         if !db.read_only {
             let lock = self.backup_lock(&opened.project_id)?;
@@ -295,20 +312,25 @@ impl ProjectStore {
                 log::warn!("Project backup after open failed: {error:?}");
             }
         }
-        self.register_opened(db, opened)
+        self.register_opened(db, opened, generation)
     }
 
     fn register_opened(
         &self,
         db: db::ProjectDb,
         opened: OpenedProjectDto,
+        generation: u64,
     ) -> StorageResult<OpenedProjectDto> {
         let entry = Session {
             path: db.path.clone(),
             db: Mutex::new(Some(db)),
+            retired: AtomicBool::new(false),
             backup_lock: self.backup_lock(&opened.project_id)?,
         };
         let mut sessions = self.sessions()?;
+        if sessions.generation != generation {
+            return Err(unknown_session());
+        }
         sessions.order.push(opened.session.clone());
         sessions
             .by_id
@@ -316,15 +338,19 @@ impl ProjectStore {
         Ok(opened)
     }
 
-    fn register_published(&self, path: &Path, exclusive: bool) -> StorageResult<OpenedProjectDto> {
-        let (db, opened) = restore::open_published(path).map_err(|error| {
+    fn register_published(
+        &self,
+        destination: &PathReservation<'_>,
+        exclusive: bool,
+    ) -> StorageResult<OpenedProjectDto> {
+        let (db, opened) = restore::open_published(&destination.path).map_err(|error| {
             if exclusive && error.reason == Reason::Exists {
                 StorageErrorDto::new(Reason::PathTaken)
             } else {
                 error
             }
         })?;
-        self.register_opened(db, opened)
+        self.register_opened(db, opened, destination.generation)
     }
 
     pub fn create(
@@ -363,11 +389,15 @@ impl ProjectStore {
         } else {
             pending.publish(&destination.path)?;
         }
-        self.register_published(&destination.path, exclusive)
+        self.register_published(&destination, exclusive)
+            .map_err(|error| error.with_published_path(&destination.path))
     }
     pub fn open(&self, path: &Path) -> StorageResult<OpenedProjectDto> {
         let destination = self.reserve_path(absolute(path)?)?;
-        self.register(db::ProjectDb::open(&destination.path)?)
+        self.register(
+            db::ProjectDb::open(&destination.path)?,
+            destination.generation,
+        )
     }
     pub fn save(
         &self,
@@ -402,7 +432,7 @@ impl ProjectStore {
                 self.reserve_path(absolute(request.dest)?)?
             };
             let from_memory = copy::write(source, &destination.path, &request)?;
-            let opened = self.register_published(&destination.path, request.exclusive)?;
+            let opened = self.register_published(&destination, request.exclusive)?;
             Ok(CopyResultDto {
                 opened,
                 from_memory,
@@ -442,7 +472,8 @@ impl ProjectStore {
             let _guard = lock.as_deref().map(storage_lock).transpose()?;
             restore::write(&self.state.app_data, backup, &destination.path)?;
         }
-        self.register_published(&destination.path, false)
+        self.register_published(&destination, false)
+            .map_err(|error| error.with_published_path(&destination.path))
     }
 
     fn recent_guard(&self) -> StorageResult<MutexGuard<'_, ()>> {
@@ -480,6 +511,9 @@ impl ProjectStore {
     pub fn close(&self, session: &str) -> StorageResult<()> {
         let entry = self.session(session)?;
         let mut slot = storage_lock(&entry.db)?;
+        if entry.retired.load(Ordering::Acquire) {
+            return Err(unknown_session());
+        }
         let db = slot.take().ok_or_else(unknown_session)?;
         let db::ProjectDb {
             conn,
@@ -499,6 +533,37 @@ impl ProjectStore {
         let mut sessions = self.sessions()?;
         sessions.by_id.remove(session);
         sessions.order.retain(|active| active != session);
+        Ok(())
+    }
+
+    pub fn release_all(&self) -> StorageResult<()> {
+        let _release = storage_lock(&self.state.release_lock)?;
+        let retired = {
+            let mut sessions = self.sessions()?;
+            // Stop old operations from registering sessions after this cleanup.
+            sessions.generation += 1;
+            sessions.releasing = true;
+            sessions.order.clear();
+            for entry in sessions.by_id.values() {
+                entry.retired.store(true, Ordering::Release);
+            }
+            std::mem::take(&mut sessions.by_id)
+        };
+
+        for entry in retired.into_values() {
+            // Finish any work already running and drop the connection even if
+            // its normal close failed or previous work poisoned this slot.
+            let mut slot = entry.db.lock().unwrap_or_else(|error| error.into_inner());
+            let Some(db) = slot.take() else {
+                continue;
+            };
+            if let Err((conn, error)) = db.conn.close() {
+                let error = StorageErrorDto::from(error);
+                log::warn!("Project close during reload failed: {:?}", error.reason);
+                drop(conn);
+            }
+        }
+        self.sessions()?.releasing = false;
         Ok(())
     }
 }

@@ -263,3 +263,9 @@ pub fn project_close(
 ) -> Result<(), StorageErrorDto> {
     store.close(&session)
 }
+
+#[tauri::command(rename_all = "snake_case")]
+pub async fn project_release_all(store: State<'_, ProjectStore>) -> Result<(), StorageErrorDto> {
+    let store = store.inner().clone();
+    run_file_work(move || store.release_all()).await
+}

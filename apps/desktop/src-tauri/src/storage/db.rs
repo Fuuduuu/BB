@@ -289,6 +289,7 @@ impl ProjectDb {
             return Err(StorageErrorDto {
                 reason: Reason::StaleRev,
                 actual_rev: actual,
+                published_path: None,
             });
         }
         tx.execute(

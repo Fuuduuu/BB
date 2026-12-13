@@ -20,12 +20,23 @@ import { sameProjectPath, useWorkbenchAction, useWorkbenchHost } from './use-wor
 
 type CloseIntent = 'home' | 'host' | 'reload' | { open: string };
 type CopyIntent = 'stay' | 'reload' | 'reload-picker' | 'close';
+type PreviousRelease = { reason: StorageReason; dismiss: () => void };
+type PublishedLocation = { path?: string; name?: string };
 
 function errorText(error: EngineError) {
   if (error.code === 'storage') return et.reason[error.reason];
   if (error.code === 'read_only') return et.reason.read_only;
   if (error.code === 'stale_rev') return et.reason.stale_rev;
   return et.common.actionFailed;
+}
+
+function publishedErrorText(error: EngineError, operation: 'create' | 'restore') {
+  const { published } = error as typeof error & { published?: PublishedLocation };
+  if (operation === 'restore') {
+    return published?.path ? et.project.restorePublished(published.path) : null;
+  }
+  if (published?.path) return et.project.createPublished(published.path);
+  return published?.name ? et.project.createPublishedWeb(published.name) : null;
 }
 
 function closeReason(error: EngineError): StorageReason {
@@ -65,6 +76,17 @@ export function useWorkbench(
   const [restoreSource, setRestoreSource] = useState<RecentProject | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [rescueNotice, setRescueNotice] = useState<string | null>(null);
+  const [previousRelease, setPreviousRelease] = useState<PreviousRelease | null>(null);
+  useEffect(
+    () =>
+      projects.status((status) => {
+        const { previousReleases } = status as typeof status & {
+          previousReleases?: readonly PreviousRelease[];
+        };
+        setPreviousRelease(previousReleases?.[0] ?? null);
+      }),
+    [projects],
+  );
   const { recent, available, refreshRecent } = useProjectLists(host, info === null, setLaunchError);
   const [closeError, setCloseError] = useState<{
     reason: StorageReason;
@@ -97,6 +119,7 @@ export function useWorkbench(
     setInfo(null);
     setPhotoError(null);
     setCloseError(null);
+    setPreviousRelease(null);
     void refreshRecent().catch(() => setLaunchError(et.error.root));
   }, [refreshRecent]);
 
@@ -189,7 +212,11 @@ export function useWorkbench(
       setCreateError(null);
       const result = await projects.create(request);
       if (result.ok) activate(result.value);
-      else setCreateError(errorText(result.error));
+      else {
+        const published = publishedErrorText(result.error, 'create');
+        setCreateError(published ?? errorText(result.error));
+        if (published) void refreshRecent().catch(() => undefined);
+      }
     });
   };
 
@@ -206,7 +233,9 @@ export function useWorkbench(
         const created = await projects.create({ name: photoBoardName(file) });
         if (!mounted.current) return;
         if (!created.ok) {
-          setLaunchError(errorText(created.error));
+          const published = publishedErrorText(created.error, 'create');
+          setLaunchError(published ?? errorText(created.error));
+          if (published) void refreshRecent().catch(() => undefined);
           return;
         }
         activate(created.value);
@@ -226,7 +255,7 @@ export function useWorkbench(
         }
       }, true);
     },
-    [addPhoto, run, projects, activate, engine],
+    [addPhoto, run, projects, activate, engine, refreshRecent],
   );
 
   const pickProjectFile = () => {
@@ -238,8 +267,9 @@ export function useWorkbench(
 
   const loadBackups = useCallback((req: BackupsReq) => projects.backups(req), [projects]);
 
-  const restore = async (backup: string): Promise<boolean | 'exists'> => {
+  const restore = async (backup: string): Promise<boolean | 'exists' | { message: string }> => {
     let destinationExists = false;
+    let published: string | null = null;
     const restored = await run(async () => {
       if (!restoreSource) return false;
       try {
@@ -247,6 +277,7 @@ export function useWorkbench(
         if (!target?.path) return true;
         const result = await projects.restore({ backup, dest: target.path });
         if (!result.ok) {
+          published = publishedErrorText(result.error, 'restore');
           destinationExists = result.error.code === 'storage' && result.error.reason === 'exists';
           return false;
         }
@@ -256,6 +287,7 @@ export function useWorkbench(
         return false;
       }
     });
+    if (published !== null) return { message: published };
     return destinationExists ? 'exists' : restored;
   };
 
@@ -345,7 +377,9 @@ export function useWorkbench(
     createError,
     restoreSource,
     launchError,
-    rescueNotice,
+    rescueNotice:
+      rescueNotice ??
+      (previousRelease && et.project.previousCloseFailed(et.reason[previousRelease.reason])),
     closeError,
     busy,
     goHome,
@@ -366,7 +400,10 @@ export function useWorkbench(
     closeRestore: () => setRestoreSource(null),
     dismissError: () => {
       if (launchError) setLaunchError(null);
-      else {
+      else if (!rescueNotice && previousRelease) {
+        setPreviousRelease(null);
+        previousRelease.dismiss();
+      } else {
         void run(async () => {
           const intent = rescueExit.current;
           rescueExit.current = null;

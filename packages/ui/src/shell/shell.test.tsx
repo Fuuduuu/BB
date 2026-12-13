@@ -1,7 +1,19 @@
 // @vitest-environment jsdom
-import { afterEach, expect, test, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, onTestFinished, test, vi } from 'vitest';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react';
 import { EngineProvider, useSnapshot } from '@pcbk/client';
+import type { AppHost, ProjectService } from '@pcbk/contracts';
+import * as projectLists from '../app/use-project-lists';
+import { useWorkbench } from '../app/use-workbench';
+import { RestoreDialog } from './RestoreDialog';
 import { FakeEngine, FakeProjects, snapshot } from '../../../client/src/__tests__/fakes';
 import { AppShell } from './AppShell';
 import { PanelErrorBoundary, RootErrorBoundary } from './ErrorBoundary';
@@ -397,4 +409,157 @@ test('session_reset_hook_called_on_project_switch', () => {
   expect(sessionChanges).toEqual(['session-a']);
   act(() => engine.replace(snapshot('session-b', 0)));
   expect(sessionChanges).toEqual(['session-a', 'session-b']);
+});
+
+function setupWorkbench() {
+  const engine = new FakeEngine(snapshot('session-b'));
+  const fakeProjects = new FakeProjects();
+  const projects: ProjectService = fakeProjects;
+  const host = {
+    onOpenPath: () => () => undefined,
+    onCloseRequested: () => () => undefined,
+    pickSavePath: async () => ({ path: 'C:\\boards\\saved.pcbk', replaceToken: null }),
+    reload: vi.fn(),
+  } as unknown as AppHost;
+  vi.spyOn(projectLists, 'useProjectLists').mockReturnValue({
+    recent: [],
+    available: [],
+    refreshRecent: vi.fn(async () => undefined),
+  });
+  const workbench = renderHook(() => useWorkbench(host), {
+    wrapper: ({ children }) => (
+      <EngineProvider engine={engine} projects={projects}>
+        {children}
+      </EngineProvider>
+    ),
+  });
+  return {
+    workbench,
+    projects,
+    host,
+    emit: (status: Parameters<typeof fakeProjects.emit>[0]) => fakeProjects.emit(status),
+  };
+}
+
+test('previous_close_error_is_a_separately_dismissible_workbench_notice', () => {
+  const { workbench, projects, emit } = setupWorkbench();
+  const dismiss = vi.fn();
+  const previous = {
+    sessionId: 'session-a',
+    reason: 'locked',
+    retry: vi.fn(async () => true),
+    dismiss,
+  } as const;
+  const flush = vi.spyOn(projects, 'flush');
+  act(() => {
+    emit({
+      sessionId: 'session-b',
+      state: 'error',
+      reason: 'disk_full',
+      ...{ previousReleases: [previous] },
+    });
+  });
+  expect(workbench.result.current.rescueNotice).toBe(
+    'Eelmist projekti ei õnnestunud sulgeda: fail on avatud mujal.',
+  );
+  act(() => workbench.result.current.retrySave());
+  expect(flush).toHaveBeenCalledOnce();
+  act(() => workbench.result.current.dismissError());
+  expect(dismiss).toHaveBeenCalledOnce();
+  expect(flush).toHaveBeenCalledOnce();
+});
+
+test('create_restore_published_destination_text_is_shown_by_the_shell', async () => {
+  const { workbench, projects } = setupWorkbench();
+  const path = 'C:\\boards\\saved.pcbk';
+  const publishedFailure = {
+    ok: false,
+    error: { code: 'storage', reason: 'locked', published: { path } },
+  } as const;
+  const create = vi.spyOn(projects, 'create').mockResolvedValue(publishedFailure);
+
+  await act(async () => workbench.result.current.create({ name: 'Uus plaat' }));
+  expect
+    .soft(workbench.result.current.createError)
+    .toBe(
+      'Projekt loodi faili C:\\boards\\saved.pcbk, aga selle avamine ebaõnnestus. Ava see uuesti käsuga „Ava fail…“.',
+    );
+
+  create.mockResolvedValue({
+    ok: false,
+    error: {
+      code: 'storage',
+      reason: 'unknown',
+      ...{ published: { projectId: 'browser-board', name: 'Uus plaat' } },
+    },
+  });
+  await act(async () => workbench.result.current.create({ name: 'Uus plaat' }));
+  expect
+    .soft(workbench.result.current.createError)
+    .toBe('Projekt „Uus plaat“ loodi, aga selle avamine ebaõnnestus. Ava see uuesti avalehelt.');
+
+  create.mockResolvedValue({ ok: false, error: { code: 'storage', reason: 'disk_full' } });
+  await act(async () => workbench.result.current.create({ name: 'Uus plaat' }));
+  expect(workbench.result.current.createError).toBe(et.reason.disk_full);
+
+  const project = { path, name: 'Algne plaat', projectId: 'original', updatedAt: '' };
+  const restore = vi.spyOn(projects, 'restore').mockResolvedValue(publishedFailure);
+  act(() => workbench.result.current.openRestore(project));
+  const dialogPrototype = HTMLDialogElement.prototype;
+  for (const [name, value] of Object.entries({
+    showModal(this: HTMLDialogElement) {
+      this.open = true;
+    },
+    close(this: HTMLDialogElement) {
+      this.open = false;
+    },
+  })) {
+    if (name in dialogPrototype) continue;
+    Object.defineProperty(dialogPrototype, name, { value, configurable: true });
+    onTestFinished(() => {
+      Reflect.deleteProperty(dialogPrototype, name);
+    });
+  }
+  render(
+    <RestoreDialog
+      project={project}
+      loadBackups={async () => ({
+        ok: true,
+        value: [{ at: '2026-12-13T10:00:00Z', file: 'saved-backup.pcbk', kind: 'full' }],
+      })}
+      onRestore={workbench.result.current.restore}
+      onClose={vi.fn()}
+    />,
+  );
+  await screen.findByText(et.project.restoreFull);
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: et.project.restoreConfirm }));
+  });
+  expect(restore).toHaveBeenCalledWith({ backup: 'saved-backup.pcbk', dest: path });
+  expect(screen.getByRole('alert').textContent).toBe(
+    'Varukoopia taastati faili C:\\boards\\saved.pcbk, aga selle avamine ebaõnnestus. Ava see uuesti käsuga „Ava fail…“.',
+  );
+});
+
+test('taaslae_invokes_host_reload_after_a_rescue_copy', async () => {
+  const { workbench, projects, host } = setupWorkbench();
+  const original = {
+    projectId: 'original',
+    fileId: 'original-file',
+    path: 'C:\\boards\\original.pcbk',
+    name: 'Algne plaat',
+    sessionId: 'session-b',
+    view: null,
+    readOnly: false,
+  } as const;
+  vi.spyOn(projects, 'open').mockResolvedValue({ ok: true, value: original });
+  vi.spyOn(projects, 'copy').mockResolvedValue({
+    ok: true,
+    value: { ...original, path: 'C:\\boards\\saved.pcbk', fromMemory: true },
+  });
+  await act(async () => workbench.result.current.open(original.path));
+  await act(async () => workbench.result.current.copy('reload'));
+  expect(host.reload).not.toHaveBeenCalled();
+  await act(async () => workbench.result.current.dismissError());
+  expect(host.reload).toHaveBeenCalledOnce();
 });

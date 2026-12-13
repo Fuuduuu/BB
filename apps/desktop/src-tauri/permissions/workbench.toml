@@ -18,6 +18,7 @@ commands.allow = [
   "recent_add",
   "recent_remove",
   "project_close",
+  "project_release_all",
   "default_project_path",
   "take_initial_path",
   "log_export",

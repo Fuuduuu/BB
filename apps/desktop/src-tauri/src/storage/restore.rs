@@ -311,7 +311,14 @@ mod tests {
                 );
             }
         };
-        assert_eq!(error, StorageErrorDto::new(Reason::Exists));
+        assert_eq!(
+            error,
+            StorageErrorDto {
+                reason: Reason::Exists,
+                actual_rev: None,
+                published_path: Some(super::super::display_path(&dest).unwrap()),
+            }
+        );
         assert!(store.sessions().unwrap().by_id.is_empty());
         assert!(
             fs::read(&sidecar).unwrap() == journal_bytes,

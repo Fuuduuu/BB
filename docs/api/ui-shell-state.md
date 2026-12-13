@@ -180,6 +180,7 @@ export const et: {
         readonly restoreLoading: "Varukoopiaid laaditakse…";
         readonly restoreNone: "Selle projekti varukoopiaid ei leitud.";
         readonly restoreFailed: "Taastamine ebaõnnestus. Algne projekt on muutmata.";
+        readonly restorePublished: (path: string) => string;
         readonly restoreFull: "Täiskoopia";
         readonly restoreDoc: "Muudatuste koopia";
         readonly restoreSameFile: "Sama fail";
@@ -193,12 +194,15 @@ export const et: {
         readonly diagnosticsSaved: "Diagnostika salvestatud";
         readonly returnHome: "Tagasi avalehele";
         readonly closeProject: "Sulge projekt";
+        readonly previousCloseFailed: (reason: string) => string;
         readonly missing: "Faili ei leitud";
         readonly removeRecent: "Eemalda nimekirjast";
         readonly emptyOpen: "Selles brauseris ei ole veel projekte. Loo uus plaat.";
         readonly openFailed: "Projekti avamine ebaõnnestus.";
         readonly invalidData: "Projekti andmed on vigased.";
         readonly createFailed: "Projekti loomine ebaõnnestus.";
+        readonly createPublished: (path: string) => string;
+        readonly createPublishedWeb: (name: string) => string;
         readonly changedElsewhere: "Projekti muudeti teises aknas. Sinu muudatused on mälus alles.";
         readonly recentFailed: "Viimaste projektide loendit ei saanud salvestada. Projekt on alles.";
         readonly defaultName: (date: string) => string;

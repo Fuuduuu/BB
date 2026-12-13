@@ -35,10 +35,20 @@ export function storageError(error: unknown): StorageError {
   const actual = dto.actual_rev;
   const actualRev =
     typeof actual === 'number' && Number.isSafeInteger(actual) && actual >= 0 ? actual : undefined;
-  if (dto.reason === 'stale_rev') return new StorageError('unknown', actualRev);
-  if (dto.reason === 'path_taken') return new StorageError('exists', actualRev);
-  if (reasons.has(dto.reason)) return new StorageError(dto.reason as StorageReason, actualRev);
-  return new StorageError('unknown');
+  const published =
+    typeof dto.published_path === 'string' && dto.published_path
+      ? { path: dto.published_path }
+      : undefined;
+  if (dto.reason === 'stale_rev')
+    return new StorageError(
+      actualRev === undefined ? 'stale_rev' : 'unknown',
+      actualRev,
+      published,
+    );
+  if (dto.reason === 'path_taken') return new StorageError('exists', actualRev, published);
+  if (reasons.has(dto.reason))
+    return new StorageError(dto.reason as StorageReason, actualRev, published);
+  return new StorageError('unknown', undefined, published);
 }
 
 function journalDto(entry: JournalEntry): JournalDto {
@@ -84,7 +94,7 @@ export function createTauriRepository({
     }
   }
 
-  async function opened(dto: OpenedProjectDto): Promise<OpenedProject> {
+  async function opened(dto: OpenedProjectDto, publishedPath?: string): Promise<OpenedProject> {
     let doc: unknown;
     try {
       doc = JSON.parse(dto.doc_json);
@@ -92,16 +102,11 @@ export function createTauriRepository({
       await call<void>('project_close', { session: dto.session }).catch(() =>
         report('Vigase dokumendi seansi sulgemine ebaõnnestus.'),
       );
-      throw new StorageError('not_project');
-    }
-
-    if (typeof doc === 'object' && doc !== null && 'name' in doc && typeof doc.name === 'string') {
-      await call<void>('recent_add', {
-        path: dto.path,
-        project_id: dto.project_id,
-        file_id: dto.file_id,
-        name: doc.name,
-      }).catch(() => report('Viimaste projektide loendi uuendamine ebaõnnestus.'));
+      throw new StorageError(
+        'not_project',
+        undefined,
+        publishedPath === undefined ? undefined : { path: publishedPath },
+      );
     }
 
     return {
@@ -132,8 +137,10 @@ export function createTauriRepository({
             exclusive,
           });
         } catch (error) {
+          const failure = storageError(error);
           if (
             exclusive &&
+            !failure.published &&
             attempt < 3 &&
             typeof error === 'object' &&
             error !== null &&
@@ -141,13 +148,21 @@ export function createTauriRepository({
             error.reason === 'path_taken'
           )
             continue;
-          throw storageError(error);
+          throw failure;
         }
-        return opened(dto);
+        return opened(dto, dto.path);
       }
     },
     async open(path) {
       return opened(await call<OpenedProjectDto>('project_open', { path }));
+    },
+    async recordRecent(project, name) {
+      await call<void>('recent_add', {
+        path: project.path,
+        project_id: project.projectId,
+        file_id: project.fileId,
+        name,
+      }).catch(() => report('Viimaste projektide loendi uuendamine ebaõnnestus.'));
     },
     save(req) {
       return call('project_save', {
@@ -191,7 +206,8 @@ export function createTauriRepository({
       }));
     },
     async restore({ backup, dest }) {
-      return opened(await call<OpenedProjectDto>('project_restore', { backup, dest }));
+      const dto = await call<OpenedProjectDto>('project_restore', { backup, dest });
+      return opened(dto, dto.path);
     },
     close(session) {
       return call('project_close', { session });

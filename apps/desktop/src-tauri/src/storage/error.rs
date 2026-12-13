@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -26,6 +27,9 @@ pub struct StorageErrorDto {
     pub reason: Reason,
     #[ts(type = "number | null")]
     pub actual_rev: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub published_path: Option<String>,
 }
 
 impl StorageErrorDto {
@@ -33,7 +37,13 @@ impl StorageErrorDto {
         Self {
             reason,
             actual_rev: None,
+            published_path: None,
         }
+    }
+
+    pub(super) fn with_published_path(mut self, path: &Path) -> Self {
+        self.published_path = super::display_path(path).ok();
+        self
     }
 }
 

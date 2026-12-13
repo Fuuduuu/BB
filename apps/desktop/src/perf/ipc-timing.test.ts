@@ -23,7 +23,6 @@ test('probe times project_open and project_save only until the real invoke resol
   const invoke: TauriInvoke = async <T>(command: string, args?: Record<string, unknown>) => {
     calls.push({ command, args });
     if (command === 'project_open') return (await open.promise) as T;
-    if (command === 'recent_add') now = 40;
     if (command === 'project_save') {
       saving.resolve();
       return (await save.promise) as T;
@@ -32,7 +31,11 @@ test('probe times project_open and project_save only until the real invoke resol
     return undefined as T;
   };
 
-  const pending = measureProjectIpc('synthetic.pcbk', invoke, () => now);
+  const pending = measureProjectIpc('synthetic.pcbk', invoke, () => {
+    const sampled = now;
+    if (sampled === 26) now = 40;
+    return sampled;
+  });
   now = 26;
   open.resolve({
     session: 'storage-session',
@@ -54,11 +57,10 @@ test('probe times project_open and project_save only until the real invoke resol
   ]);
   expect(calls.map(({ command }) => command)).toEqual([
     'project_open',
-    'recent_add',
     'project_save',
     'project_close',
   ]);
-  expect(calls[2]?.args).toMatchObject({
+  expect(calls[1]?.args).toMatchObject({
     session: 'storage-session',
     base_rev: 8,
     rev: 8,

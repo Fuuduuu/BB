@@ -86,7 +86,10 @@ test('recents update names on save, de-duplicate paths and remove only the chose
   expect(createWebRepository(options).recents()[0]!.name).toBe('Renamed');
   repo.removeRecent(a.path);
   expect(JSON.parse(recentStorage.getItem(recentKey)!)).toHaveLength(1);
-  expect((await repo.open(a.path)).doc).toMatchObject({ name: 'Renamed' });
+  const opened = await repo.open(a.path);
+  expect(opened.doc).toMatchObject({ name: 'Renamed' });
+  expect(repo.recents()).toHaveLength(1);
+  await repo.recordRecent!(opened, 'Renamed');
   expect(repo.recents()[0]!.projectId).toBe('project_a');
 });
 

@@ -147,6 +147,8 @@ test('save status shows time as HH:MM in the local timezone', () => {
     />,
   );
   expect(screen.getByRole('status').textContent).toBe('Avatud, aga varukoopiat ei saanud teha.');
+  rerender(<SaveStatus status={{ state: 'error', reason: 'disk_full', backupFailed: true }} />);
+  expect(screen.queryByRole('status')).toBeNull();
 });
 test.each(['pending', 'saving'] as const)('%s shows saving without success toasts', (state) => {
   render(<SaveStatus status={{ state }} />);

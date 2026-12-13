@@ -2,12 +2,12 @@ import type { SaveStatus as Status } from '@pcbk/contracts';
 import { et } from './i18n/et';
 
 export function SaveStatus({ status }: { status: Status }) {
+  if (status.state === 'error') return null; // ErrorBar displays the save error.
   const warning = status.backupFailed
     ? status.backupFailedOnOpen
       ? et.save.openBackupFailed
       : et.save.backupFailed
     : null;
-  if (status.state === 'error' && !warning) return null; // The persistent ErrorBar owns error feedback.
   let label: string = et.save.saving;
   if (status.state === 'saved') {
     const date = new Date(status.at);

@@ -70,27 +70,41 @@ pub fn default_project_path<R: Runtime>(
     crate::storage::display_path(&path)
 }
 
+async fn run_file_work<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, StorageErrorDto> + Send + 'static,
+) -> Result<T, StorageErrorDto> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|_| StorageErrorDto::new(Reason::Unknown))?
+}
+
 #[tauri::command(rename_all = "snake_case")]
-pub fn log_export<R: Runtime>(app: AppHandle<R>, dest: String) -> Result<(), StorageErrorDto> {
-    let dest = Path::new(&dest);
-    if !dest
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
-    {
-        return Err(StorageErrorDto::new(Reason::Unknown));
-    }
-    let logs = app
-        .path()
-        .app_log_dir()
-        .map_err(|_| StorageErrorDto::new(Reason::Unknown))?;
-    log::logger().flush();
-    crate::logging::export(
-        &logs,
-        dest,
-        &app.package_info().version.to_string(),
-        chrono::Utc::now(),
-    )?;
-    Ok(())
+pub async fn log_export<R: Runtime>(
+    app: AppHandle<R>,
+    dest: String,
+) -> Result<(), StorageErrorDto> {
+    run_file_work(move || {
+        let dest = Path::new(&dest);
+        if !dest
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("txt"))
+        {
+            return Err(StorageErrorDto::new(Reason::Unknown));
+        }
+        let logs = app
+            .path()
+            .app_log_dir()
+            .map_err(|_| StorageErrorDto::new(Reason::Unknown))?;
+        log::logger().flush();
+        crate::logging::export(
+            &logs,
+            dest,
+            &app.package_info().version.to_string(),
+            chrono::Utc::now(),
+        )?;
+        Ok(())
+    })
+    .await
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -122,15 +136,16 @@ pub fn project_create(
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub fn project_open(
+pub async fn project_open(
     store: State<'_, ProjectStore>,
     path: String,
 ) -> Result<OpenedProjectDto, StorageErrorDto> {
-    store.open(project_file(&path)?)
+    let store = store.inner().clone();
+    run_file_work(move || store.open(project_file(&path)?)).await
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub fn project_save(
+pub async fn project_save(
     store: State<'_, ProjectStore>,
     session: String,
     base_rev: i64,
@@ -138,7 +153,8 @@ pub fn project_save(
     doc_json: String,
     journal: Vec<JournalDto>,
 ) -> Result<(), StorageErrorDto> {
-    store.save(&session, base_rev, rev, &doc_json, &journal)
+    let store = store.inner().clone();
+    run_file_work(move || store.save(&session, base_rev, rev, &doc_json, &journal)).await
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -157,7 +173,7 @@ pub fn project_replace_token(path: String) -> Result<Option<String>, StorageErro
 
 #[tauri::command(rename_all = "snake_case")]
 #[allow(clippy::too_many_arguments)]
-pub fn project_copy(
+pub async fn project_copy(
     store: State<'_, ProjectStore>,
     session: String,
     dest: String,
@@ -170,22 +186,26 @@ pub fn project_copy(
     view_json: Option<String>,
     journal: Vec<JournalDto>,
 ) -> Result<CopyResultDto, StorageErrorDto> {
-    store.copy(CopyRequest {
-        session: &session,
-        dest: project_file(&dest)?,
-        project_id: &project_id,
-        copied_from_project_id: copied_from_project_id.as_deref(),
-        exclusive,
-        replace_token: replace_token.as_deref(),
-        doc_json: &doc_json,
-        rev,
-        view_json: view_json.as_deref(),
-        journal: &journal,
+    let store = store.inner().clone();
+    run_file_work(move || {
+        store.copy(CopyRequest {
+            session: &session,
+            dest: project_file(&dest)?,
+            project_id: &project_id,
+            copied_from_project_id: copied_from_project_id.as_deref(),
+            exclusive,
+            replace_token: replace_token.as_deref(),
+            doc_json: &doc_json,
+            rev,
+            view_json: view_json.as_deref(),
+            journal: &journal,
+        })
     })
+    .await
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub fn project_backup_full(
+pub async fn project_backup_full(
     store: State<'_, ProjectStore>,
     session: String,
     reason: String,
@@ -193,7 +213,8 @@ pub fn project_backup_full(
     if reason != "migration" {
         return Err(StorageErrorDto::new(Reason::Unknown));
     }
-    store.backup_full(&session)
+    let store = store.inner().clone();
+    run_file_work(move || store.backup_full(&session)).await
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -205,12 +226,13 @@ pub fn project_backups(
 }
 
 #[tauri::command(rename_all = "snake_case")]
-pub fn project_restore(
+pub async fn project_restore(
     store: State<'_, ProjectStore>,
     backup: String,
     dest: String,
 ) -> Result<OpenedProjectDto, StorageErrorDto> {
-    store.restore(Path::new(&backup), project_file(&dest)?)
+    let store = store.inner().clone();
+    run_file_work(move || store.restore(Path::new(&backup), project_file(&dest)?)).await
 }
 
 #[tauri::command(rename_all = "snake_case")]

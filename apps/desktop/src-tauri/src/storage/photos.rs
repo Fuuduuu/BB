@@ -255,68 +255,58 @@ impl ProjectStore {
         if id.is_empty() || name.is_empty() {
             return Err(StorageErrorDto::new(Reason::Unknown));
         }
-        {
-            let sessions = self.sessions()?;
-            let db = sessions
-                .get(session)
-                .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?;
-            db.writable()?;
-        }
+        self.with_session(session, |db| db.writable())?;
         let photo = prepare(bytes)?;
-        let mut sessions = self.sessions()?;
-        let db = sessions
-            .get_mut(session)
-            .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?;
-        db.writable()?;
-        let tx = db
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let now = schema::utc_now();
-        tx.execute("INSERT INTO photos(id,variant,mime,width,height,bytes,created_at) VALUES(?1,'original',?2,?3,?4,?5,?6)",
-            params![id, photo.mime, photo.width, photo.height, bytes, now])?;
-        if let Some((width, height, display)) = photo.display {
-            tx.execute("INSERT INTO photos(id,variant,mime,width,height,bytes,created_at) VALUES(?1,'display','image/jpeg',?2,?3,?4,?5)",
-                params![id, width, height, display, now])?;
-        }
-        tx.execute("UPDATE meta SET value='1' WHERE key='media_dirty'", [])?;
-        tx.commit()?;
-        Ok(PhotoRefDto {
-            id: id.into(),
-            side: "top".into(),
-            name: name.into(),
-            width_px: photo.width,
-            height_px: photo.height,
-            transform: photo.transform.into(),
+        self.with_session(session, |db| {
+            db.writable()?;
+            let tx = db
+                .conn
+                .transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let now = schema::utc_now();
+            tx.execute("INSERT INTO photos(id,variant,mime,width,height,bytes,created_at) VALUES(?1,'original',?2,?3,?4,?5,?6)",
+                params![id, photo.mime, photo.width, photo.height, bytes, now])?;
+            if let Some((width, height, display)) = photo.display {
+                tx.execute("INSERT INTO photos(id,variant,mime,width,height,bytes,created_at) VALUES(?1,'display','image/jpeg',?2,?3,?4,?5)",
+                    params![id, width, height, display, now])?;
+            }
+            tx.execute("UPDATE meta SET value='1' WHERE key='media_dirty'", [])?;
+            tx.commit()?;
+            Ok(PhotoRefDto {
+                id: id.into(),
+                side: "top".into(),
+                name: name.into(),
+                width_px: photo.width,
+                height_px: photo.height,
+                transform: photo.transform.into(),
+            })
         })
     }
 
     pub fn prune_photos(&self, session: &str, keep: &[String]) -> StorageResult<()> {
-        let mut sessions = self.sessions()?;
-        let db = sessions
-            .get_mut(session)
-            .ok_or_else(|| StorageErrorDto::new(Reason::Unknown))?;
-        db.writable()?;
-        let tx = db
-            .conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
-        let ids: Vec<String> = {
-            let mut query = tx.prepare("SELECT DISTINCT id FROM photos")?;
-            let ids = query
-                .query_map([], |row| row.get(0))?
-                .collect::<rusqlite::Result<_>>()?;
-            ids
-        };
-        let mut removed = false;
-        for id in ids {
-            if !keep.contains(&id) {
-                removed |= tx.execute("DELETE FROM photos WHERE id=?1", [&id])? > 0;
+        self.with_session(session, |db| {
+            db.writable()?;
+            let tx = db
+                .conn
+                .transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let ids: Vec<String> = {
+                let mut query = tx.prepare("SELECT DISTINCT id FROM photos")?;
+                let ids = query
+                    .query_map([], |row| row.get(0))?
+                    .collect::<rusqlite::Result<_>>()?;
+                ids
+            };
+            let mut removed = false;
+            for id in ids {
+                if !keep.contains(&id) {
+                    removed |= tx.execute("DELETE FROM photos WHERE id=?1", [&id])? > 0;
+                }
             }
-        }
-        if removed {
-            tx.execute("UPDATE meta SET value='1' WHERE key='media_dirty'", [])?;
-        }
-        tx.commit()?;
-        Ok(())
+            if removed {
+                tx.execute("UPDATE meta SET value='1' WHERE key='media_dirty'", [])?;
+            }
+            tx.commit()?;
+            Ok(())
+        })
     }
 }
 

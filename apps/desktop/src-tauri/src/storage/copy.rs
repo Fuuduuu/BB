@@ -190,10 +190,9 @@ mod tests {
             view_json: None,
             journal: &[],
         };
-        let (pending, from_memory) = {
-            let sessions = store.sessions().unwrap();
-            prepare(sessions.get(request.session).unwrap(), &dest, &request).unwrap()
-        };
+        let (pending, from_memory) = store
+            .with_session(request.session, |db| prepare(db, &dest, &request))
+            .unwrap();
         assert!(!from_memory);
         assert!(!dest.exists());
         let temporary = pending.path().to_owned();

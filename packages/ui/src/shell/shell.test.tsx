@@ -135,8 +135,18 @@ test('root boundary offers both recovery actions without exposing the exception'
 });
 test('save status shows time as HH:MM in the local timezone', () => {
   const at = new Date(2026, 10, 8, 14, 32).toISOString();
-  render(<SaveStatus status={{ state: 'saved', rev: 1, at }} />);
+  const { rerender } = render(<SaveStatus status={{ state: 'saved', rev: 1, at }} />);
   expect(screen.getByRole('status').textContent).toBe('Salvestatud · 14:32');
+  rerender(<SaveStatus status={{ state: 'saved', rev: 1, at, backupFailed: true }} />);
+  expect(screen.getByRole('status').textContent).toBe(
+    'Salvestatud, aga varukoopiat ei saanud teha.',
+  );
+  rerender(
+    <SaveStatus
+      status={{ state: 'saved', rev: 1, at, backupFailed: true, backupFailedOnOpen: true }}
+    />,
+  );
+  expect(screen.getByRole('status').textContent).toBe('Avatud, aga varukoopiat ei saanud teha.');
 });
 test.each(['pending', 'saving'] as const)('%s shows saving without success toasts', (state) => {
   render(<SaveStatus status={{ state }} />);
@@ -151,6 +161,8 @@ test('every StorageReason has an Estonian text', () => {
     exists: 'See failinimi on juba kasutusel. Vali uus failinimi.',
     not_project: 'see fail ei ole PCB Kaardistaja projekt',
     too_new: 'fail on tehtud uuema äpiga',
+    backup_missing_photo:
+      'Selles varukoopias puudub projekti foto. Faili ei taastatud. Vali teine varukoopia.',
     unsupported_image:
       'Seda pildivormingut ei saa avada. Salvesta pilt tavalise JPEG- või PNG-failina.',
     image_too_large: 'Pilt on liiga suur (üle 100 MP või 200 MB).',
@@ -538,6 +550,17 @@ test('create_restore_published_destination_text_is_shown_by_the_shell', async ()
   expect(restore).toHaveBeenCalledWith({ backup: 'saved-backup.pcbk', dest: path });
   expect(screen.getByRole('alert').textContent).toBe(
     'Varukoopia taastati faili C:\\boards\\saved.pcbk, aga selle avamine ebaõnnestus. Ava see uuesti käsuga „Ava fail…“.',
+  );
+
+  restore.mockResolvedValue({
+    ok: false,
+    error: { code: 'storage', reason: 'backup_missing_photo' },
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: et.project.restoreConfirm }));
+  });
+  expect(screen.getByRole('alert').textContent).toBe(
+    'Selles varukoopias puudub projekti foto. Faili ei taastatud. Vali teine varukoopia.',
   );
 });
 

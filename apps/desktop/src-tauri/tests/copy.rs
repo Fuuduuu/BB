@@ -20,8 +20,8 @@ fn stale_tmp_from_crash_does_not_block_create_copy_restore() {
     db.execute("INSERT INTO thumbnail(id,png) VALUES (1, X'0102')", [])
         .unwrap();
     drop(db);
-    let before = fs::read(&original).unwrap();
     let source = f.store.open(&original).unwrap();
+    let before = fs::read(&original).unwrap();
     let dest = f.path("Koopia õ.pcbk");
     let copy_tmp = f.path("Koopia õ.pcbk.tmp");
     fs::write(&copy_tmp, b"interrupted copy").unwrap();

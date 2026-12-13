@@ -196,8 +196,6 @@ fn confirmed_replace_refuses_changed_destination() {
         )
         .unwrap();
     store.close(&other.session).unwrap();
-    let current_token = replace_token(&target).unwrap().unwrap();
-    assert_ne!(current_token, original_token);
 
     let replacement = || CopyRequest {
         session: &source.session,
@@ -225,6 +223,8 @@ fn confirmed_replace_refuses_changed_destination() {
         &other.file_id,
         "Independent C",
     );
+    let current_token = replace_token(&target).unwrap().unwrap();
+    assert_ne!(current_token, original_token);
 
     let copied = store
         .copy(CopyRequest {

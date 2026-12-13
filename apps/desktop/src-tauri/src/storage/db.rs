@@ -252,6 +252,7 @@ impl ProjectDb {
             format_version,
             read_only: self.read_only,
             saved_at,
+            backup_failed: false,
         })
     }
 

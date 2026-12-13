@@ -8,6 +8,8 @@ const reason = {
   exists: 'See failinimi on juba kasutusel. Vali uus failinimi.',
   not_project: 'see fail ei ole PCB Kaardistaja projekt',
   too_new: 'fail on tehtud uuema äpiga',
+  backup_missing_photo:
+    'Selles varukoopias puudub projekti foto. Faili ei taastatud. Vali teine varukoopia.',
   unsupported_image:
     'Seda pildivormingut ei saa avada. Salvesta pilt tavalise JPEG- või PNG-failina.',
   image_too_large: 'Pilt on liiga suur (üle 100 MP või 200 MB).',
@@ -100,6 +102,8 @@ export const et = {
   save: {
     saving: 'Salvestan…',
     saved: (time: string) => `Salvestatud · ${time}`,
+    backupFailed: 'Salvestatud, aga varukoopiat ei saanud teha.',
+    openBackupFailed: 'Avatud, aga varukoopiat ei saanud teha.',
     failed: (why: string) => `Salvestamine ebaõnnestus: ${why}.`,
     closeTitle: (why: string) => `Viimaseid muudatusi ei õnnestunud salvestada: ${why}`,
     copyFailed: (why: string) => `Koopia salvestamine ebaõnnestus: ${why}`,

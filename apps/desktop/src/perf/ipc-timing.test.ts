@@ -46,10 +46,11 @@ test('probe times project_open and project_save only until the real invoke resol
     view_json: null,
     format_version: doc.format_version,
     read_only: false,
+    backup_failed: false,
   });
   await saving.promise;
   now = 65;
-  save.resolve(undefined);
+  save.resolve({ backup_failed: false });
 
   await expect(pending).resolves.toEqual([
     { command: 'project_open', elapsedMs: 16 },

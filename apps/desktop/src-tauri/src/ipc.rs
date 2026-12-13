@@ -6,7 +6,7 @@ use tauri::{AppHandle, Manager, Runtime, State};
 
 use crate::storage::{
     BackupInfoDto, CopyRequest, CopyResultDto, JournalDto, OpenedProjectDto, ProjectStore, Reason,
-    RecentDto, StorageErrorDto,
+    RecentDto, SaveProjectResultDto, StorageErrorDto,
 };
 
 pub struct InitialPath(Mutex<OpenPathState>);
@@ -152,7 +152,7 @@ pub async fn project_save(
     rev: i64,
     doc_json: String,
     journal: Vec<JournalDto>,
-) -> Result<(), StorageErrorDto> {
+) -> Result<SaveProjectResultDto, StorageErrorDto> {
     let store = store.inner().clone();
     run_file_work(move || store.save(&session, base_rev, rev, &doc_json, &journal)).await
 }

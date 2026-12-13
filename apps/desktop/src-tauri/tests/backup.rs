@@ -288,6 +288,99 @@ fn backup_failure_does_not_fail_save() {
 }
 
 #[test]
+fn automatic_backup_failure_warns_without_failing_save() {
+    let f = Fixture::new();
+    let path = f.path("original.pcbk");
+    let created = f.create("original.pcbk");
+    f.store.close(&created.session).unwrap();
+    fs::create_dir_all(&f.app_data).unwrap();
+    let blocked = f.app_data.join("backups");
+    fs::write(&blocked, b"occupied").unwrap();
+
+    let opened = f.store.open(&path).unwrap();
+    assert!(!opened.read_only);
+    assert!(f.store.backup_full(&opened.session).is_err());
+    let saved = f
+        .store
+        .save(&opened.session, 0, 1, &doc(1), &[journal("committed")])
+        .unwrap();
+    f.store.close(&opened.session).unwrap();
+    let reopened = f.store.open(&path).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&reopened.doc_json).unwrap()["rev"],
+        1
+    );
+    assert_eq!(fs::read(&blocked).unwrap(), b"occupied");
+
+    fs::remove_file(&blocked).unwrap();
+    let recovered = f.store.save(&reopened.session, 1, 2, &doc(2), &[]).unwrap();
+    let copies = f.backups(BackupKind::Full);
+    assert!(!copies.is_empty());
+    assert_eq!(rev(&read_db(&copies[0].file)), 2);
+    f.store.close(&reopened.session).unwrap();
+    assert_eq!(summaries(&read_db(&path)), ["committed"]);
+
+    let flags = [
+        serde_json::to_value(opened).unwrap()["backup_failed"].clone(),
+        serde_json::to_value(saved).unwrap()["backup_failed"].clone(),
+        serde_json::to_value(recovered).unwrap()["backup_failed"].clone(),
+    ];
+    assert_eq!(flags, [json!(true), json!(true), json!(false)]);
+
+    let f = Fixture::new();
+    let path = f.path("recent-doc.pcbk");
+    f.clock.set("2026-11-09T23:50:00+02:00");
+    let opened = f.open_with_daily_backup("recent-doc.pcbk");
+    f.clock.set("2026-11-09T23:55:00+02:00");
+    f.store.save(&opened.session, 0, 1, &doc(1), &[]).unwrap();
+    f.store.close(&opened.session).unwrap();
+
+    let directory = f.app_data.join("backups");
+    let moved = f.app_data.join("saved-backups");
+    fs::rename(&directory, &moved).unwrap();
+    fs::write(&directory, b"occupied at open").unwrap();
+    f.clock.set("2026-11-10T00:01:00+02:00");
+    let opened = f.store.open(&path).unwrap();
+    assert_eq!(
+        serde_json::to_value(&opened).unwrap()["backup_failed"],
+        true
+    );
+    fs::remove_file(&directory).unwrap();
+    fs::rename(&moved, &directory).unwrap();
+
+    let last = f.backups(BackupKind::Doc).remove(0);
+    let colliding = Path::new(&last.file).with_file_name("20261110-000200.doc.json");
+    fs::copy(&last.file, &colliding).unwrap();
+    f.clock.set("2026-11-10T00:02:00+02:00");
+    let skipped = f.store.save(&opened.session, 1, 2, &doc(2), &[]).unwrap();
+    let collision_kept = fs::read(&colliding).unwrap() == fs::read(&last.file).unwrap();
+    f.clock.set("2026-11-10T00:03:00+02:00");
+    let retried = f.store.save(&opened.session, 2, 3, &doc(3), &[]).unwrap();
+    f.store.close(&opened.session).unwrap();
+
+    let copied_revs: Vec<_> = f
+        .backups(BackupKind::Doc)
+        .iter()
+        .map(|backup| {
+            serde_json::from_slice::<Value>(&fs::read(&backup.file).unwrap()).unwrap()["rev"]
+                .clone()
+        })
+        .collect();
+    let flags = [
+        serde_json::to_value(skipped).unwrap()["backup_failed"].clone(),
+        serde_json::to_value(retried).unwrap()["backup_failed"].clone(),
+    ];
+    assert_eq!(
+        (flags, collision_kept, copied_revs),
+        (
+            [json!(true), json!(false)],
+            true,
+            vec![json!(3), json!(1), json!(1)]
+        )
+    );
+}
+
+#[test]
 fn corrupt_documents_and_stranded_tmp_do_not_block_backups() {
     let f = Fixture::new();
     let created = f.create("original.pcbk");

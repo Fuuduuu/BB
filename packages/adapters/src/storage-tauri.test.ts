@@ -22,6 +22,7 @@ const dto: OpenedProjectDto = {
   format_version: doc.format_version,
   read_only: false,
   saved_at: '2026-11-08T10:00:00.000Z',
+  backup_failed: false,
 };
 
 function mockInvoke() {
@@ -160,6 +161,9 @@ test('preserves an existing destination error when restoring a backup', async ()
     actualRev: undefined,
   });
   expect(call).toHaveBeenCalledExactlyOnceWith('project_restore', request);
+
+  call.mockRejectedValueOnce({ reason: 'backup_missing_photo', actual_rev: null });
+  await expect(repo.restore(request)).rejects.toMatchObject({ reason: 'backup_missing_photo' });
 });
 
 test('adds recent entry after open and copy', async () => {
@@ -175,7 +179,7 @@ test('adds recent entry after open and copy', async () => {
   };
   const { call, invoke } = mockInvoke();
   call
-    .mockResolvedValueOnce(dto)
+    .mockResolvedValueOnce({ ...dto, backup_failed: true })
     .mockResolvedValueOnce(undefined)
     .mockResolvedValueOnce({ opened: copyDto, from_memory: true })
     .mockResolvedValueOnce(undefined);
@@ -197,6 +201,7 @@ test('adds recent entry after open and copy', async () => {
     formatVersion: dto.format_version,
     readOnly: false,
     savedAt: dto.saved_at,
+    backupFailed: true,
   });
   await repo.recordRecent?.(opened, doc.name);
   const journal = [

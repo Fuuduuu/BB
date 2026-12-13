@@ -13,6 +13,7 @@ pub enum Reason {
     Exists,
     PathTaken,
     NotProject,
+    BackupMissingPhoto,
     TooNew,
     StaleRev,
     UnsupportedImage,

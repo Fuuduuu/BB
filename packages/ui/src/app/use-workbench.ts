@@ -269,7 +269,7 @@ export function useWorkbench(
 
   const restore = async (backup: string): Promise<boolean | 'exists' | { message: string }> => {
     let destinationExists = false;
-    let published: string | null = null;
+    let message: string | null = null;
     const restored = await run(async () => {
       if (!restoreSource) return false;
       try {
@@ -277,7 +277,10 @@ export function useWorkbench(
         if (!target?.path) return true;
         const result = await projects.restore({ backup, dest: target.path });
         if (!result.ok) {
-          published = publishedErrorText(result.error, 'restore');
+          message =
+            result.error.code === 'storage' && result.error.reason === 'backup_missing_photo'
+              ? et.reason.backup_missing_photo
+              : publishedErrorText(result.error, 'restore');
           destinationExists = result.error.code === 'storage' && result.error.reason === 'exists';
           return false;
         }
@@ -287,7 +290,7 @@ export function useWorkbench(
         return false;
       }
     });
-    if (published !== null) return { message: published };
+    if (message !== null) return { message };
     return destinationExists ? 'exists' : restored;
   };
 

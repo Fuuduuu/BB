@@ -9,6 +9,7 @@ import type { BackupInfoDto } from './bindings/BackupInfoDto';
 import type { CopyResultDto } from './bindings/CopyResultDto';
 import type { JournalDto } from './bindings/JournalDto';
 import type { OpenedProjectDto } from './bindings/OpenedProjectDto';
+import type { SaveProjectResultDto } from './bindings/SaveProjectResultDto';
 import type { StorageErrorDto } from './bindings/StorageErrorDto';
 
 export type TauriInvoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
@@ -21,6 +22,7 @@ const reasons: ReadonlySet<unknown> = new Set<StorageReason>([
   'exists',
   'not_project',
   'too_new',
+  'backup_missing_photo',
   'unsupported_image',
   'image_too_large',
   'corrupt_image',
@@ -119,6 +121,7 @@ export function createTauriRepository({
       formatVersion: dto.format_version,
       readOnly: dto.read_only,
       savedAt: dto.saved_at,
+      ...(dto.backup_failed ? { backupFailed: true } : {}),
     };
   }
 
@@ -164,14 +167,15 @@ export function createTauriRepository({
         name,
       }).catch(() => report('Viimaste projektide loendi uuendamine ebaõnnestus.'));
     },
-    save(req) {
-      return call('project_save', {
+    async save(req) {
+      const result = await call<SaveProjectResultDto>('project_save', {
         session: req.session,
         base_rev: req.baseRev,
         rev: req.rev,
         doc_json: JSON.stringify(req.doc),
         journal: req.journal.map(journalDto),
       });
+      return { backupFailed: result.backup_failed };
     },
     saveView(session, view) {
       return call('project_save_view', { session, view_json: JSON.stringify(view) });

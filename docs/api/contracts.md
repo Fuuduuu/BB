@@ -303,7 +303,7 @@ export function sameViewState(a: ViewState, b: ViewState): boolean;
 
 ### `SaveStatus`
 ```ts
-export type SaveStatus = {
+export type SaveStatus = ({
     state: 'saved';
     rev: number;
     at: string;
@@ -314,6 +314,9 @@ export type SaveStatus = {
 } | {
     state: 'error';
     reason: StorageReason;
+}) & {
+    backupFailed?: true;
+    backupFailedOnOpen?: true;
 };
 ```
 
@@ -341,7 +344,7 @@ export interface Snapshot {
 
 ### `StorageReason`
 ```ts
-export type StorageReason = 'disk_full' | 'read_only' | 'missing' | 'locked' | 'exists' | 'not_project' | 'too_new' | 'stale_rev' | 'unsupported_image' | 'image_too_large' | 'corrupt_image' | 'unknown';
+export type StorageReason = 'disk_full' | 'read_only' | 'missing' | 'locked' | 'exists' | 'not_project' | 'too_new' | 'stale_rev' | 'backup_missing_photo' | 'unsupported_image' | 'image_too_large' | 'corrupt_image' | 'unknown';
 ```
 
 ### `Unsubscribe`

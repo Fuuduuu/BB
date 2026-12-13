@@ -8,6 +8,7 @@ import type {
   ProjectInfo,
   ProjectService,
   Result,
+  StorageReason,
 } from '@pcbk/contracts';
 import { z } from 'zod';
 import { StorageError } from './ports';
@@ -17,7 +18,7 @@ import { createSaveCoordinator, saveTiming, storageFailure } from './save-coordi
 import type { SaveCoordinator, SaveNotice } from './save-coordinator';
 import { validateDocument } from './invariants';
 import { notify } from './events';
-import { sealTree } from './immutability';
+import { rejectCommandsDuringDiscard } from './engine';
 
 const createSchema = z.strictObject({
   name: z.string().trim().min(1).max(120),
@@ -33,7 +34,13 @@ const copySchema = z.strictObject({
   replaceToken: z.string().min(1).optional(),
 });
 const restoreSchema = z.strictObject({ backup: z.string().min(1), dest: z.string().min(1) });
-type Context = { opened: OpenedProject; sessionId: string; saver: SaveCoordinator };
+type Context = {
+  opened: OpenedProject;
+  sessionId: string;
+  saver: SaveCoordinator;
+  discarding?: Promise<void>;
+};
+type PendingRelease = { opened: OpenedProject; error?: EngineError; dismissed?: boolean };
 
 function failureDetail(error: unknown): string {
   if (error instanceof StorageError) return error.reason;
@@ -62,62 +69,85 @@ export function createProjectService(opts: {
 }): ProjectService {
   const timing = saveTiming(opts.timing);
   let active: Context | null = null;
+  let captureInitialView: ((view: NonNullable<OpenedProject['view']>) => void) | null = null;
   let latest: SaveNotice | null = null;
   let lastSaveNotice: SaveNotice | null = null;
-  let releaseError: EngineError | null = null;
-  const pendingReleases = new Set<string>();
+  const pendingReleases = new Map<string, PendingRelease>();
   let queue = Promise.resolve();
   const listeners = new Set<(status: SaveNotice) => void>();
   function display(status: SaveNotice) {
     lastSaveNotice = status;
-    latest = releaseError
-      ? sealTree({
-          state: 'error',
-          sessionId: status.sessionId,
-          reason: releaseError.code === 'storage' ? releaseError.reason : 'unknown',
-        })
+    const previousReleases = [...pendingReleases.values()]
+      .filter(({ error, dismissed }) => error && !dismissed)
+      .map((release) =>
+        Object.freeze({
+          sessionId: release.opened.session,
+          path: release.opened.path,
+          reason: (release.error?.code === 'storage'
+            ? release.error.reason
+            : 'unknown') satisfies StorageReason,
+          retry: async () => {
+            const result = await serial(() => releaseSession(release));
+            return result.ok;
+          },
+          dismiss: () => {
+            release.dismissed = true;
+            refreshReleaseNotices();
+          },
+        }),
+      );
+    latest = previousReleases.length
+      ? Object.freeze({ ...status, previousReleases: Object.freeze(previousReleases) })
       : status;
     notify(listeners, latest);
   }
-  async function releasePending(strict: boolean) {
-    let cause: unknown;
-    let failed = false;
-    for (const session of [...pendingReleases]) {
-      try {
-        await opts.repo.close(session);
-        pendingReleases.delete(session);
-      } catch (error) {
-        cause = error;
-        failed = true;
-      }
-    }
-    releaseError = failed ? storageFailure(cause) : null;
-    if (!active && pendingReleases.size === 0) {
+  function refreshReleaseNotices() {
+    if (!active) {
       latest = null;
       lastSaveNotice = null;
     } else if (lastSaveNotice) display(lastSaveNotice);
-    if (strict && failed) throw cause;
   }
-  async function retire(session: string) {
-    pendingReleases.add(session);
-    await releasePending(false);
+  async function releaseSession(release: PendingRelease): Promise<Result<void, EngineError>> {
+    const { session } = release.opened;
+    if (pendingReleases.get(session) !== release) return ok(undefined);
+    try {
+      await opts.repo.close(session);
+      pendingReleases.delete(session);
+      return ok(undefined);
+    } catch (error) {
+      release.error = storageFailure(error);
+      return err(release.error);
+    } finally {
+      refreshReleaseNotices();
+    }
+  }
+  async function releasePending() {
+    let result: Result<void, EngineError> = ok(undefined);
+    for (const release of [...pendingReleases.values()]) {
+      const closed = await releaseSession(release);
+      if (!closed.ok) result = closed;
+    }
+    return result;
+  }
+  function retire(opened: OpenedProject) {
+    const release = { opened };
+    pendingReleases.set(opened.session, release);
+    return releaseSession(release);
   }
   function serial<T>(
     action: () => Promise<Result<T, EngineError>>,
-    strictRelease = false,
   ): Promise<Result<T, EngineError>> {
-    const work = queue
-      .then(async () => {
-        await releasePending(strictRelease);
-        return action();
-      })
-      .catch((error: unknown) =>
-        err<EngineError>(
-          error instanceof z.ZodError
-            ? { code: 'validation', issues: error.issues }
-            : storageFailure(error),
-        ),
-      );
+    const work = queue.then(action).catch((error: unknown) => {
+      const failure: EngineError =
+        error instanceof z.ZodError
+          ? { code: 'validation', issues: error.issues }
+          : storageFailure(error);
+      const reported =
+        error instanceof StorageError && error.published
+          ? { ...failure, published: error.published }
+          : failure;
+      return err<EngineError>(reported);
+    });
     queue = work.then(() => undefined);
     return work;
   }
@@ -136,35 +166,64 @@ export function createProjectService(opts: {
     baseRev: number,
     needsSave: boolean,
     carriedView?: OpenedProject['view'],
+    load?: () => void,
   ) {
+    const before = active;
     const context = { opened, sessionId } as Context;
-    active = context;
     let ready = false;
     let initial: SaveNotice | undefined;
     const publish = (status: SaveNotice) => {
-      if (active !== context || opts.host.current()?.sessionId !== status.sessionId) return;
       if (!ready) {
         initial = status;
         return;
       }
+      if (active !== context || opts.host.current()?.sessionId !== status.sessionId) return;
       display(status);
     };
-    context.saver = createSaveCoordinator({
-      ...opts,
-      timing,
-      session: opened.session,
-      sessionId,
-      baseRev,
-      savedAt: opened.savedAt,
-      needsSave,
-      view: opened.view,
-      readOnly: opened.readOnly,
-      onStatus: publish,
-    });
-    if (carriedView) context.saver.saveView(carriedView);
+    active = context;
+    let view = carriedView;
+    try {
+      // The first synchronous document listeners already see the new repository session.
+      captureInitialView = (next) => {
+        view = next;
+      };
+      load?.();
+      context.saver = createSaveCoordinator({
+        ...opts,
+        timing,
+        session: opened.session,
+        sessionId,
+        baseRev,
+        savedAt: opened.savedAt,
+        needsSave,
+        view: opened.view,
+        readOnly: opened.readOnly,
+        onStatus: publish,
+      });
+      if (view) context.saver.saveView(view);
+    } catch (error) {
+      active = before;
+      context.saver?.dispose();
+      throw error;
+    } finally {
+      captureInitialView = null;
+    }
+    before?.saver.dispose();
     ready = true;
     if (initial) publish(initial);
     return context;
+  }
+  async function recordRecent(opened: OpenedProject, name: string) {
+    try {
+      await opts.repo.recordRecent?.(opened, name);
+    } catch {
+      // The recent-project list cannot invalidate an opened project.
+    }
+  }
+  async function flushContext(context: Context): Promise<Result<void, EngineError>> {
+    if (!context.discarding) return context.saver.flush();
+    await context.discarding;
+    return ok(undefined);
   }
   async function prepare(
     opened: OpenedProject,
@@ -189,10 +248,14 @@ export function createProjectService(opts: {
   ): Promise<Result<ProjectInfo, EngineError>> {
     const before = active;
     if (before) {
-      const saved = await before.saver.flush();
+      const saved = await flushContext(before);
       if (!saved.ok) return saved;
-    }
+    } else await releasePending();
     let opened: OpenedProject | undefined;
+    const published = () =>
+      operation !== 'project_open' && opened
+        ? (opened.published ?? { path: opened.path })
+        : undefined;
     let stage = 'repository';
     try {
       opened = await open();
@@ -209,25 +272,38 @@ export function createProjectService(opts: {
       // Input may continue during open/migration: flush the previous project's newest state.
       if (before) {
         do {
-          const saved = await before.saver.flush();
+          const saved = await flushContext(before);
           if (!saved.ok) {
-            await retire(opened.session);
-            return saved;
+            await retire(opened);
+            const location = published();
+            return location ? err({ ...saved.error, published: location }) : saved;
           }
-        } while (!before.saver.isClean());
+        } while (!before.discarding && !before.saver.isClean());
       }
       const sessionId = opts.ids.newId('session');
-      opts.host.load(sessionId, prepared.doc, opened.readOnly);
-      before?.saver.dispose();
-      const context = coordinate(opened, sessionId, prepared.baseRev, prepared.migrated);
-      if (before) await retire(before.opened.session);
+      const readOnly = opened.readOnly;
+      const context = coordinate(opened, sessionId, prepared.baseRev, prepared.migrated, null, () =>
+        opts.host.load(sessionId, prepared.doc, readOnly),
+      );
+      if (before) await retire(before.opened);
+      await recordRecent(opened, prepared.doc.name);
       return ok(info(context));
     } catch (error) {
-      if (opened && active?.opened.session !== opened.session) await retire(opened.session);
+      if (opened && active?.opened.session !== opened.session) await retire(opened);
       try {
         opts.warn?.(`${operation} ${stage}: ${failureDetail(error)}`);
       } catch {
         // Diagnostics must not replace the original open error.
+      }
+      const location = published();
+      if (location) {
+        if (error instanceof StorageError)
+          throw new StorageError(error.reason, error.actualRev, error.published ?? location);
+        throw new StorageError(
+          error instanceof z.ZodError ? 'not_project' : 'unknown',
+          undefined,
+          location,
+        );
       }
       throw error;
     }
@@ -237,9 +313,7 @@ export function createProjectService(opts: {
     context.saver.dispose();
     active = null;
     opts.host.unload();
-    pendingReleases.add(context.opened.session);
-    await releasePending(true);
-    return ok(undefined);
+    return retire(context.opened);
   }
   return {
     create(req) {
@@ -257,39 +331,61 @@ export function createProjectService(opts: {
       return serial(async () => {
         const { path } = openSchema.parse(req);
         if (active?.opened.path === path) return ok(info(active));
+        const previous = [...pendingReleases.values()].find(
+          (release) => release.opened.path === path,
+        );
+        if (previous && active) {
+          const closed = await releaseSession(previous);
+          if (!closed.ok) return closed;
+        }
         return acquire('project_open', () => opts.repo.open(path));
       });
     },
     flush() {
-      return serial(async () => (active ? active.saver.flush() : ok(undefined)), true);
+      return serial(async () => (active ? flushContext(active) : releasePending()));
     },
     close() {
+      const context = active;
       return serial(async () => {
-        if (!active) return ok(undefined);
-        const context = active;
+        if (active !== context) return err({ code: 'stale_session' });
+        if (!context) return releasePending();
         do {
-          const saved = await context.saver.flush();
+          const saved = await flushContext(context);
           if (!saved.ok) return saved;
-        } while (!context.saver.isClean());
+        } while (!context.discarding && !context.saver.isClean());
         return unload(context);
-      }, true);
+      });
     },
     discard() {
-      return serial(async () => {
-        const context = active;
-        if (context) {
-          // An in-flight write must settle before releasing its storage handle.
-          // Pause cancels the timers and prevents the saver from starting a follow-up write.
+      const context = active;
+      const resumeCommands =
+        context &&
+        rejectCommandsDuringDiscard(opts.host, context.sessionId, () => active === context);
+      // Stop the timers before this action waits in the project queue. An active write may finish.
+      const settling =
+        context &&
+        (context.discarding ??= Promise.resolve().then(async () => {
           await context.saver.pause();
-          return unload(context);
+        }));
+      void settling?.catch(() => undefined);
+      return serial(async () => {
+        if (active !== context) return err({ code: 'stale_session' });
+        if (!context) return releasePending();
+        await settling;
+        return unload(context);
+      }).finally(() => {
+        resumeCommands?.();
+        if (context && active === context && context.discarding === settling) {
+          delete context.discarding;
+          context.saver.resume();
         }
-        await releasePending(true);
-        return ok(undefined);
       });
     },
     saveView(view) {
       const parsed = parseViewState(view);
-      if (parsed) active?.saver.saveView(parsed);
+      if (!parsed) return;
+      if (captureInitialView) captureInitialView(parsed);
+      else if (!active?.discarding) active?.saver.saveView(parsed);
     },
     importPhoto(file) {
       return serial(async () => {
@@ -309,16 +405,17 @@ export function createProjectService(opts: {
     },
     status(listener) {
       listeners.add(listener);
-      if (latest) notify(new Set([listener]), latest);
+      if (latest && opts.host.current()?.sessionId === latest.sessionId)
+        notify(new Set([listener]), latest);
       return () => {
         listeners.delete(listener);
       };
     },
     copy(req) {
+      const before = active;
       return serial(async () => {
+        if (!before || active !== before) return err({ code: 'stale_session' });
         const params = copySchema.parse(req);
-        if (!active) return err({ code: 'stale_session' });
-        const before = active;
         await before.saver.pause(); // A failed source save must not prevent a rescue copy.
         const current = opts.host.current()!;
         const journal = opts.host.drainJournal();
@@ -338,19 +435,18 @@ export function createProjectService(opts: {
           });
         } catch (error) {
           opts.host.requeueJournal(journal);
-          before.saver.resume();
+          if (!before.discarding) before.saver.resume();
           throw error;
         }
         const latestView = before.saver.currentView();
-        before.saver.dispose();
-        let sessionId = before.sessionId;
-        if (before.opened.readOnly) {
-          sessionId = opts.ids.newId('session');
-          opts.host.load(sessionId, opts.host.current()!.doc, false);
-        }
+        const sessionId = before.opened.readOnly ? opts.ids.newId('session') : before.sessionId;
+        const load = before.opened.readOnly
+          ? () => opts.host.load(sessionId, opts.host.current()!.doc, false)
+          : undefined;
         // Keep the live document/history: commands made during copy are still pending.
-        const context = coordinate(opened, sessionId, current.rev, false, latestView);
-        await retire(before.opened.session);
+        const context = coordinate(opened, sessionId, current.rev, false, latestView, load);
+        await retire(before.opened);
+        await recordRecent(opened, current.doc.name);
         return ok({ ...info(context), fromMemory: opened.fromMemory });
       });
     },

@@ -137,6 +137,8 @@ export const et = {
     restoreLoading: 'Varukoopiaid laaditakse…',
     restoreNone: 'Selle projekti varukoopiaid ei leitud.',
     restoreFailed: 'Taastamine ebaõnnestus. Algne projekt on muutmata.',
+    restorePublished: (path: string) =>
+      `Varukoopia taastati faili ${path}, aga selle avamine ebaõnnestus. Ava see uuesti käsuga „Ava fail…“.`,
     restoreFull: 'Täiskoopia',
     restoreDoc: 'Muudatuste koopia',
     restoreSameFile: 'Sama fail',
@@ -151,12 +153,17 @@ export const et = {
     diagnosticsSaved: 'Diagnostika salvestatud',
     returnHome: 'Tagasi avalehele',
     closeProject: 'Sulge projekt',
+    previousCloseFailed: (reason: string) => `Eelmist projekti ei õnnestunud sulgeda: ${reason}.`,
     missing: 'Faili ei leitud',
     removeRecent: 'Eemalda nimekirjast',
     emptyOpen: 'Selles brauseris ei ole veel projekte. Loo uus plaat.',
     openFailed: 'Projekti avamine ebaõnnestus.',
     invalidData: 'Projekti andmed on vigased.',
     createFailed: 'Projekti loomine ebaõnnestus.',
+    createPublished: (path: string) =>
+      `Projekt loodi faili ${path}, aga selle avamine ebaõnnestus. Ava see uuesti käsuga „Ava fail…“.`,
+    createPublishedWeb: (name: string) =>
+      `Projekt „${name}“ loodi, aga selle avamine ebaõnnestus. Ava see uuesti avalehelt.`,
     changedElsewhere: 'Projekti muudeti teises aknas. Sinu muudatused on mälus alles.',
     recentFailed: 'Viimaste projektide loendit ei saanud salvestada. Projekt on alles.',
     defaultName: (date: string) => `Plaat ${date}`,

@@ -153,14 +153,14 @@ export function createWebRepository(
       }
     }
   };
-  const remember = (path: string, value: WebProject) => {
+  const remember = (path: string, value: WebProject, name = value.doc.name) => {
     try {
       writeRecents(
         [
           {
             path,
             projectId: value.meta.project_id,
-            name: value.doc.name,
+            name,
             ...(value.doc.device === undefined ? {} : { device: value.doc.device }),
             updatedAt: value.meta.updated_at ?? value.meta.created_at,
           },
@@ -234,7 +234,13 @@ export function createWebRepository(
           store,
         );
         remember(path, value);
-        return opened(path, value);
+        const published = { projectId: captured.projectId, name: captured.doc.name };
+        try {
+          return { ...(await opened(path, value)), published };
+        } catch (error) {
+          const failure = storageError(error);
+          throw new StorageError(failure.reason, failure.actualRev, published);
+        }
       });
     },
     open(path) {
@@ -252,8 +258,13 @@ export function createWebRepository(
             store,
           );
         }
-        remember(path, value);
         return opened(path, value);
+      });
+    },
+    recordRecent(opened, name) {
+      return guard(async () => {
+        const path = sessionPath(opened.session);
+        remember(path, project(await get<unknown>(`project:${path}`, store), path), name);
       });
     },
     save(req) {

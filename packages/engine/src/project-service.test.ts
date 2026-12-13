@@ -2,6 +2,8 @@ import { MIGRATIONS, newBoardDoc } from '@pcbk/domain';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { blockFirstSave, deferred, projectSetup, seed } from './__tests__/project-helpers';
 import * as storage from '../../adapters/src/storage-memory';
+import { StorageError } from './ports';
+import { createProjectService } from './project-service';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -314,4 +316,246 @@ test('commands during copy are retained and saved into the new file', async () =
   });
   expect(store.files.get('New.pcbk')!.journal).toHaveLength(2);
   expect(store.files.get('New.pcbk')!.projectId).not.toBe(store.files.get(path)!.projectId);
+});
+
+test('queued_project_actions_keep_call_time_session', async () => {
+  for (const action of ['close', 'discard', 'copy'] as const) {
+    const started = deferred();
+    const release = deferred();
+    const { projects, host, store } = await projectSetup({
+      wrap: (repo) => ({
+        ...repo,
+        async open(path) {
+          started.resolve();
+          await release.promise;
+          return repo.open(path);
+        },
+      }),
+    });
+    seed(store, 'B.pcbk', newBoardDoc('B'));
+    const opening = projects.open({ path: 'B.pcbk' });
+    await started.promise;
+    const queued =
+      action === 'copy'
+        ? projects.copy({ dest: 'copy.pcbk', identity: 'new' })
+        : projects[action]();
+    release.resolve();
+    const opened = await opening;
+    expect(opened).toMatchObject({ ok: true, value: { path: 'B.pcbk' } });
+    expect.soft(await queued, action).toEqual({ ok: false, error: { code: 'stale_session' } });
+    expect.soft(host.current()?.doc.name, action).toBe('B');
+    expect.soft(store.locks.has('B.pcbk'), action).toBe(true);
+    expect.soft(store.files.has('copy.pcbk'), action).toBe(false);
+  }
+});
+
+test('discard_rejects_commands_while_waiting_for_write', async () => {
+  let saving!: ReturnType<typeof blockFirstSave>;
+  const { engine, host, projects, store, path } = await projectSetup({
+    timing: { debounceMs: 10, maxWaitMs: 100 },
+    wrap(repo) {
+      saving = blockFirstSave(repo);
+      return saving.repo;
+    },
+  });
+  expect(engine.execute('demo.rename', { name: 'Salvestamisel' }).ok).toBe(true);
+  await vi.advanceTimersByTimeAsync(10);
+  await saving.started;
+  const before = engine.snapshot();
+  const discard = projects.discard();
+  expect.soft(engine.execute('demo.rename', { name: 'Hiline' })).toEqual({
+    ok: false,
+    error: { code: 'stale_session' },
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect.soft(engine.execute('demo.rename', { name: 'Hiline pärast ootamist' })).toEqual({
+    ok: false,
+    error: { code: 'stale_session' },
+  });
+  expect.soft(engine.undo()).toMatchObject({ ok: false });
+  expect.soft(engine.snapshot().rev).toBe(before.rev);
+  saving.release();
+  expect(await discard).toEqual({ ok: true, value: undefined });
+  await vi.advanceTimersByTimeAsync(100);
+  expect(saving.requests).toHaveLength(1);
+  expect(store.files.get(path)!.doc).toMatchObject({ name: 'Salvestamisel', rev: 1 });
+  expect(host.current()).toBeNull();
+
+  const started = deferred();
+  const release = deferred();
+  const blocked = await projectSetup({
+    timing: { debounceMs: 10, maxWaitMs: 100 },
+    wrap: (repo) => ({
+      ...repo,
+      async backups(projectId) {
+        started.resolve();
+        await release.promise;
+        return repo.backups(projectId);
+      },
+    }),
+  });
+  const listing = blocked.projects.backups();
+  await started.promise;
+  expect(blocked.engine.execute('demo.rename', { name: 'Loobutud' }).ok).toBe(true);
+  const queuedDiscard = blocked.projects.discard();
+  await vi.advanceTimersByTimeAsync(100);
+  expect.soft(blocked.memory.documentWrites).toBe(0);
+  release.resolve();
+  await listing;
+  expect((await queuedDiscard).ok).toBe(true);
+  expect.soft(blocked.store.files.get(blocked.path)!.doc).toMatchObject({ name: 'Board', rev: 0 });
+});
+
+test('previous_close_error_does_not_mask_active_save', async () => {
+  const closeAttempts: string[] = [];
+  let priorSession = '';
+  let allowClose = false;
+  const { engine, projects, store, statuses } = await projectSetup({
+    wrap: (repo) => ({
+      ...repo,
+      async create(req) {
+        const opened = await repo.create(req);
+        priorSession = opened.session;
+        return opened;
+      },
+      async close(session) {
+        closeAttempts.push(session);
+        if (session === priorSession && !allowClose) throw new StorageError('locked');
+        await repo.close(session);
+      },
+      async save() {
+        throw new StorageError('disk_full');
+      },
+    }),
+  });
+  seed(store, 'B.pcbk', newBoardDoc('B'));
+  const opened = await projects.open({ path: 'B.pcbk' });
+  expect(opened.ok).toBe(true);
+  const targetSession = engine.snapshot().sessionId;
+  expect.soft(statuses.at(-1)).toMatchObject({
+    sessionId: targetSession,
+    state: 'saved',
+    previousReleases: [{ sessionId: priorSession, reason: 'locked' }],
+  });
+  expect(engine.execute('demo.rename', { name: 'Salvesta B' }).ok).toBe(true);
+  expect.soft(await projects.flush()).toEqual({
+    ok: false,
+    error: { code: 'storage', reason: 'disk_full' },
+  });
+  expect.soft(statuses.at(-1)).toMatchObject({
+    sessionId: targetSession,
+    state: 'error',
+    reason: 'disk_full',
+    previousReleases: [{ sessionId: priorSession, reason: 'locked' }],
+  });
+  allowClose = true;
+  const notice = statuses.at(-1) as unknown as {
+    previousReleases?: { retry: () => Promise<boolean> }[];
+  };
+  if (notice.previousReleases) {
+    expect(await notice.previousReleases[0]!.retry()).toBe(true);
+    expect(closeAttempts.at(-1)).toBe(priorSession);
+    expect(engine.snapshot().sessionId).toBe(targetSession);
+    expect(statuses.at(-1)).toMatchObject({ state: 'error', reason: 'disk_full' });
+  }
+});
+
+test('first_project_notice_uses_new_photo_repository', async () => {
+  const { engine, host, repo, store, path } = await projectSetup({ create: false });
+  seed(store, path, newBoardDoc('A'));
+  seed(store, 'B.pcbk', newBoardDoc('B'));
+  const clock = { now: () => new Date().toISOString() };
+  let nextId = 0;
+  let sessionB = '';
+  const projects = createProjectService({
+    engine,
+    host,
+    repo: {
+      ...repo,
+      async open(path) {
+        const opened = await repo.open(path);
+        if (path === 'B.pcbk') sessionB = opened.session;
+        return opened;
+      },
+    },
+    photos: {
+      url: (session, id, variant) => '/' + session + '/' + variant + '/' + id,
+      prune: async () => {},
+      importBytes: async () => {
+        throw new Error('No photo import expected');
+      },
+    },
+    clock,
+    ids: { newId: () => 'id_' + ++nextId },
+  });
+  const photoId = 'photo_1';
+  const view = {
+    navigatorWidth: 387,
+    navigatorOpen: true,
+    navigatorTab: 'log',
+    contextWidth: 340,
+    contextOpen: true,
+  };
+  expect((await projects.open({ path })).ok).toBe(true);
+  const urlA = projects.photoUrl(photoId, 'original');
+  const urls: (string | null)[] = [];
+  const stop = engine.subscribe((snapshot) => {
+    if (snapshot.doc.name !== 'B') return;
+    urls.push(projects.photoUrl(photoId, 'original'));
+    projects.saveView(view);
+  });
+  try {
+    expect((await projects.open({ path: 'B.pcbk' })).ok).toBe(true);
+    const urlB = '/' + sessionB + '/original/' + photoId;
+    expect(urlA).not.toBe(urlB);
+    expect(projects.photoUrl(photoId, 'original')).toBe(urlB);
+    expect.soft(urls).toEqual([urlB]);
+    expect((await projects.flush()).ok).toBe(true);
+    expect.soft(store.files.get('B.pcbk')!.view).toMatchObject(view);
+    expect(store.files.get(path)!.view).toBeNull();
+  } finally {
+    stop();
+  }
+});
+
+test('create_restore_reports_already_published_destination', async () => {
+  for (const action of ['create', 'restore'] as const) {
+    const { projects, repo, store, path } = await projectSetup({
+      wrap: (repo) => ({
+        ...repo,
+        async create(req) {
+          const opened = await repo.create(req);
+          return req.path === 'B.pcbk' ? { ...opened, doc: null } : opened;
+        },
+        async restore(req) {
+          const opened = await repo.restore(req);
+          return { ...opened, doc: null };
+        },
+      }),
+    });
+    const target = 'B.pcbk';
+    expect((await projects.close()).ok).toBe(true);
+    const source = await repo.open(path);
+    await repo.backupFull(source.session, 'migration');
+    const [backup] = await repo.backups(source.projectId);
+    await repo.close(source.session);
+    const failed =
+      action === 'create'
+        ? await projects.create({ name: 'B', path: target })
+        : await projects.restore({ backup: backup!.file, dest: target });
+    expect.soft(failed, action).toMatchObject({
+      ok: false,
+      error: { published: { path: target } },
+    });
+    expect.soft(store.files.has(target), action).toBe(true);
+    expect.soft(store.locks.has(target), action).toBe(false);
+    expect.soft(await projects.open({ path: target }), action).toMatchObject({
+      ok: true,
+      value: { path: target },
+    });
+    expect(await projects.restore({ backup: 'missing.pcbk', dest: 'never.pcbk' })).toEqual({
+      ok: false,
+      error: { code: 'storage', reason: 'missing' },
+    });
+  }
 });

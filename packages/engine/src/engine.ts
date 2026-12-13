@@ -35,6 +35,21 @@ type Active = {
   history: ReturnType<typeof createHistory>;
   journal: ReturnType<typeof createJournal>;
 };
+
+const discards = new WeakMap<EngineHost, { sessionId: string; applies: () => boolean }>();
+
+export function rejectCommandsDuringDiscard(
+  host: EngineHost,
+  sessionId: string,
+  applies: () => boolean,
+): () => void {
+  const discard = { sessionId, applies };
+  discards.set(host, discard);
+  return () => {
+    if (discards.get(host) === discard) discards.delete(host);
+  };
+}
+
 const validation = (error: ZodError | CommandRejected | RuleRejected): CommandResult =>
   err({
     code: 'validation',
@@ -65,6 +80,9 @@ export function createEngine(opts: {
   const events = new Set<(value: DomainEvent) => void>();
 
   function locked(commandId: string, action: (state: Active) => CommandResult): CommandResult {
+    const discard = discards.get(host);
+    if (active && discard?.sessionId === active.sessionId && discard.applies())
+      return err({ code: 'stale_session' });
     if (busy) return validation(new CommandRejected('engine_busy'));
     if (!active) return err({ code: 'stale_session' });
     busy = true;

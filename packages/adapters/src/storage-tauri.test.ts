@@ -1,6 +1,7 @@
-import { newBoardDoc } from '@pcbk/domain';
+import { MIGRATIONS, newBoardDoc } from '@pcbk/domain';
 import { StorageError } from '@pcbk/engine';
 import { expect, test, vi } from 'vitest';
+import { projectSetup } from '../../engine/src/__tests__/project-helpers';
 import type { OpenedProjectDto } from './bindings/OpenedProjectDto';
 import { createTauriRepository, type TauriInvoke } from './storage-tauri';
 
@@ -36,8 +37,7 @@ test('auto_named_create_retries_on_path_taken', async () => {
     .mockResolvedValueOnce(dto.path)
     .mockRejectedValueOnce({ reason: 'path_taken', actual_rev: null })
     .mockResolvedValueOnce(nextPath)
-    .mockResolvedValueOnce({ ...dto, path: nextPath })
-    .mockResolvedValueOnce(undefined);
+    .mockResolvedValueOnce({ ...dto, path: nextPath });
   const repo = createTauriRepository({ invoke });
 
   await expect(
@@ -68,10 +68,6 @@ test('auto_named_create_retries_on_path_taken', async () => {
         doc_json: JSON.stringify(doc),
         exclusive: true,
       },
-    ],
-    [
-      'recent_add',
-      { path: nextPath, project_id: dto.project_id, file_id: dto.file_id, name: doc.name },
     ],
   ]);
 });
@@ -185,7 +181,8 @@ test('adds recent entry after open and copy', async () => {
     .mockResolvedValueOnce(undefined);
   const warn = vi.fn();
   const repo = createTauriRepository({ invoke, warn });
-  await expect(repo.open(dto.path)).resolves.toEqual({
+  const opened = await repo.open(dto.path);
+  expect(opened).toEqual({
     session: dto.session,
     path: dto.path,
     projectId: dto.project_id,
@@ -201,6 +198,7 @@ test('adds recent entry after open and copy', async () => {
     readOnly: false,
     savedAt: dto.saved_at,
   });
+  await repo.recordRecent?.(opened, doc.name);
   const journal = [
     {
       at: '2026-11-08T10:00:00.000Z',
@@ -210,20 +208,19 @@ test('adds recent entry after open and copy', async () => {
       summary: 'Renamed',
     },
   ] as const;
-  await expect(
-    repo.copy({
-      session: dto.session,
-      dest: copyDto.path,
-      identity: 'new',
-      projectId: copyDto.project_id,
-      copiedFromProjectId: dto.project_id,
-      replaceToken: 'confirmed-copy-target',
-      doc: copyDoc,
-      rev: copyDoc.rev,
-      view: null,
-      journal: [...journal],
-    }),
-  ).resolves.toMatchObject({
+  const copied = await repo.copy({
+    session: dto.session,
+    dest: copyDto.path,
+    identity: 'new',
+    projectId: copyDto.project_id,
+    copiedFromProjectId: dto.project_id,
+    replaceToken: 'confirmed-copy-target',
+    doc: copyDoc,
+    rev: copyDoc.rev,
+    view: null,
+    journal: [...journal],
+  });
+  expect(copied).toMatchObject({
     session: copyDto.session,
     projectId: copyDto.project_id,
     fileId: copyDto.file_id,
@@ -231,6 +228,7 @@ test('adds recent entry after open and copy', async () => {
     doc: copyDoc,
     view: null,
   });
+  await repo.recordRecent?.(copied, copyDoc.name);
   expect(call.mock.calls).toEqual([
     ['project_open', { path: dto.path }],
     [
@@ -277,7 +275,7 @@ test('adds recent entry after open and copy', async () => {
 test('normal copy exposes false and backups retain file groups including legacy entries', async () => {
   const { call, invoke } = mockInvoke();
   const repo = createTauriRepository({ invoke });
-  call.mockResolvedValueOnce({ opened: dto, from_memory: false }).mockResolvedValueOnce(undefined);
+  call.mockResolvedValueOnce({ opened: dto, from_memory: false });
   const result = await repo.copy({
     session: dto.session,
     dest: dto.path,
@@ -328,7 +326,67 @@ test('a recent index write failure keeps the opened session usable', async () =>
   const warn = vi.fn();
   const repo = createTauriRepository({ invoke, warn });
   const opened = await repo.open(dto.path);
+  await repo.recordRecent?.(opened, doc.name);
   await repo.close(opened.session);
   expect(warn).toHaveBeenCalledOnce();
   expect(call).toHaveBeenLastCalledWith('project_close', { session: dto.session });
+});
+
+test('tauri_recents_wait_for_validation_and_stale_rev_stays_conflict', async () => {
+  const { call, invoke } = mockInvoke();
+  const invalidDto = { ...dto, doc_json: JSON.stringify({ ...doc, components: null }) };
+  const legacyDto = {
+    ...dto,
+    path: 'C:/Projects/Legacy.pcbk',
+    format_version: 0,
+    doc_json: JSON.stringify({ ...doc, format_version: 0 }),
+  };
+  call.mockImplementation(async (command, args) => {
+    if (command === 'project_open') return args?.path === legacyDto.path ? legacyDto : invalidDto;
+    if (command === 'project_save' && args?.session === 'stale')
+      return Promise.reject({ reason: 'stale_rev', actual_rev: null });
+  });
+  const repo = createTauriRepository({ invoke });
+  const { projects } = await projectSetup({ create: false, wrap: () => repo });
+  const migrations = [...MIGRATIONS];
+  const migratedName = 'Migreeritud projekt';
+  MIGRATIONS.push({
+    from: 0,
+    up: (raw) => ({ ...(raw as object), format_version: doc.format_version, name: migratedName }),
+  });
+
+  try {
+    expect.soft(await projects.open({ path: invalidDto.path })).toMatchObject({
+      ok: false,
+      error: { code: 'validation' },
+    });
+    expect
+      .soft(call.mock.calls.map(([command]) => command))
+      .toEqual(['project_open', 'project_close']);
+    await expect
+      .soft(repo.save({ session: 'stale', baseRev: 0, rev: 1, doc, journal: [] }))
+      .rejects.toMatchObject({ reason: 'stale_rev', actualRev: undefined });
+
+    call.mockClear();
+    expect.soft(await projects.open({ path: legacyDto.path })).toMatchObject({
+      ok: true,
+      value: { name: migratedName },
+    });
+    expect.soft(call.mock.calls).toEqual([
+      ['project_open', { path: legacyDto.path }],
+      ['project_backup_full', { session: legacyDto.session, reason: 'migration' }],
+      [
+        'recent_add',
+        {
+          path: legacyDto.path,
+          project_id: legacyDto.project_id,
+          file_id: legacyDto.file_id,
+          name: migratedName,
+        },
+      ],
+    ]);
+  } finally {
+    MIGRATIONS.splice(0, MIGRATIONS.length, ...migrations);
+    await projects.discard();
+  }
 });

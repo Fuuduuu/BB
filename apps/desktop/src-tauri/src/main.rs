@@ -109,6 +109,7 @@ fn main() {
             ipc::recent_add,
             ipc::recent_remove,
             ipc::project_close,
+            ipc::project_release_all,
             ipc_photo::photo_import_path,
             ipc_photo::photo_import_bytes,
             ipc_photo::photo_prune,

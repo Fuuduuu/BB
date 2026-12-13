@@ -92,12 +92,13 @@ test('a failed handle release retains its token and retry actually releases the 
 test.each(['open', 'copy'] as const)(
   '%s retains a failed old-handle release and reports it until retry',
   async (operation) => {
-    let attempts = 0;
+    const attempts: string[] = [];
     const { engine, projects, store, path, statuses } = await projectSetup({
       wrap: (repo) => ({
         ...repo,
         async close(session) {
-          if (++attempts === 1) throw new StorageError('unknown');
+          attempts.push(session);
+          if (attempts.length === 1) throw new StorageError('unknown');
           await repo.close(session);
         },
       }),
@@ -109,11 +110,20 @@ test.each(['open', 'copy'] as const)(
         ? await projects.open({ path: 'Other.pcbk' })
         : await projects.copy({ dest: 'Copy.pcbk', identity: 'new' });
     expect(result.ok).toBe(true);
-    expect(statuses.at(-1)).toMatchObject({ state: 'error', reason: 'unknown' });
+    expect(statuses.at(-1)).toMatchObject({
+      state: 'saved',
+      sessionId: engine.snapshot().sessionId,
+      previousReleases: [{ sessionId: attempts[0], path, reason: 'unknown' }],
+    });
     expect(store.locks.has(path)).toBe(true);
     expect((await projects.flush()).ok).toBe(true);
+    expect(store.locks.has(path)).toBe(true);
+    const notice = statuses.at(-1) as { previousReleases?: { retry: () => Promise<boolean> }[] };
+    expect(await notice.previousReleases![0]!.retry()).toBe(true);
+    expect(attempts).toEqual([attempts[0], attempts[0]]);
     expect(store.locks.has(path)).toBe(false);
     expect(statuses.at(-1)).toMatchObject({ state: 'saved' });
+    expect(statuses.at(-1)).not.toHaveProperty('previousReleases');
     expect((await projects.close()).ok).toBe(true);
     expect(store.locks.size).toBe(0);
   },

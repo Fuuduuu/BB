@@ -10,11 +10,14 @@ import type {
 import type { JournalEntry } from './types';
 export type { IdGen } from '@pcbk/contracts';
 
+type PublishedProject = { path?: string; projectId?: string; name?: string };
+
 export class StorageError extends Error {
   override name = 'StorageError';
   constructor(
     readonly reason: StorageReason,
     readonly actualRev?: number,
+    readonly published?: PublishedProject,
   ) {
     super(reason);
   }
@@ -29,6 +32,7 @@ export type OpenedProject = {
   formatVersion: number;
   readOnly: boolean;
   savedAt?: string;
+  published?: PublishedProject;
 };
 export type CreateProjectReq = CreateReq & { projectId: string; doc: BoardDoc };
 export type SaveReq = {
@@ -50,6 +54,7 @@ export type CopyProjectReq = CopyReq & {
 export interface ProjectRepository {
   create(req: CreateProjectReq): Promise<OpenedProject>;
   open(path: string): Promise<OpenedProject>;
+  recordRecent?(project: OpenedProject, name: string): Promise<void>;
   save(req: SaveReq): Promise<void>;
   saveView(session: string, view: ViewState): Promise<void>;
   copy(req: CopyProjectReq): Promise<OpenedProject & { fromMemory: boolean }>;

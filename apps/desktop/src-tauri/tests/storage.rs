@@ -1,7 +1,27 @@
-use pcbk_desktop::storage::{JournalDto, ProjectStore, Reason, SystemClock};
+use pcbk_desktop::storage::{Clock, JournalDto, ProjectStore, Reason, SystemClock};
 use rusqlite::Connection;
 use serde_json::{json, Value};
-use std::{fs, path::Path};
+use std::{
+    fs,
+    panic::{catch_unwind, AssertUnwindSafe},
+    path::Path,
+    sync::{mpsc, Arc, Mutex},
+    thread,
+    time::Duration,
+};
+
+type Gate = (mpsc::Sender<()>, mpsc::Receiver<()>);
+struct PausedClock(Mutex<Option<Gate>>);
+impl Clock for PausedClock {
+    fn now(&self) -> chrono::DateTime<chrono::FixedOffset> {
+        let gate = self.0.lock().unwrap().take();
+        if let Some((entered, release)) = gate {
+            entered.send(()).unwrap();
+            release.recv().unwrap();
+        }
+        SystemClock.now()
+    }
+}
 
 fn test_store(path: &Path) -> ProjectStore {
     ProjectStore::new(path.join("app-data"), std::sync::Arc::new(SystemClock))
@@ -34,26 +54,6 @@ fn create(store: &ProjectStore, path: &Path) -> String {
 }
 #[test]
 fn desktop_file_work_releases_session_table_while_busy() {
-    use pcbk_desktop::storage::Clock;
-    use std::{
-        sync::{mpsc, Arc, Mutex},
-        thread,
-        time::Duration,
-    };
-
-    type Gate = (mpsc::Sender<()>, mpsc::Receiver<()>);
-    struct PausedClock(Mutex<Option<Gate>>);
-    impl Clock for PausedClock {
-        fn now(&self) -> chrono::DateTime<chrono::FixedOffset> {
-            let gate = self.0.lock().unwrap().take();
-            if let Some((entered, release)) = gate {
-                entered.send(()).unwrap();
-                release.recv().unwrap();
-            }
-            SystemClock.now()
-        }
-    }
-
     let dir = tempfile::tempdir().unwrap();
     let clock = Arc::new(PausedClock(Mutex::new(None)));
     let store = ProjectStore::new(dir.path().join("app-data"), clock.clone());
@@ -113,6 +113,70 @@ fn desktop_file_work_releases_session_table_while_busy() {
         );
     });
 }
+#[test]
+fn reload_recovers_failed_close_in_same_desktop_process() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(PausedClock(Mutex::new(None)));
+    let store = ProjectStore::new(dir.path().join("app-data"), clock.clone());
+    let path = dir.path().join("orphaned.pcbk");
+    let old = create(&store, &path);
+    let poisoned_path = dir.path().join("failed-close.pcbk");
+    let poisoned_project = store.create(&poisoned_path, "failed_close", &doc(0));
+    let poisoned = poisoned_project.unwrap().session;
+    let other_process = test_store(&dir.path().join("another-process"));
+    let external_path = dir.path().join("external.pcbk");
+    let external = create(&other_process, &external_path);
+
+    // Fail an operation after it acquires the session lock, so the normal
+    // close fails and leaves the database registered in the same store.
+    let (clock_entered, _) = mpsc::channel();
+    *clock.0.lock().unwrap() = Some((clock_entered, mpsc::channel().1));
+    let save_before_close = || store.save(&poisoned, 0, 1, &doc(1), &[]);
+    assert!(catch_unwind(AssertUnwindSafe(save_before_close)).is_err());
+    assert_eq!(store.close(&poisoned).unwrap_err().reason, Reason::Unknown);
+
+    // Reloading the renderer retains the Rust store in the same process.
+    let reloaded = store.clone();
+    let (entered, busy) = mpsc::channel();
+    let (release, paused) = mpsc::channel();
+    *clock.0.lock().unwrap() = Some((entered, paused));
+    let (store, old_id, startup) = (&store, old.as_str(), &reloaded);
+    thread::scope(move |scope| {
+        let timeout = Duration::from_secs(5);
+        let save = scope.spawn(move || store.save(old_id, 0, 1, &doc(1), &[]));
+        busy.recv_timeout(timeout).unwrap();
+
+        let (started, release_started) = mpsc::channel();
+        let (done, release_done) = mpsc::channel();
+        scope.spawn(move || {
+            started.send(()).unwrap();
+            done.send(startup.release_all()).unwrap();
+        });
+        release_started.recv_timeout(timeout).unwrap();
+        let release_while_busy = release_done.recv_timeout(Duration::from_millis(100));
+        release.send(()).unwrap();
+        save.join().unwrap().unwrap();
+        assert_eq!(
+            release_while_busy.unwrap_err(),
+            mpsc::RecvTimeoutError::Timeout
+        );
+        release_done.recv_timeout(timeout).unwrap().unwrap();
+    });
+    let opened = reloaded.open(&path).unwrap();
+    assert_ne!(opened.session, old);
+    assert_eq!(opened.doc_json, doc(1));
+    assert!(reloaded.save(&old, 1, 2, &doc(2), &[]).is_err());
+    reloaded.close(&opened.session).unwrap();
+    let recovered = reloaded.open(&poisoned_path).unwrap();
+    assert_eq!(recovered.doc_json, doc(1));
+    reloaded.close(&recovered.session).unwrap();
+    let locked = reloaded.open(&external_path).unwrap_err();
+    assert_eq!(locked.reason, Reason::Locked);
+    other_process.close(&external).unwrap();
+    let opened_external = reloaded.open(&external_path).unwrap();
+    reloaded.close(&opened_external.session).unwrap();
+}
+
 #[test]
 fn create_open_save_roundtrip() {
     let dir = tempfile::tempdir().unwrap();

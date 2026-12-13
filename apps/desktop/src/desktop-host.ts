@@ -24,6 +24,8 @@ function recoveryName(path: string): string {
 export function createDesktopHost(warn: (message: string) => void): AppHost {
   const windowHandle = getCurrentWindow();
   const report = (error: unknown) => warn(`Desktop host: ${String(error)}`);
+  const ready = invoke<void>('project_release_all');
+  void ready.catch(report);
 
   function subscribe(start: (active: () => boolean) => Promise<Unsubscribe>): Unsubscribe {
     let active = true;
@@ -43,6 +45,7 @@ export function createDesktopHost(warn: (message: string) => void): AppHost {
   return {
     kind: 'desktop',
     async recents() {
+      await ready;
       const records = await invoke<RecentDto[]>('recent_list');
       return records.map((record) => ({
         path: record.path,
@@ -54,8 +57,12 @@ export function createDesktopHost(warn: (message: string) => void): AppHost {
       }));
     },
     removeRecent: (path) => invoke<void>('recent_remove', { path }),
-    pickProjectFile: () => open({ multiple: false, directory: false, filters: [projectFilter] }),
+    async pickProjectFile() {
+      await ready;
+      return open({ multiple: false, directory: false, filters: [projectFilter] });
+    },
     async pickSavePath(suggestedName) {
+      await ready;
       const defaultPath = await invoke<string>('default_project_path', { name: suggestedName });
       const path = await save({ defaultPath, filters: [projectFilter] });
       if (path === null) return null;
@@ -87,6 +94,13 @@ export function createDesktopHost(warn: (message: string) => void): AppHost {
           if (buffered) buffered.push(payload);
           else handler(payload);
         });
+        try {
+          await ready;
+        } catch (error) {
+          unlisten();
+          throw error;
+        }
+        if (!active()) return unlisten;
         try {
           const initial = await invoke<string | null>('take_initial_path');
           if (initial && active()) handler(initial);

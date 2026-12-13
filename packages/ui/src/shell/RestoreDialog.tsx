@@ -10,7 +10,7 @@ import './project-screens.css';
 export interface RestoreDialogProps {
   project: RecentProjectCard;
   loadBackups(req: BackupsReq): ReturnType<ProjectService['backups']>;
-  onRestore(backup: string): Promise<boolean | 'exists'>;
+  onRestore(backup: string): Promise<boolean | 'exists' | { message: string }>;
   onClose(): void;
 }
 
@@ -70,6 +70,7 @@ export function RestoreDialog({ project, loadBackups, onRestore, onClose }: Rest
     try {
       const result = await onRestore(selected.file);
       if (result === 'exists') setRestoreError(et.reason.exists);
+      else if (typeof result === 'object') setRestoreError(result.message);
       else if (!result) setRestoreError(et.project.restoreFailed);
     } catch {
       setRestoreError(et.project.restoreFailed);

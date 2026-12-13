@@ -10,9 +10,9 @@ Otsused: [ADR-002](adr/ADR-002-typescript-tauri.md) (tehnoloogia), [ADR-003](adr
 | UI | React 18 + Vite | suurim ökosüsteem; AI-assistendid kirjutavad seda kõige paremini |
 | Dokument | Immer mootoris (külmutatud dokument, paigad ajaloo jaoks) | tagasivõtmine ja omandikontroll paikade järgi |
 | UI olek | Zustand (`SessionStore`, `ViewStore`) | väike ja selge |
-| Skeemid ja valideerimine | zod | käskude parameetrid, failivorming, import; hiljem AI tööriistade skeemid |
+| Skeemid ja valideerimine | zod | käskude parameetrid, failivorming, import; hiljem AI ettepaneku skeem |
 | Joonistus | SVG (React), foto `<image>` | ekraan ja SVG-eksport sama koodiga |
-| Kest | Tauri 2 (Rust) | väike `.msi`; failid, SQLite, dialoogid; hiljem seriaalport ja AI võtmed |
+| Kest | Tauri 2 (Rust) | väike `.msi`; failid, SQLite, dialoogid; hiljem seriaalport |
 | Projekti fail | SQLite (`rusqlite`, bundled), `journal_mode=DELETE`, eksklusiivne lukk | üks terviklik fail, tehingud, kokkujooksmisel kindel |
 | Testid | Vitest, Testing Library, Playwright, `cargo test` | loogika, mootor ilma DOM-ita, komponendid, terve töövoog |
 | Kvaliteet | ESLint, Prettier, dependency-cruiser | kihtide reeglid on masinaga kontrollitud |
@@ -36,7 +36,7 @@ flowchart LR
     EN["@pcbk/engine<br/>käsud · ajalugu · OwnershipGuard<br/>arvutatud andmed · SaveCoordinator"]
     FEN["features/*/engine<br/>käsud · omand · arvutused · migratsioonid"]
     DO["@pcbk/domain<br/>puhas loogika"]
-    PO["pordid<br/>ProjectRepository · PhotoStore<br/>Clock · IdGen · hiljem AiPort, InstrumentPort"]
+    PO["pordid<br/>ProjectRepository · PhotoStore<br/>Clock · IdGen · hiljem InstrumentPort"]
     subgraph HOST["Rusti host · src-tauri"]
       DB[("SQLite .pcbk<br/>eksklusiivne lukk")]
       OS["failid · dialoogid · pcbk://photo<br/>varukoopiad · logid"]
@@ -558,19 +558,31 @@ Mõõdetakse aega esimese komponendini, valesid klõpse ning M3-st alates 20 mõ
 
 ## 13. AI liides (hilisem)
 
-AI-d v1-s ei ole, kuid arhitektuur jätab selle jaoks valmis pistikud. Põhimõte: **AI pakub, inimene otsustab** ning äpp töötab ilma AI-ta täielikult.
+AI-d v1-s ei ole. Põhimõte: **AI pakub, inimene otsustab** ning äpp töötab ilma AI-ta täielikult. AI vestlus elab kasutaja enda AI äpis ja PCB Kaardistaja ei ühendu ühegi AI-teenusega ([ADR-007](adr/ADR-007-ai-kasutaja-enda-vestluses.md)).
 
-- **`AiPort`** (mootori port): `complete({messages, tools, images?}) → AiResult`. Võrgupäring ja API võti on Rustis. V1-s on ainult `NullAiPort`.
-- **Lugemine:** AI näeb projekti ainult kirjutuskaitstud päringute kaudu (komponendid, võrgud, mõõtmised, hinnangud, logi). Otse dokumendile AI ligi ei pääse.
-- **Kirjutamine ainult ettepanekuna:** AI vastus on `Proposal { projectId, baseRev, title, rationale, confidence, commands: {id, params}[] }`. Mootor kontrollib selle enne näitamist:
-  - **lubatud käskude loend**: AI ei tohi kasutada `measurements.*` ega `beep.record` käske;
-  - sama projekt;
-  - kõik skeemid.
+- **Kopeeri AI-le:** käsk ja kiirklahv panevad lõikelauale vaate PNG-pildi koos koordinaatvõrguga ja lühikese tekstiga:
+  - projekti märgis (projekti id ja `rev`);
+  - komponentide loend;
+  - võrgu mõõdud.
 
-  Kasutaja näeb kogu ettepaneku eelvaadet lõuendil eraldi kihis ja vajutab **Rakenda** või **Loobu**. Kui dokument on vahepeal muutunud (`rev ≠ baseRev`), kontrollitakse ettepanek uuesti ja vajadusel märgitakse see aegunuks. Rakendamine on **üks** tagasivõetav samm (kõik käsud ühel mustandil) ja logis on allikas `ai` ning märge „kinnitas kasutaja“.
+  Midagi ei saadeta automaatselt; kasutaja kleebib selle ise oma vestlusse.
+- **Oskus:** `SKILL.md` kirjeldab:
+  - äppi;
+  - pildi lugemist;
+  - ettepanekuploki vormingut;
+  - reegleid: AI ei loo mõõtmisi ega kuuluta plaati pingestamiseks ohutuks.
+
+  Oskuse versioon on äpi versioon.
+- **Kleebitav ettepanek:** plokis `pcbk-ettepanek v1` on projekti märgis ja komponendikandidaadid. Igal kandidaadil on võrgu ruut või punkt, tüüp ja põhjus, valikuliselt ka tähis ja märgistus. Mootor kontrollib plokki zod-skeemiga enne näitamist:
+  - **lubatud on ainult uued komponendikandidaadid**: mõõtmisi, ühendusi, väärtusi ega olekut „Tuvastatud“ ei võeta vastu;
+  - sama projekt; aegunud `rev` korral kontrollitakse uuesti ja sobimatud kandidaadid märgitakse;
+  - kandidaadid on seansis (`SessionStore`) eraldi kihina, mitte dokumendis.
+
+  Iga kandidaadi kohta valib kasutaja **Jah**, **Muu komponent** või **Pole komponenti**:
+  - „Jah“ on üks tagasivõetav `components.add` samm; komponent jääb „Tuvastamata“ ja logis on märge „AI ettepanek, kinnitas kasutaja“;
+  - „Pole komponenti“ ei muuda dokumenti.
 - **Keelatud:** AI ei loo mõõtmisi, ei kuuluta ühendusi mõõdetuks ega kirjuta dokumenti ilma kasutaja klõpsuta.
-- **Privaatsus:** midagi ei saadeta automaatselt. Esimesel kasutusel küsitakse nõusolekut ja näidatakse, mis andmed lähevad välja. API võtmed hoitakse OS-i võtmehoidlas (Rusti `keyring`), mitte projekti failis.
-- **Tulevased moodulid:** `ai-assistant` (järgmise sammu soovitus, küsimused), `ai-photo` (komponendikandidaadid fotolt eraldi kihina, kinnitamine klõpsuga) ja `ai-report` (remondikokkuvõte). Igaüks on tavaline kolmeosaline moodul.
+- **Teostus:** tavaline kolmeosaline moodul. Otseühendus (MCP) ja äpi oma tekstituvastus (OCR) on hilisemad eraldi otsused.
 
 ## 14. Paigaldus ja väljalase
 

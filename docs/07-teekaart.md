@@ -366,12 +366,23 @@ Rakenduse õpetaja juhendab diagnoosi ja remonti lihtsast keerulisemani. v1 on t
 
 **Valmis kui:** sama rada on näha mõlemal fotol õiges kohas; viltu tehtud telefonifoto saab sirgeks ja mõõtkava on pärast parandust ±1 % täpne.
 
-## M6 · AI (eraldi otsusega)
+## M6 · AI kasutaja enda vestluses
 
-**Sisu:** `AiPort` teostus, nõusoleku ja võtmete haldus, moodulid `ai-assistant` (järgmise sammu soovitus, küsimused projekti kohta), `ai-photo` (komponendikandidaadid kihina) ja `ai-report` (remondikokkuvõte). Kõik muudatused käivad ainult ettepanekutena: lubatud käskude loend, `baseRev` kontroll ja rakendamine ühe sammuna ([03 § 13](03-arhitektuur.md#13-ai-liides-hilisem)).
+AI vestlus elab kasutaja oma AI äpis. Äpp annab sinna pildi ja teksti ning võtab vastu kleebitud ettepaneku ([ADR-007](adr/ADR-007-ai-kasutaja-enda-vestluses.md), [03 § 13](03-arhitektuur.md#13-ai-liides-hilisem)).
 
-**Eeltingimus:** M4 on vastu võetud ja kasutaja on teinud eraldi otsuse (privaatsus, teenusepakkuja, hind).
+**Sisu (kaartide eelvaade):**
+- **M6-1 · Kopeeri AI-le:** käsk ja kiirklahv panevad lõikelauale vaate PNG-pildi koos koordinaatvõrguga ja lühikese tekstiga (projekti märgis, komponendid, võrgu mõõdud). Põhineb M4.2 PNG-ekspordil.
+- **M6-2 · Oskus:** `SKILL.md` koos näiteplokiga ja reeglitega. Väljalase lisab selle zip-failina, versioon on äpi versioon.
+- **M6-3 · Kleebi ettepanek:** ploki `pcbk-ettepanek v1` kontroll ja kandidaatide kiht seansis. Igal kandidaadil on valikud „Jah / Muu komponent / Pole komponenti“.
+
+**Eeltingimus:** M4 on vastu võetud.
+
+**Valmis kui:**
+- [ ] Kopeeritud pilt ja tekst kleepuvad Claude'i ja ChatGPT vestlusse.
+- [ ] Oskus annab kahe päris plaadi fotol ploki, mille äpp vastu võtab.
+- [ ] Mõõtmist või ühendust sisaldav plokk lükatakse tagasi dokumenti puutumata.
+- [ ] Iga „Jah“ on üks tagasivõetav samm; „Pole komponenti“ ei jäta dokumenti jälge.
 
 ## Hiljem (pole ajastatud)
 
-**Esimene kandidaat pärast v1.0:** terve plaadi võrdlus. Ühe `.pcbk` mõõtmised salvestatakse võrdlusmalliks ja sama mudeli teise plaadi näitu võrreldakse sellega samal jalal ja võrgul (kasutaja 2026-12-05, turuülevaade). Ülejäänud: mõõteriista otseühendus (seriaal, Bluetooth), KiCadi netlist ja skeemi eksport, andmelehtede otsing, telefoni abirakendus pildistamiseks, jälitamine läbi jadamisi detailide (kaitse, 0 Ω takisti, pool) koos järgmise võrguga, mõõdetud näitude värvikaart kogu plaadil, automaatne uuendaja, varundus või sünk (eraldi ADR), mitme joonistuse tugi ühele ühendusele, manused (andmelehe joonis komponendile).
+**Esimene kandidaat pärast v1.0:** terve plaadi võrdlus. Ühe `.pcbk` mõõtmised salvestatakse võrdlusmalliks ja sama mudeli teise plaadi näitu võrreldakse sellega samal jalal ja võrgul (kasutaja 2026-12-05, turuülevaade). Ülejäänud: mõõteriista otseühendus (seriaal, Bluetooth), KiCadi netlist ja skeemi eksport, andmelehtede otsing, telefoni abirakendus pildistamiseks, jälitamine läbi jadamisi detailide (kaitse, 0 Ω takisti, pool) koos järgmise võrguga, mõõdetud näitude värvikaart kogu plaadil, automaatne uuendaja, varundus või sünk (eraldi ADR), mitme joonistuse tugi ühele ühendusele, manused (andmelehe joonis komponendile), AI otseühendus (MCP), äpi oma tekstituvastus (OCR) ja AI ettepanekud ühendustele ([ADR-007](adr/ADR-007-ai-kasutaja-enda-vestluses.md)).

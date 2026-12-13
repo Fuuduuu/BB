@@ -1,6 +1,6 @@
 # ADR-003: Frontend ja backend eraldi: kohalik mootor lepingu taga ja Rusti host
 
-**Staatus:** Vastu võetud (kasutaja otsus 2026-11-07), versioon 2 (muudetud pärast GPT ja Gemini ülevaatust)
+**Staatus:** Vastu võetud (kasutaja otsus 2026-11-07), versioon 2 (muudetud pärast GPT ja Gemini ülevaatust); AI osa (tabeli rida 4, hosti AI võtmed ja võrgupäringud) asendab [ADR-007](ADR-007-ai-kasutaja-enda-vestluses.md)
 **Kuupäev:** 2026-11-07
 **Otsustaja:** kasutaja
 **Täpsustab:** [ADR-002](ADR-002-typescript-tauri.md) (tehnoloogia jääb samaks: TypeScript, React, Tauri 2, SQLite)

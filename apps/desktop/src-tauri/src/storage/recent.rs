@@ -1,4 +1,6 @@
-use super::{absolute, display_path, PendingFile, Reason, StorageErrorDto, StorageResult};
+use super::{
+    absolute, display_path, same_project_path, PendingFile, Reason, StorageErrorDto, StorageResult,
+};
 use chrono::{DateTime, FixedOffset, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use std::{fs, io::ErrorKind, path::Path};
@@ -64,7 +66,7 @@ pub(super) fn add(
 ) -> StorageResult<()> {
     let path = path_string(path)?;
     let mut entries = load(app_data)?;
-    entries.retain(|entry| entry.path != path);
+    entries.retain(|entry| !same_project_path(Path::new(&entry.path), Path::new(&path)));
     entries.insert(
         0,
         RecentDto {
@@ -86,7 +88,7 @@ pub(super) fn remove(app_data: &Path, path: &Path) -> StorageResult<()> {
     let path = path_string(path)?;
     let mut entries = load(app_data)?;
     let before = entries.len();
-    entries.retain(|entry| entry.path != path);
+    entries.retain(|entry| !same_project_path(Path::new(&entry.path), Path::new(&path)));
     if entries.len() == before {
         return Ok(());
     }

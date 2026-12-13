@@ -67,25 +67,25 @@ impl ProjectStore {
         let Some((session, id, variant)) = route(path_and_query) else {
             return PhotoResponse::missing();
         };
-        let Ok(sessions) = self.sessions() else {
+        let Some(entry) = self.latest_session(&session) else {
             return PhotoResponse::missing();
         };
-        let Ok(order) = self.session_order.lock() else {
+        let Ok(slot) = entry.db.lock() else {
             return PhotoResponse::missing();
         };
-        if order.last() != Some(&session) {
-            return PhotoResponse::missing();
-        }
-        let Some(db) = sessions.get(&session) else {
+        let Some(db) = slot.as_ref() else {
             return PhotoResponse::missing();
         };
         let selected = db.conn.query_row(
             "SELECT mime,bytes FROM photos WHERE id=?1 AND (variant=?2 OR (?2='display' AND variant='original')) ORDER BY CASE WHEN variant=?2 THEN 0 ELSE 1 END LIMIT 1",
             params![id, variant], |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?)),
         ).optional();
-        // The query owns the response bytes; image traversal needs neither lock.
-        drop(order);
-        drop(sessions);
+        // The query owns the response bytes. The latest session can have
+        // changed during the DB read, which does not hold the session table.
+        drop(slot);
+        if self.latest_session(&session).is_none() {
+            return PhotoResponse::missing();
+        }
         match selected {
             Ok(Some((mime, mut bytes))) if matches!(mime.as_str(), "image/jpeg" | "image/png") => {
                 if variant == "display" {

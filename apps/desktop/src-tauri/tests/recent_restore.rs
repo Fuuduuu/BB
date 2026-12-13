@@ -410,3 +410,34 @@ fn save_backup_restore_on_long_estonian_path() {
         }
     }
 }
+
+#[cfg(windows)]
+#[test]
+fn windows_path_alias_matches_active_session_and_recent() {
+    let f = Fixture::new();
+    let source = f.create("Töökoja.pcbk");
+    let path = Path::new(&source.path);
+    let alias = path.with_file_name("TÖÖKOJA.PCBK");
+    assert!(alias.is_file());
+    assert_eq!(f.store.open(&alias).unwrap_err().reason, Reason::Locked);
+
+    f.store
+        .recent_add(path, "Töökoja", PROJECT_ID, Some(&source.file_id))
+        .unwrap();
+    let recent_file = f.app_data.join("recent.json");
+    let mut previous = read_json(&recent_file);
+    previous[0]["path"] = Value::String(format!(r"\\?\{}", alias.display()));
+    fs::write(&recent_file, serde_json::to_vec(&previous).unwrap()).unwrap();
+
+    f.store
+        .recent_add(path, "Töökoja uus nimi", PROJECT_ID, Some(&source.file_id))
+        .unwrap();
+    let list = f.store.recent_list().unwrap();
+    assert_eq!(list.len(), 1, "same path must only have one recent entry");
+    assert_eq!(list[0].path, source.path);
+    assert_eq!(list[0].name, "Töökoja uus nimi");
+
+    fs::write(&recent_file, serde_json::to_vec(&previous).unwrap()).unwrap();
+    f.store.recent_remove(path).unwrap();
+    assert!(f.store.recent_list().unwrap().is_empty());
+}

@@ -53,6 +53,9 @@ impl From<std::io::Error> for StorageErrorDto {
                 _ => Reason::Unknown,
             }
         };
+        if let (Reason::Unknown, Some(code)) = (reason, error.raw_os_error()) {
+            log::warn!("Unknown storage error: OS code {code}");
+        }
         Self::new(reason)
     }
 }
@@ -66,7 +69,10 @@ impl From<rusqlite::Error> for StorageErrorDto {
                 ErrorCode::ReadOnly | ErrorCode::PermissionDenied => Reason::ReadOnly,
                 ErrorCode::DiskFull => Reason::DiskFull,
                 ErrorCode::NotADatabase | ErrorCode::DatabaseCorrupt => Reason::NotProject,
-                _ => Reason::Unknown,
+                _ => {
+                    log::warn!("Unknown storage error: SQLite code {}", code.extended_code);
+                    Reason::Unknown
+                }
             },
             _ => Reason::Unknown,
         };

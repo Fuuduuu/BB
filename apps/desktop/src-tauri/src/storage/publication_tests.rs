@@ -313,3 +313,84 @@ fn exclusive_publish_treats_sidecar_as_taken() {
     assert_reopened(&store, &bystander, "project-c", &other_id, "Independent C");
     assert_no_parked_files(dir.path());
 }
+
+#[cfg(windows)]
+#[test]
+fn confirmed_replace_closes_target_before_publish() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target.pcbk");
+    fs::write(&target, b"before").unwrap();
+    let token = replace_token(&target).unwrap().unwrap();
+
+    let pending = PendingFile::unique(&target).unwrap();
+    fs::write(pending.path(), b"after").unwrap();
+    BEFORE_REPLACE.with(|slot| {
+        slot.replace(Some(Box::new(|path| {
+            fs::OpenOptions::new().read(true).share_mode(0).open(path)?;
+            Ok(())
+        })));
+    });
+    let outcome = pending.publish_confirmed(&target, &token);
+    let bytes = fs::read(&target).unwrap();
+    if outcome.is_err() {
+        assert_eq!(bytes, b"before");
+    }
+    outcome.expect("confirmation handle must be closed before exclusive open in publish hook");
+    assert_eq!(bytes, b"after");
+    assert_no_parked_files(dir.path());
+
+    let token = replace_token(&target).unwrap().unwrap();
+    let pending = PendingFile::unique(&target).unwrap();
+    fs::write(pending.path(), b"unpublished").unwrap();
+    BEFORE_REPLACE.with(|slot| {
+        slot.replace(Some(Box::new(|_| {
+            Err(StorageErrorDto::new(Reason::Locked))
+        })));
+    });
+    assert_eq!(
+        pending
+            .publish_confirmed(&target, &token)
+            .unwrap_err()
+            .reason,
+        Reason::Locked
+    );
+    assert_eq!(fs::read(&target).unwrap(), b"after");
+    assert_no_parked_files(dir.path());
+}
+
+#[cfg(any(windows, unix))]
+#[test]
+fn confirmed_replace_rejects_changed_file_identity() {
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("target.pcbk");
+    let other = dir.path().join("new-target.pcbk");
+    fs::write(&target, b"first").unwrap();
+    let original = fs::metadata(&target).unwrap();
+    let token = replace_token(&target).unwrap().unwrap();
+    fs::write(&other, b"other").unwrap();
+    fs::File::options()
+        .write(true)
+        .open(&other)
+        .unwrap()
+        .set_modified(original.modified().unwrap())
+        .unwrap();
+    fs::rename(&other, &target).unwrap();
+    let replacement = fs::metadata(&target).unwrap();
+    assert_eq!(replacement.len(), original.len());
+    assert_eq!(
+        replacement.modified().unwrap(),
+        original.modified().unwrap()
+    );
+
+    let shm = sidecar(&target, "-shm");
+    fs::write(&shm, b"replacement SHM").unwrap();
+    let pending = PendingFile::unique(&target).unwrap();
+    fs::write(pending.path(), b"copy data").unwrap();
+    let error = pending.publish_confirmed(&target, &token).unwrap_err();
+    assert_eq!(error.reason, Reason::PathTaken);
+    assert_eq!(fs::read(&target).unwrap(), b"other");
+    assert_eq!(fs::read(&shm).unwrap(), b"replacement SHM");
+    assert_no_parked_files(dir.path());
+}

@@ -66,11 +66,11 @@ fn copy_falls_back_to_memory_when_source_missing() {
     // Windows SQLite keeps an open file from being unlinked. Point this
     // session at a genuinely absent path to exercise the same I/O failure.
     store
-        .sessions()
-        .unwrap()
-        .get_mut(&opened.session)
-        .unwrap()
-        .path = missing;
+        .with_session(&opened.session, |db| {
+            db.path = missing;
+            Ok(())
+        })
+        .unwrap();
     let doc = r#"{"format_version":1,"rev":3,"name":"Rescued"}"#;
     let view = r#"{"navigatorWidth":320}"#;
     let journal = [JournalDto {

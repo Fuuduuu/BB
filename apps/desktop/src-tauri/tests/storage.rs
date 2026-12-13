@@ -33,6 +33,87 @@ fn create(store: &ProjectStore, path: &Path) -> String {
         .session
 }
 #[test]
+fn desktop_file_work_releases_session_table_while_busy() {
+    use pcbk_desktop::storage::Clock;
+    use std::{
+        sync::{mpsc, Arc, Mutex},
+        thread,
+        time::Duration,
+    };
+
+    type Gate = (mpsc::Sender<()>, mpsc::Receiver<()>);
+    struct PausedClock(Mutex<Option<Gate>>);
+    impl Clock for PausedClock {
+        fn now(&self) -> chrono::DateTime<chrono::FixedOffset> {
+            let gate = self.0.lock().unwrap().take();
+            if let Some((entered, release)) = gate {
+                entered.send(()).unwrap();
+                release.recv().unwrap();
+            }
+            SystemClock.now()
+        }
+    }
+
+    let dir = tempfile::tempdir().unwrap();
+    let clock = Arc::new(PausedClock(Mutex::new(None)));
+    let store = ProjectStore::new(dir.path().join("app-data"), clock.clone());
+    let a = store
+        .create(&dir.path().join("a.pcbk"), "a", &doc(0))
+        .unwrap()
+        .session;
+    let b = store
+        .create(&dir.path().join("b.pcbk"), "b", &doc(0))
+        .unwrap()
+        .session;
+    let (entered, busy) = mpsc::channel();
+    let (release, paused) = mpsc::channel();
+    *clock.0.lock().unwrap() = Some((entered, paused));
+
+    let (store, a, b) = (&store, a.as_str(), b.as_str());
+    thread::scope(move |scope| {
+        let backup = scope.spawn(move || store.backup_full(a));
+        busy.recv_timeout(Duration::from_secs(5)).unwrap();
+
+        let (a_started, a_start) = mpsc::channel();
+        let (a_done, a_result) = mpsc::channel();
+        let (b_done, b_result) = mpsc::channel();
+        scope.spawn(move || {
+            a_started.send(()).unwrap();
+            a_done.send(store.save(a, 0, 1, &doc(1), &[])).unwrap();
+        });
+        a_start.recv_timeout(Duration::from_secs(5)).unwrap();
+        scope.spawn(move || {
+            b_done.send(store.save(b, 0, 1, &doc(1), &[])).unwrap();
+        });
+
+        let b_while_busy = b_result.recv_timeout(Duration::from_secs(2));
+        let a_while_busy = a_result.recv_timeout(Duration::from_millis(100));
+        release.send(()).unwrap();
+        backup.join().unwrap().unwrap();
+
+        if matches!(b_while_busy, Err(mpsc::RecvTimeoutError::Timeout)) {
+            b_result
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap()
+                .unwrap();
+        }
+        if matches!(a_while_busy, Err(mpsc::RecvTimeoutError::Timeout)) {
+            a_result
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap()
+                .unwrap();
+        }
+        assert!(
+            matches!(b_while_busy, Ok(Ok(()))),
+            "B must save while A is blocked on its full backup: {b_while_busy:?}"
+        );
+        assert!(
+            matches!(a_while_busy, Err(mpsc::RecvTimeoutError::Timeout)),
+            "A's save must wait for A's backup: {a_while_busy:?}"
+        );
+    });
+}
+#[test]
 fn create_open_save_roundtrip() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("board.pcbk");
@@ -392,4 +473,64 @@ fn file_becoming_read_only_rejects_save_and_preserves_document() {
     let reopened = store.open(&path).unwrap();
     assert_eq!(reopened.doc_json, doc(0));
     store.close(&reopened.session).unwrap();
+}
+
+#[test]
+fn unknown_storage_error_logs_numeric_code_without_path() {
+    use pcbk_desktop::storage::StorageErrorDto;
+    use std::{cell::RefCell, io};
+
+    thread_local! {
+        static MESSAGES: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    }
+
+    struct Capture;
+    impl log::Log for Capture {
+        fn enabled(&self, _: &log::Metadata<'_>) -> bool {
+            true
+        }
+
+        fn log(&self, record: &log::Record<'_>) {
+            MESSAGES.with_borrow_mut(|messages| messages.push(record.args().to_string()));
+        }
+
+        fn flush(&self) {}
+    }
+
+    static LOGGER: Capture = Capture;
+    log::set_logger(&LOGGER).unwrap();
+    log::set_max_level(log::LevelFilter::Warn);
+
+    const TEST_PATH: &str = "/projects/do-not-log.pcbk";
+    const OS_CODE: i32 = 123_456;
+    let sqlite_code = rusqlite::ffi::SQLITE_CONSTRAINT_PRIMARYKEY;
+    let os_error = StorageErrorDto::from(io::Error::from_raw_os_error(OS_CODE));
+    let sqlite_error = StorageErrorDto::from(rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(sqlite_code),
+        Some(format!("Could not save {TEST_PATH}")),
+    ));
+    let path_only_error = StorageErrorDto::from(io::Error::other(TEST_PATH));
+    for error in [os_error, sqlite_error, path_only_error] {
+        assert_eq!(error.reason, Reason::Unknown);
+        assert_eq!(error.actual_rev, None);
+    }
+
+    let expected_os = format!("Unknown storage error: OS code {OS_CODE}");
+    let expected_sqlite = format!("Unknown storage error: SQLite code {sqlite_code}");
+    MESSAGES.with_borrow(|messages| {
+        assert!(
+            messages
+                .iter()
+                .all(|message| !message.contains("do-not-log.pcbk")),
+            "storage diagnostics disclosed the fixture file name"
+        );
+        assert!(
+            messages.contains(&expected_os),
+            "missing numeric OS code in the storage diagnostics"
+        );
+        assert!(
+            messages.contains(&expected_sqlite),
+            "missing extended SQLite code in the storage diagnostics"
+        );
+    });
 }

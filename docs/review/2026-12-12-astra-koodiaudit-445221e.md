@@ -58,8 +58,6 @@ Astra tegi seitsmeosalise koodiauditi alusel `445221e` (`v0.10.0` kood koos M4 �
   - 2/03: joonduse mõõtkavaküsimus ei kirjuta üle pööret ega nihet.
   - 2/04: keskpadjandita QFN-i saab uuesti paigutada.
   - 2/07: juhtmejoonis kaob, kui korpus muutub alaks.
-  - 7/09: tootekood ei impordi testikausta ega kasuta muutujaga `import()`.
-  - 7/13: `.spec.ts` ühiktest käivitub või keelatakse.
 - **2b · Mõõtmised, võrgud ja remont (A).**
   - 4/05: remondi lisamine ja eemaldamine kasutavad sama järjestusreeglit.
   - 4/06: jala ja võrgu ajaloos on aegunud ja kustutatud kontakti märgid.
@@ -111,8 +109,10 @@ Samas: 1/03 jala eemaldamine vahetatud `padMap`-iga annab padjandile vale jala. 
   - 7/06: muudetav võrguvahemälu;
   - 7/07: vaatehoidla mitteserialiseeritavad väärtused;
   - 7/08: tööriist ilma käsuta osalises koostes;
+  - 7/09: tootekood ei impordi testikausta ega kasuta muutujaga `import()` (osast 2 välja, kasutaja 2026-12-14);
   - 7/10: `features/ui.ts` jääb API kontrollist välja;
   - 7/12: registri skeem vs käsu nimi;
+  - 7/13: `.spec.ts` ühiktest käivitub või keelatakse (osast 2 välja, kasutaja 2026-12-14);
   - 7/14: katvus ilma `index.ts`-ita.
 - **Kuva ja äärmuslik sisend.**
   - 2/06: nähtamatu märk tähises;

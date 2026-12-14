@@ -171,7 +171,14 @@ test('second open of the same file is locked until the first project closes', as
 });
 test('open shows last save time, not open time', async () => {
   vi.setSystemTime(new Date('2026-11-08T09:00:00Z'));
-  const { engine, projects, path, statuses } = await projectSetup();
+  const { engine, projects, path, statuses } = await projectSetup({
+    wrap: (repo) => ({
+      ...repo,
+      async open(path) {
+        return { ...(await repo.open(path)), backupFailed: true };
+      },
+    }),
+  });
   const savedAt = '2026-11-08T10:00:00.000Z';
   vi.setSystemTime(new Date(savedAt));
   engine.execute('demo.rename', { name: 'Saved' });
@@ -181,7 +188,13 @@ test('open shows last save time, not open time', async () => {
   vi.setSystemTime(new Date('2026-11-08T13:00:00Z'));
   const opened = await projects.open({ path });
   expect(opened).toMatchObject({ ok: true, value: { name: 'Saved' } });
-  expect(statuses.at(-1)).toMatchObject({ state: 'saved', rev: 1, at: savedAt });
+  expect(statuses.at(-1)).toMatchObject({
+    state: 'saved',
+    rev: 1,
+    at: savedAt,
+    backupFailed: true,
+    backupFailedOnOpen: true,
+  });
 });
 test('discard releases the repository session without saving', async () => {
   const { engine, host, projects, memory, store, path } = await projectSetup();

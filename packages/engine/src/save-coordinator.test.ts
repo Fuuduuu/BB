@@ -11,6 +11,60 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+test('automatic_backup_warning_stays_until_next_successful_backup', async () => {
+  let releaseLateWrite!: () => void;
+  let markLateWriteStarted!: () => void;
+  const lateWrite = new Promise<void>((resolve) => {
+    releaseLateWrite = resolve;
+  });
+  const lateWriteStarted = new Promise<void>((resolve) => {
+    markLateWriteStarted = resolve;
+  });
+  const { engine, host, projects, statuses, store, path } = await projectSetup({
+    wrap: (repo) => ({
+      ...repo,
+      async save(req) {
+        if (req.rev === 3) {
+          markLateWriteStarted();
+          await lateWrite;
+        }
+        await repo.save(req);
+        return { backupFailed: req.rev !== 2 };
+      },
+    }),
+  });
+  const sessionId = host.current()!.sessionId;
+  engine.execute('demo.rename', { name: 'Salvestatud hoiatusega' });
+  expect((await projects.flush()).ok).toBe(true);
+  expect(store.files.get(path)!.doc).toMatchObject({ name: 'Salvestatud hoiatusega', rev: 1 });
+  expect.soft(statuses.at(-1)).toMatchObject({ state: 'saved', rev: 1, backupFailed: true });
+
+  projects.saveView({
+    navigatorWidth: 320,
+    navigatorOpen: true,
+    navigatorTab: 'components',
+    contextWidth: 340,
+    contextOpen: true,
+  });
+  expect((await projects.flush()).ok).toBe(true);
+  expect.soft(statuses.at(-1)).toMatchObject({ state: 'saved', rev: 1, backupFailed: true });
+
+  engine.execute('demo.rename', { name: 'Varukoopia õnnestus' });
+  expect((await projects.flush()).ok).toBe(true);
+  expect(statuses.at(-1)).toMatchObject({ state: 'saved', rev: 2 });
+  expect(statuses.at(-1)).not.toHaveProperty('backupFailed');
+
+  engine.execute('demo.rename', { name: 'Eelmise seansi salvestus' });
+  const flushing = projects.flush();
+  await lateWriteStarted;
+  const notifications = statuses.length;
+  host.load('replacement', host.current()!.doc, false);
+  releaseLateWrite();
+  expect(await flushing).toEqual({ ok: false, error: { code: 'stale_session' } });
+  expect(statuses).toHaveLength(notifications);
+  expect(engine.snapshot().sessionId).not.toBe(sessionId);
+});
+
 test('saves 1.5 s after the last command', async () => {
   const { engine, projects, memory, store, path } = await projectSetup();
   engine.execute('demo.rename', { name: 'First' });

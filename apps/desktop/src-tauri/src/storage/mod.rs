@@ -45,6 +45,13 @@ pub struct OpenedProjectDto {
     pub format_version: u32,
     pub read_only: bool,
     pub saved_at: String,
+    pub backup_failed: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export, export_to = "../../../../packages/adapters/src/bindings/")]
+pub struct SaveProjectResultDto {
+    pub backup_failed: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -88,6 +95,7 @@ struct Session {
     db: Mutex<Option<db::ProjectDb>>,
     retired: AtomicBool,
     backup_lock: Arc<Mutex<()>>,
+    backup_retry: backup::BackupRetry,
 }
 
 impl Session {
@@ -304,12 +312,16 @@ impl ProjectStore {
     }
 
     fn register(&self, db: db::ProjectDb, generation: u64) -> StorageResult<OpenedProjectDto> {
-        let opened = db.describe(uuid::Uuid::new_v4().to_string())?;
+        let mut opened = db.describe(uuid::Uuid::new_v4().to_string())?;
         if !db.read_only {
-            let lock = self.backup_lock(&opened.project_id)?;
-            let _guard = storage_lock(&lock)?;
-            if let Err(error) = backup::daily(&self.state.app_data, &db, self.state.clock.now()) {
+            let backup_result = (|| {
+                let lock = self.backup_lock(&opened.project_id)?;
+                let _guard = storage_lock(&lock)?;
+                backup::daily(&self.state.app_data, &db, self.state.clock.now())
+            })();
+            if let Err(error) = backup_result {
                 log::warn!("Project backup after open failed: {error:?}");
+                opened.backup_failed = true;
             }
         }
         self.register_opened(db, opened, generation)
@@ -326,6 +338,7 @@ impl ProjectStore {
             db: Mutex::new(Some(db)),
             retired: AtomicBool::new(false),
             backup_lock: self.backup_lock(&opened.project_id)?,
+            backup_retry: backup::BackupRetry::new(opened.backup_failed),
         };
         let mut sessions = self.sessions()?;
         if sessions.generation != generation {
@@ -406,18 +419,22 @@ impl ProjectStore {
         rev: i64,
         doc_json: &str,
         journal: &[JournalDto],
-    ) -> StorageResult<()> {
+    ) -> StorageResult<SaveProjectResultDto> {
         let entry = self.session(session)?;
         entry.with_db(|db| {
             db.save(base_rev, rev, doc_json, journal)?;
             let backup_result = (|| {
                 let _guard = storage_lock(&entry.backup_lock)?;
-                backup::after_save(&self.state.app_data, db, self.state.clock.now())
+                backup::after_save(
+                    &self.state.app_data,
+                    db,
+                    self.state.clock.now(),
+                    entry.backup_retry.pending(),
+                )
             })();
-            if let Err(error) = backup_result {
-                log::warn!("Project backup after save failed: {error:?}");
-            }
-            Ok(())
+            Ok(SaveProjectResultDto {
+                backup_failed: entry.backup_retry.finish_save(backup_result),
+            })
         })
     }
     pub fn save_view(&self, session: &str, view_json: &str) -> StorageResult<()> {

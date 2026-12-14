@@ -90,6 +90,7 @@ fn copy_replace_ignores_stale_journal_of_replaced_file() {
         reopen(&f, &source_path, ("project-copy-source", "Lähteplaat B", 0)),
         source.file_id
     );
+    assert_eq!(fs::read(&bystander_path).unwrap(), bystander_bytes);
     assert_eq!(
         reopen(
             &f,
@@ -98,7 +99,6 @@ fn copy_replace_ignores_stale_journal_of_replaced_file() {
         ),
         bystander.file_id
     );
-    assert_eq!(fs::read(&bystander_path).unwrap(), bystander_bytes);
     assert!(!journal_path(&dest).exists());
     assert!(!fs::read_dir(f.path("")).unwrap().any(|entry| {
         entry

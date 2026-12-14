@@ -15,7 +15,9 @@ export function createMemoryRepository(store?: MemoryStore): {
     create(req: import("@pcbk/engine").CreateProjectReq): Promise<import("@pcbk/engine").OpenedProject>;
     open(path: string): Promise<import("@pcbk/engine").OpenedProject>;
     recordRecent?(project: import("@pcbk/engine").OpenedProject, name: string): Promise<void>;
-    save(req: import("@pcbk/engine").SaveReq): Promise<void>;
+    save(req: import("@pcbk/engine").SaveReq): Promise<{
+        backupFailed: boolean;
+    } | void>;
     saveView(session: string, view: ViewState): Promise<void>;
     copy(req: import("@pcbk/engine").CopyProjectReq): Promise<import("@pcbk/engine").OpenedProject & {
         fromMemory: boolean;

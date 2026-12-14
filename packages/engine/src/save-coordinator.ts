@@ -56,6 +56,7 @@ export function createSaveCoordinator(opts: {
   sessionId: string;
   baseRev: number;
   savedAt?: string;
+  backupFailedOnOpen?: true;
   view: ViewState | null;
   needsSave?: boolean;
   readOnly?: boolean;
@@ -64,6 +65,7 @@ export function createSaveCoordinator(opts: {
 }) {
   const timing = saveTiming(opts.timing);
   let baseRev = opts.baseRev;
+  let backupFailure: 'open' | 'save' | undefined = opts.backupFailedOnOpen ? 'open' : undefined;
   let force = opts.needsSave ?? false;
   let view = opts.view ? copyView(opts.view) : null;
   let viewVersion = 0;
@@ -80,7 +82,15 @@ export function createSaveCoordinator(opts: {
   const dirty = () =>
     active() && (force || opts.host.current()!.rev !== baseRev || viewVersion !== savedViewVersion);
   const publish = (status: SaveStatus) => {
-    if (active()) opts.onStatus(sealTree({ ...status, sessionId: opts.sessionId }));
+    if (!active()) return;
+    opts.onStatus(
+      sealTree({
+        ...status,
+        sessionId: opts.sessionId,
+        ...(backupFailure ? { backupFailed: true } : {}),
+        ...(backupFailure === 'open' ? { backupFailedOnOpen: true } : {}),
+      }),
+    );
   };
   const cancelTimers = () => {
     clearTimeout(debounce);
@@ -120,13 +130,14 @@ export function createSaveCoordinator(opts: {
       if (force || current.rev !== baseRev) {
         const journal = opts.host.drainJournal();
         try {
-          await opts.repo.save({
+          const result = await opts.repo.save({
             session: opts.session,
             baseRev,
             rev: current.rev,
             doc: current.doc,
             journal,
           });
+          if (result) backupFailure = result.backupFailed ? 'save' : undefined;
           baseRev = current.rev;
           force = false;
         } catch (error) {

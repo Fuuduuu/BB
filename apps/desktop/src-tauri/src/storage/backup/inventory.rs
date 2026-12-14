@@ -142,25 +142,31 @@ pub(super) fn restorable(
     Ok(result)
 }
 
-pub(super) fn prune(dir: &Path) -> StorageResult<()> {
+pub(super) fn prune(
+    dir: &Path,
+    keep_full: Option<&str>,
+    keep_doc: Option<&str>,
+) -> StorageResult<()> {
     let files = inventory(dir)?;
     let valid = restorable(&files)?;
     let docs = valid
         .iter()
         .filter_map(|(file, base)| base.as_deref().map(|base| (*file, base)));
-    let required_bases = docs
-        .clone()
-        .take(BACKUP_KEEP)
-        .map(|(_, base)| base)
-        .collect::<HashSet<_>>();
-    for (file, _) in docs.skip(BACKUP_KEEP) {
-        fs::remove_file(&file.path)?;
+    let mut required_bases = HashSet::new();
+    for (index, (file, base)) in docs.enumerate() {
+        if index < BACKUP_KEEP || keep_doc == Some(file.name.as_str()) {
+            required_bases.insert(base);
+        } else {
+            fs::remove_file(&file.path)?;
+        }
     }
     for file in files
         .iter()
         .filter(|file| file.kind == BackupKind::Full)
         .skip(BACKUP_KEEP)
-        .filter(|file| !required_bases.contains(file.name.as_str()))
+        .filter(|file| {
+            keep_full != Some(file.name.as_str()) && !required_bases.contains(file.name.as_str())
+        })
     {
         fs::remove_file(&file.path)?;
     }

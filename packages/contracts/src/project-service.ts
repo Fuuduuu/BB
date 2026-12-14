@@ -3,11 +3,12 @@ import type { Unsubscribe } from './document-engine';
 import type { EngineError, StorageReason } from './errors';
 import type { Result } from './result';
 
-export type SaveStatus =
+export type SaveStatus = (
   | { state: 'saved'; rev: number; at: string }
   | { state: 'pending' }
   | { state: 'saving' }
-  | { state: 'error'; reason: StorageReason };
+  | { state: 'error'; reason: StorageReason }
+) & { backupFailed?: true; backupFailedOnOpen?: true };
 
 export type BoardView = { zoom: number; pan: Vec2 };
 

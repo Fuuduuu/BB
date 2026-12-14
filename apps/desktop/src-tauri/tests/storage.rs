@@ -104,7 +104,7 @@ fn desktop_file_work_releases_session_table_while_busy() {
                 .unwrap();
         }
         assert!(
-            matches!(b_while_busy, Ok(Ok(()))),
+            matches!(b_while_busy, Ok(Ok(_))),
             "B must save while A is blocked on its full backup: {b_while_busy:?}"
         );
         assert!(

@@ -49,6 +49,7 @@ export const et: {
         exists: string;
         not_project: string;
         too_new: string;
+        backup_missing_photo: string;
         unsupported_image: string;
         image_too_large: string;
         corrupt_image: string;
@@ -144,6 +145,8 @@ export const et: {
     readonly save: {
         readonly saving: "Salvestan…";
         readonly saved: (time: string) => string;
+        readonly backupFailed: "Salvestatud, aga varukoopiat ei saanud teha.";
+        readonly openBackupFailed: "Avatud, aga varukoopiat ei saanud teha.";
         readonly failed: (why: string) => string;
         readonly closeTitle: (why: string) => string;
         readonly copyFailed: (why: string) => string;

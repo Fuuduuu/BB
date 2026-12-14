@@ -11,6 +11,7 @@ export type StorageReason =
   | 'not_project'
   | 'too_new'
   | 'stale_rev'
+  | 'backup_missing_photo'
   | 'unsupported_image'
   | 'image_too_large'
   | 'corrupt_image'

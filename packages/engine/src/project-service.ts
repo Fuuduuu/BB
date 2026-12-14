@@ -195,6 +195,7 @@ export function createProjectService(opts: {
         sessionId,
         baseRev,
         savedAt: opened.savedAt,
+        backupFailedOnOpen: opened.backupFailed,
         needsSave,
         view: opened.view,
         readOnly: opened.readOnly,

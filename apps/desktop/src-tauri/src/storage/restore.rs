@@ -1,5 +1,5 @@
 use super::{
-    backup::{install_new, DocumentBackup},
+    backup::{check_photo_originals, install_new, DocumentBackup},
     copy::replace_snapshot,
     db::ProjectDb,
     sidecars, OpenedProjectDto, PendingFile, Reason, StorageErrorDto, StorageResult,
@@ -128,7 +128,7 @@ pub(super) fn write(app_data: &Path, backup: &Path, dest: &Path) -> StorageResul
     let mut db = ProjectDb::open(pending.path())?;
     let original = db.describe(String::new())?;
     db.conn.execute("INSERT INTO meta(key,value) VALUES('file_id',?1) ON CONFLICT(key) DO UPDATE SET value=excluded.value", [uuid::Uuid::new_v4().to_string()])?;
-    if let Some(doc) = doc {
+    let doc_json = if let Some(doc) = doc {
         let doc_json = doc.doc.to_string();
         let view_json = doc.view.map(|view| view.to_string());
         let tx = db.conn.transaction()?;
@@ -137,13 +137,17 @@ pub(super) fn write(app_data: &Path, backup: &Path, dest: &Path) -> StorageResul
             return Err(StorageErrorDto::new(Reason::NotProject));
         }
         tx.commit()?;
-    }
+        doc_json
+    } else {
+        original.doc_json
+    };
     let integrity: String = db
         .conn
         .query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
     if integrity != "ok" {
         return Err(StorageErrorDto::new(Reason::NotProject));
     }
+    check_photo_originals(&db.conn, &doc_json)?;
     drop(db);
     publish(pending, dest)
 }
@@ -209,6 +213,104 @@ mod tests {
         assert_eq!(error, StorageErrorDto::new(Reason::Exists));
         assert!(fs::read(&dest).unwrap() == before, "restored file changed");
         assert_eq!(fs::read(&journal).unwrap(), b"late sidecar");
+    }
+
+    #[test]
+    fn restore_checks_referenced_photos_before_publication() {
+        const PNG: &[u8] = &[
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1,
+            8, 4, 0, 0, 0, 181, 28, 12, 2, 0, 0, 0, 11, 73, 68, 65, 84, 120, 218, 99, 100, 248, 15,
+            0, 1, 5, 1, 1, 39, 24, 227, 102, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+        ];
+        let dir = tempfile::tempdir().unwrap();
+        let store = ProjectStore::new(dir.path().join("app-data"), Arc::new(SystemClock));
+        let source = dir.path().join("source.pcbk");
+        let opened = store
+            .create(
+                &source,
+                "synthetic",
+                r#"{"format_version":1,"rev":0,"photos":[]}"#,
+            )
+            .unwrap();
+        store.backup_full(&opened.session).unwrap();
+        let base = store.backups(&opened.project_id).unwrap().remove(0);
+        let donor = Path::new(&base.file);
+        let photo = store
+            .import_photo_bytes(&opened.session, PNG, "photo-a", "Plaat")
+            .unwrap();
+        let doc = serde_json::json!({"format_version":1,"rev":1,"photos":[photo]});
+        store
+            .save(&opened.session, 0, 1, &doc.to_string(), &[])
+            .unwrap();
+        store.close(&opened.session).unwrap();
+
+        let intact_full = donor.with_file_name("intact.pcbk");
+        let incomplete_full = donor.with_file_name("incomplete.pcbk");
+        fs::copy(&source, &intact_full).unwrap();
+        fs::copy(&source, &incomplete_full).unwrap();
+        rusqlite::Connection::open(&incomplete_full)
+            .unwrap()
+            .execute(
+                "DELETE FROM photos WHERE id='photo-a' AND variant='original'",
+                [],
+            )
+            .unwrap();
+        let snapshot = |base: &Path, name: &str| {
+            let path = base.with_file_name(name);
+            let backup = DocumentBackup {
+                base: base.file_name().unwrap().to_str().unwrap().to_owned(),
+                rev: 1,
+                doc: doc.clone(),
+                view: None,
+            };
+            fs::write(&path, serde_json::to_vec(&backup).unwrap()).unwrap();
+            path
+        };
+        let intact_doc = snapshot(&intact_full, "intact.doc.json");
+        let incomplete_doc = snapshot(donor, "incomplete.doc.json");
+        let existing = dir.path().join("existing.pcbk");
+        fs::write(&existing, b"preexisting destination").unwrap();
+        for backup in [&incomplete_full, &incomplete_doc] {
+            let error = store.restore(backup, &existing).unwrap_err();
+            assert_eq!(error.reason, Reason::Exists);
+            assert_eq!(fs::read(&existing).unwrap(), b"preexisting destination");
+        }
+        for (index, backup) in [&intact_full, &intact_doc].into_iter().enumerate() {
+            let dest = dir.path().join(format!("intact-{index}.pcbk"));
+            let restored = store.restore(backup, &dest).unwrap();
+            store.close(&restored.session).unwrap();
+            let bytes: Vec<u8> = rusqlite::Connection::open(&dest)
+                .unwrap()
+                .query_row(
+                    "SELECT bytes FROM photos WHERE id='photo-a' AND variant='original'",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(bytes, PNG);
+        }
+
+        let mut outcomes = Vec::new();
+        for (index, backup) in [&incomplete_full, &incomplete_doc].into_iter().enumerate() {
+            let dest = dir.path().join(format!("incomplete-{index}.pcbk"));
+            let count = fs::read_dir(dir.path()).unwrap().count();
+            let reason = match store.restore(backup, &dest) {
+                Ok(restored) => {
+                    store.close(&restored.session).unwrap();
+                    Value::Null
+                }
+                Err(error) => serde_json::to_value(error.reason).unwrap(),
+            };
+            outcomes.push((
+                reason,
+                dest.exists(),
+                fs::read_dir(dir.path()).unwrap().count() == count,
+            ));
+        }
+        assert_eq!(
+            outcomes,
+            vec![(serde_json::json!("backup_missing_photo"), false, true); 2]
+        );
     }
 
     #[test]

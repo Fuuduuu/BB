@@ -32,6 +32,7 @@ export type OpenedProject = {
   formatVersion: number;
   readOnly: boolean;
   savedAt?: string;
+  backupFailed?: true;
   published?: PublishedProject;
 };
 export type CreateProjectReq = CreateReq & { projectId: string; doc: BoardDoc };
@@ -55,7 +56,7 @@ export interface ProjectRepository {
   create(req: CreateProjectReq): Promise<OpenedProject>;
   open(path: string): Promise<OpenedProject>;
   recordRecent?(project: OpenedProject, name: string): Promise<void>;
-  save(req: SaveReq): Promise<void>;
+  save(req: SaveReq): Promise<{ backupFailed: boolean } | void>;
   saveView(session: string, view: ViewState): Promise<void>;
   copy(req: CopyProjectReq): Promise<OpenedProject & { fromMemory: boolean }>;
   backupFull(session: string, reason: 'migration'): Promise<void>;

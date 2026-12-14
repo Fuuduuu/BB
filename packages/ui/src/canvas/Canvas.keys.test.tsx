@@ -439,3 +439,61 @@ test('canvas_tool_keys_respect_focused_panel_controls', () => {
     expect.anything(),
   );
 });
+
+test('pan_tool_arrow_keys_shift_the_focused_canvas', () => {
+  const bounds = vi
+    .spyOn(Element.prototype, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(0, 0, 600, 400));
+  const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(600);
+  const height = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400);
+  try {
+    for (const { sceneTransform, zoom } of [
+      { sceneTransform: 'none', zoom: 1 },
+      { sceneTransform: 'rot90', zoom: 2 },
+    ] as const) {
+      const onViewChange = vi.fn<CanvasProps['onViewChange']>();
+      const execute = vi.fn<CanvasProps['execute']>();
+      const current = snapshot();
+      const svg = setup({
+        sceneTransform,
+        view: { zoom, pan: { x: 10, y: 20 } },
+        snapshot: current,
+        onViewChange,
+        execute,
+      });
+      render(<button type="button">Panel action</button>);
+      svg.focus();
+      fireEvent.keyDown(svg, { key: 'h' });
+      const steps = [
+        { key: 'ArrowRight', pan: { x: 50, y: 20 } },
+        { key: 'ArrowDown', pan: { x: 50, y: 60 } },
+        { key: 'ArrowLeft', pan: { x: 10, y: 60 } },
+        { key: 'ArrowUp', pan: { x: 10, y: 20 } },
+        { key: 'ArrowUp', repeat: true, pan: { x: 10, y: -20 } },
+      ];
+      for (const { key, repeat, pan } of steps) {
+        expect(fireEvent.keyDown(svg, { key, repeat })).toBe(false);
+        expect(onViewChange).toHaveBeenLastCalledWith({ zoom, pan });
+      }
+      expect(onViewChange).toHaveBeenCalledTimes(steps.length);
+      for (const target of [
+        screen.getByRole('button', { name: 'Panel action' }),
+        screen.getByRole('button', { name: 'Dialog button' }),
+        screen.getByLabelText('Input'),
+      ]) {
+        target.focus();
+        expect(fireEvent.keyDown(target, { key: 'ArrowDown' })).toBe(true);
+      }
+      svg.focus();
+      fireEvent.keyDown(svg, { key: 'v' });
+      fireEvent.keyDown(svg, { key: 'ArrowRight' });
+      expect(onViewChange).toHaveBeenCalledTimes(steps.length);
+      expect(execute).not.toHaveBeenCalled();
+      cleanup();
+    }
+  } finally {
+    height.mockRestore();
+    width.mockRestore();
+    bounds.mockRestore();
+  }
+});

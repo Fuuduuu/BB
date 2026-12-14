@@ -126,8 +126,9 @@ describe('scene stage', () => {
       installScreenCtm(scene, [2.5 * a, 2.5 * b, 2.5 * c, 2.5 * d, 101, 57]);
       const actual = pointerWorld(scene, screen);
 
-      expect(actual.x).toBeCloseTo(anchor.x);
-      expect(actual.y).toBeCloseTo(anchor.y);
+      expect(actual).not.toBeNull();
+      expect(actual?.x).toBeCloseTo(anchor.x);
+      expect(actual?.y).toBeCloseTo(anchor.y);
     },
   );
 

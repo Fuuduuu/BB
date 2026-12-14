@@ -168,7 +168,7 @@ export function Canvas({
       deleteIds,
       coordinateSpace,
     );
-    const pan = createPanToolSpec(panByScreen);
+    const pan = createPanToolSpec(panByScreen, () => svg.current);
     return {
       select: select.create(),
       pan: pan.create(),
@@ -251,7 +251,7 @@ export function Canvas({
     specs: toolset.specs,
   });
 
-  function pointer(event: PointerEvent<HTMLDivElement>, panning: boolean): CanvasPointer {
+  function pointer(event: PointerEvent<HTMLDivElement>, panning: boolean): CanvasPointer | null {
     const screen = { x: event.clientX, y: event.clientY };
     const bounds = geometry.current;
     const view = viewRef.current;
@@ -264,7 +264,8 @@ export function Canvas({
           },
           surface,
         )
-      : pointerWorld(scene.current!, screen);
+      : pointerWorld(scene.current, screen);
+    if (!world) return null;
     return {
       screen,
       world,
@@ -292,6 +293,7 @@ export function Canvas({
         if (gesture.current || (event.button !== 0 && event.button !== 1)) return;
         const tool = event.button === 1 || space.current || peeking ? toolset.pan : active;
         const at = pointer(event, tool === toolset.pan);
+        if (!at) return;
         event.preventDefault();
         svg.current?.focus({ preventScroll: true });
         svg.current?.setPointerCapture(event.pointerId);
@@ -306,6 +308,10 @@ export function Canvas({
         if (peeking && down?.tool !== toolset.pan) return;
         const tool = down?.tool ?? active;
         const at = pointer(event, tool === toolset.pan);
+        if (!at) {
+          clearCanvasHover(coordinateSpace);
+          return;
+        }
         if (down) down.at = at;
         if (!down) trackCanvasHover(coordinateSpace, at.hit);
         tool.onPointerMove(at, api);
@@ -314,9 +320,14 @@ export function Canvas({
       onPointerUp={(event) => {
         const down = gesture.current;
         if (!down || down.pointerId !== event.pointerId) return;
+        const at = pointer(event, down.tool === toolset.pan);
+        if (down.interruptedTool || !at) {
+          cancel(active, true);
+          return;
+        }
         gesture.current = null;
         try {
-          down.tool.onPointerUp(pointer(event, down.tool === toolset.pan), api);
+          down.tool.onPointerUp(at, api);
         } finally {
           if (svg.current?.hasPointerCapture(event.pointerId)) {
             svg.current.releasePointerCapture(event.pointerId);

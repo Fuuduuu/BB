@@ -129,14 +129,17 @@ export function useCanvasContextMenu({
     const surface = scene.current;
     const container = viewport.current;
     if (!contextMenu || isGesturing() || !surface || !container) return;
-    return keyboardMenuContext(useSessionStore.getState(), contextMenu, api.snapshot(), () => {
-      const bounds = visibleCanvasBounds(container.getBoundingClientRect(), fitInsets);
-      const screen = lastScreen.current ?? {
-        x: bounds.left + bounds.width / 2,
-        y: bounds.top + bounds.height / 2,
-      };
-      return { screen, at: pointerWorld(surface, screen) };
-    });
+    const bounds = visibleCanvasBounds(container.getBoundingClientRect(), fitInsets);
+    const screen = lastScreen.current ?? {
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2,
+    };
+    const at = pointerWorld(surface, screen);
+    if (!at) return;
+    return keyboardMenuContext(useSessionStore.getState(), contextMenu, api.snapshot(), () => ({
+      screen,
+      at,
+    }));
   }, [api, contextMenu, fitInsets, isGesturing, scene, viewport]);
 
   const openFromKeyboard = useCallback(() => {
@@ -163,8 +166,9 @@ export function useCanvasContextMenu({
     const session = useSessionStore.getState();
     if (session.toolId !== 'select') return;
     const screen = screenPoint(event);
-    lastScreen.current = screen;
     const at = pointerWorld(scene.current, screen);
+    if (!at) return;
+    lastScreen.current = screen;
     const hit = api.hitIndex.query(at, viewRef.current.zoom);
     const hitSelection = selectionForHit(hit);
     const target = hitSelection.items[0];

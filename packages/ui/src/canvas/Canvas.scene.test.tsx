@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Vec2 } from '@pcbk/domain';
 import { afterEach, expect, test, vi } from 'vitest';
 import { snapshot } from '../../../client/src/__tests__/fakes';
@@ -57,6 +57,7 @@ function matrixOf(element: Element): Matrix {
 function installCtm(element: SVGElement): void {
   // jsdom has no SVG layout; derive the full CTM from the real rendered ancestor groups.
   Object.defineProperty(element, 'getScreenCTM', {
+    configurable: true,
     value: () => {
       const [a, b, c, d, e, f] = matrixOf(element);
       const det = a * d - b * c;
@@ -92,8 +93,8 @@ function setup(overrides: Partial<CanvasProps>) {
   const scene = svg.querySelector<SVGGElement>('[data-scene]')!;
   installCtm(scene);
   Object.defineProperties(svg, {
-    setPointerCapture: { value() {} },
-    hasPointerCapture: { value: () => false },
+    setPointerCapture: { configurable: true, value() {} },
+    hasPointerCapture: { configurable: true, value: () => false },
   });
   return {
     svg,
@@ -133,14 +134,99 @@ test.each(transforms)('pins_stay_on_photo_under_all_8_transforms (%s)', (transfo
     apply(matrixOf(pad), { x: Number(pad.getAttribute('cx')), y: Number(pad.getAttribute('cy')) }),
   ).toEqual(screen);
   const world = pointerWorld(scene, screen);
-  expect(world.x).toBeCloseTo(pixel.x);
-  expect(world.y).toBeCloseTo(pixel.y);
+  expect(world).not.toBeNull();
+  expect(world?.x).toBeCloseTo(pixel.x);
+  expect(world?.y).toBeCloseTo(pixel.y);
   for (const type of ['pointerdown', 'pointerup']) {
     const event = new MouseEvent(type, { bubbles: true, clientX: screen.x, clientY: screen.y });
     Object.defineProperty(event, 'pointerId', { value: 1 });
     fireEvent(svg, event);
   }
   expect(useSessionStore.getState().selection).toEqual({ items: [pin] });
+});
+
+test('invalid_screen_matrix_leaves_the_canvas_usable', () => {
+  const component = { kind: 'component', id: 'cmp_matrix' } as const;
+  const priorSelection = { items: [{ kind: 'component', id: 'cmp_prior' }] };
+  const execute = vi.fn<CanvasProps['execute']>(() => ({ ok: true, value: { rev: 1 } }));
+  const { svg, scene } = setup({
+    execute,
+    layers: [
+      {
+        id: 'component',
+        z: 1,
+        render: () => null,
+        hits: () => [{ ...component, shape: { type: 'point', at: pixel, r: 3 } }],
+      },
+    ],
+    moveRefs: (_snapshot, items) =>
+      items.some(({ id }) => id === component.id) ? [component] : [],
+    contextMenu: () => [
+      {
+        id: 'test',
+        appliesTo: ['component', 'empty'],
+        order: 0,
+        label: () => 'Toiming',
+        run: () => true,
+      },
+    ],
+  });
+  const position = apply(matrixOf(scene), pixel);
+  const pointerLocation = { clientX: position.x, clientY: position.y };
+  const captures = new Set<number>();
+  Object.defineProperties(svg, {
+    setPointerCapture: { value: (id: number) => captures.add(id) },
+    hasPointerCapture: { value: (id: number) => captures.has(id) },
+    releasePointerCapture: { value: (id: number) => captures.delete(id) },
+  });
+  function pointer(type: string, dx = 0) {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      ...pointerLocation,
+      clientX: position.x + dx,
+    });
+    Object.defineProperty(event, 'pointerId', { value: 1 });
+    fireEvent(svg, event);
+  }
+  const validCtm = scene.getScreenCTM();
+  const readCtm = vi.spyOn(scene, 'getScreenCTM');
+  const inverse = (a: number) =>
+    ({ inverse: () => ({ a, b: 0, c: 0, d: 1, e: 0, f: 0 }) }) as DOMMatrix;
+
+  act(() => useSessionStore.getState().setSelection(priorSelection));
+  // A singular DOMMatrix has a non-finite inverse. Try it first to catch the
+  // visible menu regression before reaching the old missing-matrix exception.
+  for (const badCtm of [inverse(NaN), null, inverse(Infinity)]) {
+    readCtm.mockReturnValue(badCtm);
+    fireEvent.contextMenu(svg, { button: 2, ...pointerLocation });
+    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.keyDown(svg, { key: 'F10', shiftKey: true });
+    expect(screen.queryByRole('menu')).toBeNull();
+    pointer('pointerdown');
+    pointer('pointerup');
+    expect(useSessionStore.getState().selection).toEqual(priorSelection);
+    expect(captures.size).toBe(0);
+    expect(execute).not.toHaveBeenCalled();
+  }
+
+  readCtm.mockReturnValue(validCtm);
+  pointer('pointerdown');
+  pointer('pointermove', 20);
+  expect(useSessionStore.getState().preview).not.toBeNull();
+  expect(captures.has(1)).toBe(true);
+  readCtm.mockReturnValue(null);
+  pointer('pointerup', 20);
+  expect(useSessionStore.getState().preview).toBeNull();
+  expect(captures.size).toBe(0);
+  expect(execute).not.toHaveBeenCalled();
+
+  readCtm.mockReturnValue(validCtm);
+  act(() => useSessionStore.getState().setSelection(priorSelection));
+  pointer('pointerdown');
+  pointer('pointerup');
+  expect(useSessionStore.getState().selection).toEqual({ items: [component] });
+  fireEvent.contextMenu(svg, { button: 2, ...pointerLocation });
+  expect(screen.getByRole('menuitem', { name: 'Toiming' })).toBeTruthy();
 });
 
 test.each(transforms)(

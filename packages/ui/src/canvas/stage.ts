@@ -74,11 +74,16 @@ export function sceneTextMatrix(transform: SceneTransform, { x, y }: Vec2): stri
   return `matrix(${a} ${c} ${b} ${d} ${x - a * x - b * y} ${y - c * x - d * y})`;
 }
 
-export function pointerWorld(scene: SVGGraphicsElement, { x, y }: Vec2): Vec2 {
-  const matrix = scene.getScreenCTM();
-  if (!matrix) throw new Error('Cannot map a pointer without an SVG screen matrix');
-  const { a, b, c, d, e, f } = matrix.inverse();
-  return { x: a * x + c * y + e, y: b * x + d * y + f };
+export function pointerWorld(scene: SVGGraphicsElement | null, { x, y }: Vec2): Vec2 | null {
+  const matrix = scene?.getScreenCTM();
+  if (!matrix) return null;
+  try {
+    const { a, b, c, d, e, f } = matrix.inverse();
+    const world = { x: a * x + c * y + e, y: b * x + d * y + f };
+    return Number.isFinite(world.x) && Number.isFinite(world.y) ? world : null;
+  } catch {
+    return null;
+  }
 }
 
 type View = { zoom: number; pan: Vec2 };

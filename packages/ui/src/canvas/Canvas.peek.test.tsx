@@ -22,8 +22,9 @@ function mount(space: CanvasProps['space'] = 'board') {
     id: 'probe',
     cursor: 'crosshair',
     onPointerDown: vi.fn<CanvasTool['onPointerDown']>(),
-    onPointerMove: vi.fn(),
+    onPointerMove: vi.fn<CanvasTool['onPointerMove']>(),
     onPointerUp: vi.fn<CanvasTool['onPointerUp']>(),
+    onCancel: vi.fn<NonNullable<CanvasTool['onCancel']>>(),
     overlay: () => <g data-testid="tool-overlay" />,
     hud: () => <span data-testid="tool-hud" />,
   };
@@ -54,14 +55,20 @@ function mount(space: CanvasProps['space'] = 'board') {
     </>,
   );
   const svg = result.container.querySelector('svg')!;
+  const capture = {
+    setPointerCapture: vi.fn(),
+    hasPointerCapture: vi.fn(() => false),
+    releasePointerCapture: vi.fn(),
+  };
   Object.defineProperties(svg, {
-    setPointerCapture: { value: vi.fn() },
-    hasPointerCapture: { value: () => false },
+    setPointerCapture: { value: capture.setPointerCapture },
+    hasPointerCapture: { value: capture.hasPointerCapture },
+    releasePointerCapture: { value: capture.releasePointerCapture },
   });
   Object.defineProperty(svg.querySelector('[data-scene]'), 'getScreenCTM', {
     value: () => ({ inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }),
   });
-  return { ...result, svg, tool, execute };
+  return { ...result, svg, tool, execute, capture };
 }
 
 test('photo_peek_shows_only_peek_layers_while_key_held', () => {
@@ -126,7 +133,7 @@ test('photo_peek_keeps_state_and_pans_on_drag', () => {
   fireEvent.pointerUp(svg, end);
   fireEvent.keyUp(svg, { key: 's' });
   expect(useViewStore.getState().boardView.pan).toEqual({ x: 80, y: 70 });
-  expect(useSessionStore.getState().preview).toBe(draft);
+  expect(useSessionStore.getState().preview).toBeNull();
   expect(tool.onPointerUp).not.toHaveBeenCalled();
   expect(execute).not.toHaveBeenCalled();
 
@@ -165,4 +172,78 @@ test('photo_peek_ends_on_blur_and_unmount_and_is_board_only', () => {
   fireEvent.keyDown(schematic.svg, { key: 's' });
   expect(useViewStore.getState().photoPeek).toBe(false);
   expect(schematic.getByTestId('drawing')).toBeTruthy();
+});
+
+test('photo_peek_release_clears_the_interrupted_drag', () => {
+  const { svg, tool, execute, capture, getByTestId, queryByTestId } = mount();
+  const start = { button: 0, pointerId: 7, clientX: 10, clientY: 15 };
+  const move = { ...start, clientX: 20, clientY: 25 };
+  const later = { ...move, clientX: 35, clientY: 40 };
+  let dragging = false;
+  let captured = false;
+  capture.setPointerCapture.mockImplementation(() => {
+    captured = true;
+  });
+  capture.hasPointerCapture.mockImplementation(() => captured);
+  capture.releasePointerCapture.mockImplementation(() => {
+    captured = false;
+  });
+  tool.onPointerDown.mockImplementation(() => {
+    dragging = true;
+  });
+  tool.onPointerMove.mockImplementation((at, api) => {
+    if (dragging) api.setPreview({ owner: tool.id, data: at.world });
+  });
+  tool.onPointerUp.mockImplementation((_at, api) => {
+    dragging = false;
+    api.setPreview(null);
+    api.execute('components.rotate', { ids: ['cmp_u1'], deltaDeg: 90 });
+  });
+  tool.onCancel.mockImplementation(() => {
+    dragging = false;
+  });
+
+  function startPeekDuringDrag() {
+    fireEvent.pointerDown(svg, start);
+    fireEvent.pointerMove(svg, move);
+    expect(getByTestId('tool-overlay')).toBeTruthy();
+    expect(useSessionStore.getState().preview).toEqual({ owner: tool.id, data: { x: 20, y: 25 } });
+    fireEvent.keyDown(svg, { key: 's' });
+    expect(queryByTestId('tool-overlay')).toBeNull();
+    fireEvent.pointerMove(svg, later);
+  }
+
+  startPeekDuringDrag();
+  fireEvent.pointerUp(svg, later);
+  fireEvent.keyUp(svg, { key: 's' });
+  expect(useSessionStore.getState().preview).toBeNull();
+  expect(tool.onCancel).toHaveBeenCalledTimes(1);
+  expect(tool.onPointerUp).not.toHaveBeenCalled();
+  expect(execute).not.toHaveBeenCalled();
+  expect(capture.releasePointerCapture).toHaveBeenCalledExactlyOnceWith(start.pointerId);
+  fireEvent.pointerMove(svg, later);
+  expect(useSessionStore.getState().preview).toBeNull();
+
+  startPeekDuringDrag();
+  captured = false;
+  fireEvent(
+    svg,
+    new PointerEvent('lostpointercapture', { bubbles: true, pointerId: start.pointerId }),
+  );
+  fireEvent.keyUp(svg, { key: 's' });
+  expect(tool.onCancel).toHaveBeenCalledTimes(2);
+  expect(useSessionStore.getState().preview).toBeNull();
+  expect(execute).not.toHaveBeenCalled();
+
+  startPeekDuringDrag();
+  fireEvent.keyUp(svg, { key: 's' });
+  expect(tool.onCancel).toHaveBeenCalledTimes(2);
+  expect(useSessionStore.getState().preview?.owner).toBe(tool.id);
+  fireEvent.pointerMove(svg, later);
+  expect(useSessionStore.getState().preview?.data).toEqual({ x: 35, y: 40 });
+  fireEvent.pointerUp(svg, later);
+  expect(execute).toHaveBeenCalledExactlyOnceWith('components.rotate', {
+    ids: ['cmp_u1'],
+    deltaDeg: 90,
+  });
 });

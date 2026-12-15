@@ -9,6 +9,7 @@ export interface CanvasGesture {
   tool: CanvasTool;
   at: CanvasPointer;
   peekPan?: boolean;
+  interruptedTool?: CanvasTool;
 }
 
 export function usePhotoPeek(
@@ -27,7 +28,7 @@ export function usePhotoPeek(
     const previous = gesture.current;
     if (!peeking || !previous || previous.tool === pan) return;
     // A held pointer can pan while the active tool's draft stays at its last visible position.
-    const temporary = { ...previous, tool: pan, peekPan: true };
+    const temporary = { ...previous, tool: pan, peekPan: true, interruptedTool: previous.tool };
     gesture.current = temporary;
     pan.onPointerDown(previous.at, api);
     return () => {
@@ -48,11 +49,11 @@ export function useCanvasGestureCancel(
     (tool: CanvasTool, gestureOnly = false) => {
       const down = gesture.current;
       gesture.current = null;
-      // A temporary pan can own the pointer without owning the active tool's draft.
-      const resetTool = !gestureOnly || down?.tool === tool;
+      const resetTool =
+        down?.interruptedTool ?? (!gestureOnly || down?.tool === tool ? tool : undefined);
       try {
-        if (down && down.tool !== tool) down.tool.onCancel?.(api);
-        if (resetTool) tool.onCancel?.(api);
+        if (down && down.tool !== resetTool) down.tool.onCancel?.(api);
+        resetTool?.onCancel?.(api);
       } finally {
         if (resetTool && useSessionStore.getState().preview !== null) api.setPreview(null);
         if (down && svg.current?.hasPointerCapture(down.pointerId))

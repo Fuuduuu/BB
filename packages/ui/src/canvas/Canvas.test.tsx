@@ -240,8 +240,6 @@ test('drag_on_selected_component_keeps_group_selection', () => {
   act(() => useSessionStore.getState().setSelection({ items }));
   const before = selection();
 
-  click(svg, 12, 12);
-  expect(selection()).toBe(before);
   pointer(svg, 'pointerdown', 12, 12);
   expect(selection()).toBe(before);
   pointer(svg, 'pointermove', 18, 12);
@@ -249,6 +247,8 @@ test('drag_on_selected_component_keeps_group_selection', () => {
   pointer(svg, 'pointerup', 20, 13);
   expect(execute).toHaveBeenCalledExactlyOnceWith('items.translate', { items, dx: 8, dy: 1 });
   expect(selection()).toBe(before);
+  click(svg, 12, 12);
+  expect(selection()).toEqual({ items: [component] });
 });
 
 test.each(['escape', 'pointercancel', 'tool switch', 'project switch', 'window blur'] as const)(

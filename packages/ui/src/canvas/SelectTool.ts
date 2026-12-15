@@ -109,7 +109,7 @@ function createSelectTool(
         const selection = alreadySelected ? current : selectionForHit(hit);
         if (!alreadySelected) api.select(selection);
         next.items = moveRefs(snapshot, selection.items);
-        next.selectionHandled = true;
+        next.selectionHandled = selection.items.length === 1;
       } else if (hit.moves) {
         next.items = moveRefs(snapshot, [hit.moves]);
       }

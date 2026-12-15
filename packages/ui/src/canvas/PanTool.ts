@@ -4,8 +4,18 @@ import { et } from '../shell/i18n/et';
 import type { CanvasTool, ToolSpec } from './tools';
 
 const PAN_ID = 'pan';
+const KEYBOARD_PAN_STEP = 40;
+const keyboardPan = new Map<string, Vec2>([
+  ['ArrowLeft', { x: -KEYBOARD_PAN_STEP, y: 0 }],
+  ['ArrowRight', { x: KEYBOARD_PAN_STEP, y: 0 }],
+  ['ArrowUp', { x: 0, y: -KEYBOARD_PAN_STEP }],
+  ['ArrowDown', { x: 0, y: KEYBOARD_PAN_STEP }],
+]);
 
-function createPanTool(panByScreen: (delta: Vec2) => void): CanvasTool {
+function createPanTool(
+  panByScreen: (delta: Vec2) => void,
+  getCanvas?: () => SVGSVGElement | null,
+): CanvasTool {
   let previous: Vec2 | undefined;
 
   function moveTo(screen: Vec2): void {
@@ -29,19 +39,31 @@ function createPanTool(panByScreen: (delta: Vec2) => void): CanvasTool {
       moveTo(event.screen);
       previous = undefined;
     },
+    onKey(event) {
+      const delta = keyboardPan.get(event.key);
+      if (!delta || event.altKey || event.shiftKey) return false;
+      const canvas = getCanvas?.();
+      if (!canvas || event.target !== canvas || canvas.ownerDocument.activeElement !== canvas)
+        return false;
+      panByScreen(delta);
+      return true;
+    },
     onCancel() {
       previous = undefined;
     },
   };
 }
 
-export function createPanToolSpec(panByScreen: (delta: Vec2) => void): ToolSpec {
+export function createPanToolSpec(
+  panByScreen: (delta: Vec2) => void,
+  getCanvas?: () => SVGSVGElement | null,
+): ToolSpec {
   return {
     id: PAN_ID,
     label: et.shell.panTool,
     icon: PAN_ID,
     key: SHELL_KEYS.pan.key,
     group: 'select',
-    create: () => createPanTool(panByScreen),
+    create: () => createPanTool(panByScreen, getCanvas),
   };
 }

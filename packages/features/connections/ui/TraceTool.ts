@@ -1,3 +1,4 @@
+import { useSnapshot } from '@pcbk/client';
 import type { IdGen, Snapshot } from '@pcbk/contracts';
 import type { EndRef, Vec2 } from '@pcbk/domain';
 import { branchConnection, endAcceptsDrawing, endKey, RuleRejected } from '@pcbk/domain/rules';
@@ -11,7 +12,13 @@ import { connectionsEt } from './i18n/et';
 import { tracePathCrossing } from './trace-crossing';
 import { distance, drawingHits, endpointHit, snappedWaypoint } from './trace-geometry';
 import type { Drawing, DrawingHit, EndpointHit } from './trace-geometry';
-import { resetTraceTool as resetTraceDraft, TRACE_TOOL_ID, useTraceStore } from './trace-store';
+import {
+  drawingStartBasis,
+  hitsDrawingStart,
+  resetTraceTool as resetTraceDraft,
+  TRACE_TOOL_ID,
+  useTraceStore,
+} from './trace-store';
 import type { TraceDraft, TraceMode } from './trace-store';
 import { TraceOverlay } from './TraceOverlay';
 
@@ -68,12 +75,26 @@ function savedConnection(doc: Doc, id: string) {
   return doc.connections.find((connection) => connection.id === id && !connection.board);
 }
 
+function traceBasis(doc: Doc, start: EndRef, existingId?: string): string {
+  const basis = drawingStartBasis(doc, start, 'board');
+  if (!existingId) return basis;
+  const existing = savedConnection(doc, existingId);
+  return JSON.stringify([basis, existing && endKey(existing.a), existing && endKey(existing.b)]);
+}
+
+function discardStaleTrace(doc: Doc): boolean {
+  const { draft } = getTrace();
+  if (!draft || traceBasis(doc, draft.start, draft.existingId) === draft.basis) return false;
+  updateTrace({ draft: null, preview: null, error: null });
+  return true;
+}
+
 function begin(doc: Doc, start: EndRef, existingId?: string, preferredMode = getTrace().mode) {
   const mode = startMode(doc, start, preferredMode);
   const at = connectionEndpoint(doc, start);
   updateTrace({
     mode,
-    draft: { start, waypoints: [], existingId },
+    draft: { start, waypoints: [], basis: traceBasis(doc, start, existingId), existingId },
     preview: at ? { points: [at], pxPerMm: doc.scale.pxPerMm, zoom: zoomNow() } : null,
     error: null,
   });
@@ -131,7 +152,11 @@ export function openTrace(snapshot: Snapshot, from: TraceSource): boolean {
 }
 
 function TraceActivation({ api, resetGesture }: { api: ToolApi; resetGesture: () => void }) {
+  const doc = useSnapshot((snapshot) => snapshot.doc);
   const request = usePendingTraceStart((state) => state.request);
+  useLayoutEffect(() => {
+    if (discardStaleTrace(doc)) resetGesture();
+  }, [doc, resetGesture]);
   useLayoutEffect(() => {
     if (!request || usePendingTraceStart.getState().request !== request) return;
     const session = useSessionStore.getState();
@@ -200,15 +225,14 @@ function findTarget(
     };
     firstEnd ??= end;
     if (exact) {
-      exactEnd = end;
-      break;
+      exactEnd ??= end;
+      if (end.hit.outline.type === 'pad' && end.accepted) return end;
     }
   }
-  if (existing || (exactEnd && exactEnd === firstEnd)) return firstEnd;
+  if (existing || exactEnd) return exactEnd ?? firstEnd;
 
   const drawings = drawingHits(doc, matches, world);
   if (!drawings.length) return firstEnd;
-  if (exactEnd) return exactEnd;
 
   let nearestDenied: BranchTarget | undefined;
   for (const hit of drawings) {
@@ -250,6 +274,7 @@ function repeatsWaypoint(draft: TraceDraft, event: CanvasPointer, zoom: number):
 }
 
 function updateOverlay(doc: Doc, hitIndex: HitIndex, event?: CanvasPointer) {
+  if (discardStaleTrace(doc)) return;
   const { draft, mode, error } = getTrace();
   const start = draft && connectionEndpoint(doc, draft.start);
   if (!draft || !start) {
@@ -257,19 +282,21 @@ function updateOverlay(doc: Doc, hitIndex: HitIndex, event?: CanvasPointer) {
     return;
   }
   const zoom = zoomNow();
-  const target =
-    event && findTarget(doc, hitIndex.queryAll(event.world, zoom), event.world, draft, mode);
+  const matches = event && hitIndex.queryAll(event.world, zoom);
+  const aim = matches && !hitsDrawingStart(matches, draft.start) ? event : undefined;
+  const target = aim && matches && findTarget(doc, matches, aim.world, draft, mode);
   const points = [start, ...draft.waypoints];
-  const cursor = event && cursorPoint(event, points.at(-1)!, target);
+  const from = points.at(-1)!;
+  const cursor = aim && cursorPoint(aim, from, target);
   const to =
-    cursor && event && proposedEnd(doc, draft, target, repeatsWaypoint(draft, event, zoom), cursor);
+    cursor && aim && proposedEnd(doc, draft, target, repeatsWaypoint(draft, aim, zoom), cursor);
   const crossing = tracePathCrossing(doc, draft, start, to, mode);
   const crossingHint = connectionsEt.sameLayerCrossing;
   updateTrace({
     error: crossing ? crossingHint : error === crossingHint ? null : error,
     preview: {
       points,
-      cursor,
+      cursor: to && distance(from, to) !== 0 ? to : undefined,
       pxPerMm: doc.scale.pxPerMm,
       zoom,
       crossing,
@@ -325,23 +352,38 @@ function commitOpenEnd(api: ToolApi, ids: IdGen, draft: TraceDraft, board: Drawi
   );
 }
 
+function findStart(doc: Doc, matches: HitMatch[], mode: TraceMode): EndRef | undefined {
+  let first: EndRef | undefined;
+  let firstExact: EndRef | undefined;
+  for (const { item, exact } of matches) {
+    const hit = endpointHit(doc, item);
+    if (!hit || !connectionEndpoint(doc, hit.end)) continue;
+    first ??= hit.end;
+    if (exact) {
+      firstExact ??= hit.end;
+      if (hit.outline.type === 'pad' && accepts(doc, hit.end, mode)) return hit.end;
+    }
+  }
+  return firstExact ?? first;
+}
+
 function advanceTrace(api: ToolApi, event: CanvasPointer, ids: IdGen) {
   const { doc } = api.snapshot();
+  if (discardStaleTrace(doc)) return;
   const { draft, mode } = getTrace();
   const zoom = zoomNow();
   const matches = api.hitIndex.queryAll(event.world, zoom);
   if (!draft) {
-    for (const { item } of matches) {
-      const hit = endpointHit(doc, item);
-      if (!hit || !connectionEndpoint(doc, hit.end)) continue;
-      begin(doc, hit.end);
-      if (!accepts(doc, hit.end, getTrace().mode)) {
+    const end = findStart(doc, matches, mode);
+    if (end) {
+      begin(doc, end);
+      if (!accepts(doc, end, getTrace().mode)) {
         updateTrace({ error: connectionsEt.traceLayerMismatch });
       }
-      break;
     }
     return;
   }
+  if (hitsDrawingStart(matches, draft.start)) return;
   const start = connectionEndpoint(doc, draft.start);
   if (!start) {
     updateTrace({ draft: null, preview: null });
@@ -410,11 +452,13 @@ function createTraceTool(ids: IdGen): CanvasTool {
     },
     onKey(event, api) {
       if (event.altKey) return false;
+      const { doc } = api.snapshot();
+      discardStaleTrace(doc);
       const { draft, mode } = getTrace();
       if (event.key.toLowerCase() === 'l') {
         if (!event.repeat) {
           updateTrace({ mode: nextMode(mode), error: null });
-          updateOverlay(api.snapshot().doc, api.hitIndex, cursor);
+          updateOverlay(doc, api.hitIndex, cursor);
         }
         return true;
       }
@@ -423,7 +467,7 @@ function createTraceTool(ids: IdGen): CanvasTool {
         updateTrace({ draft: null, preview: null, error: null });
       } else {
         updateTrace({ draft: { ...draft, waypoints: draft.waypoints.slice(0, -1) }, error: null });
-        updateOverlay(api.snapshot().doc, api.hitIndex, cursor);
+        updateOverlay(doc, api.hitIndex, cursor);
       }
       return true;
     },

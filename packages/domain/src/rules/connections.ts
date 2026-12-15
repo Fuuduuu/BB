@@ -15,6 +15,7 @@ import {
   splitBoardBranchSchematic,
 } from './schematic-drawing';
 import type { BranchDocument, BranchInput, BranchPlan } from './schematic-drawing';
+import { withSchematicWireFollow } from './schematic-follow';
 
 export interface RuleReport {
   removedLabels: NetLabel[];
@@ -320,13 +321,19 @@ export function validateJunctionAttachment(
 
 export function attachJunctionToPin(doc: BoardDoc, id: string, pin: PinRef): RuleReport {
   validateJunctionAttachment(doc, id, pin);
-  const replace = (end: EndRef): EndRef => (junctionId(end) === id ? { pin: { ...pin } } : end);
+  const affected = (end: EndRef) => junctionId(end) === id;
+  const replace = (end: EndRef): EndRef => (affected(end) ? { pin: { ...pin } } : end);
 
-  doc.connections = doc.connections.flatMap((connection) => {
-    const a = replace(connection.a);
-    const b = replace(connection.b);
-    if (a === connection.a && b === connection.b) return [connection];
-    return endKey(a) === endKey(b) ? [] : [{ ...connection, a, b }];
+  withSchematicWireFollow(doc, affected, () => {
+    doc.connections = doc.connections.filter((connection) => {
+      const a = replace(connection.a);
+      const b = replace(connection.b);
+      if (a === connection.a && b === connection.b) return true;
+      if (endKey(a) === endKey(b)) return false;
+      connection.a = a;
+      connection.b = b;
+      return true;
+    });
   });
   for (const label of doc.netLabels) {
     const anchor = replace(label.anchor);

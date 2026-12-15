@@ -32,7 +32,7 @@ export interface ContextMenuItemSpec {
   appliesTo: string[];
   order: number;
   label(snapshot: Snapshot, selection: Selection): string;
-  available?(snapshot: Snapshot, selection: Selection): boolean;
+  available?(snapshot: Snapshot, selection: Selection, at?: Vec2): boolean;
   shortcut?: { key: string; shift?: boolean; primary?: boolean };
   run(api: ToolApi, selection: Selection, at: Vec2, target?: SelectionItem): boolean;
 }

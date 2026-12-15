@@ -385,6 +385,65 @@ test('attach_junction_to_pin_moves_labels', () => {
   expect(engine.snapshot().history.canUndo).toBe(false);
 });
 
+test('reattached_board_end_keeps_schematic_wire_orthogonal', () => {
+  const { doc, part } = placedDoc();
+  const id = 'jun_wire_end';
+  const contact = { c: part.id, p: '1' };
+  const newEnd = { pin: contact };
+  const farPart = terminal('cmp_ref', 'U2', 'bottom', 350);
+  farPart.schematic = { symbol: 'ic', at: { x: 30, y: 31 }, rot: 0, mirror: false };
+  doc.components[1] = farPart;
+  const farEnd = pin(farPart.id);
+  const points = schematicEndpoints(doc, [newEnd, farEnd]);
+  const newAt = points.get(endKey(newEnd))!;
+  const farAt = points.get(endKey(farEnd))!;
+  const oldAt = { x: newAt.x - 24, y: Math.min(newAt.y, farAt.y) - 16 };
+  const waypoints = [
+    { x: farAt.x - 10, y: oldAt.y },
+    { x: farAt.x - 10, y: farAt.y },
+  ];
+  const wire: Connection = {
+    ...connection('con_wire', junction(id), farEnd),
+    board: { kind: 'trace', layer: 'bottom', widthMm: 0.6, waypoints: [] },
+    schematic: { waypoints },
+  };
+  doc.junctions.push({
+    id,
+    board: { at: { x: 120, y: 70 }, layer: 'bottom' },
+    schematic: { at: oldAt },
+  });
+  doc.connections.push(wire);
+
+  for (const targetPlaced of [true, false]) {
+    const fixture = structuredClone(doc);
+    if (!targetPlaced) delete fixture.components[0]!.schematic;
+    const engine = setup(fixture);
+    const { doc: before } = engine.snapshot();
+    expect(engine.execute('junctions.attachToPin', { id, pin: contact }).ok).toBe(true);
+    const { connections, junctions } = engine.snapshot().doc;
+    expect(junctions).toEqual([]);
+    expect(connections).toEqual([
+      { ...wire, a: newEnd, schematic: { waypoints: expect.any(Array) } },
+    ]);
+    const bends = connections[0]!.schematic!.waypoints;
+    if (targetPlaced) {
+      const route = [newAt, ...bends, farAt];
+      expect(
+        route.slice(1).every((point, index) => {
+          const previous = route[index]!;
+          return point.x === previous.x || point.y === previous.y;
+        }),
+      ).toBe(true);
+      expect(bends).toContainEqual(waypoints[1]);
+    } else {
+      expect(bends).toEqual(waypoints);
+    }
+    expect(engine.undo().ok).toBe(true);
+    expect(engine.snapshot().doc).toEqual({ ...before, rev: before.rev + 2 });
+    expect(engine.snapshot().history.canUndo).toBe(false);
+  }
+});
+
 function terminal(id: string, ref: string, side: Layer, x: number, through = false): Component {
   return {
     ...component(id, ref),

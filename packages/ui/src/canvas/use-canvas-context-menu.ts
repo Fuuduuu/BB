@@ -57,8 +57,9 @@ function availableItems(
   items: ContextMenuItemSpec[],
   snapshot: ReturnType<ToolApi['snapshot']>,
   selection: Selection,
+  at: OpenMenu['at'],
 ): ContextMenuItemSpec[] {
-  return items.filter((item) => item.available?.(snapshot, selection) !== false);
+  return items.filter((item) => item.available?.(snapshot, selection, at) !== false);
 }
 
 export function keyboardMenuContext(
@@ -71,8 +72,9 @@ export function keyboardMenuContext(
   const target = session.selection.items[0];
   const kind = target?.kind ?? 'empty';
   const selection = menuSelection(kind, session.selection);
-  const items = availableItems(contextMenu(kind), snapshot, selection);
-  return items.length ? { ...position(), items, selection, target } : null;
+  const location = position();
+  const items = availableItems(contextMenu(kind), snapshot, selection, location.at);
+  return items.length ? { ...location, items, selection, target } : null;
 }
 
 export function useCanvasContextMenu({
@@ -183,7 +185,7 @@ export function useCanvasContextMenu({
     if (currentSelection !== session.selection) api.select(currentSelection);
     const kind = target?.kind ?? 'empty';
     const selection = target?.kind === 'pin' ? { items: [target] } : currentSelection;
-    const items = availableItems(contextMenu(kind), api.snapshot(), selection);
+    const items = availableItems(contextMenu(kind), api.snapshot(), selection, at);
     if (items.length > 0) setOpen({ at, screen, items, selection, target });
     else close();
   }

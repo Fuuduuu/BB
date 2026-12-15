@@ -266,7 +266,7 @@ test('insert_and_remove_waypoint', () => {
   actOnWaypoint('Lisa käänupunkt');
   host.drainJournal();
   open(219, 200);
-  actOnWaypoint('Eemalda käänupunkt');
+  expect(screen.queryByRole('menuitem', { name: 'Eemalda käänupunkt' })).toBeNull();
   expect(waypoints()).toEqual([original[0], inserted, original[1]]);
   expect(host.drainJournal()).toEqual([]);
 
@@ -278,4 +278,73 @@ test('insert_and_remove_waypoint', () => {
   ]);
   undo();
   expect(waypoints()).toEqual([original[0], inserted, original[1]]);
+});
+
+test('connection_hints_match_what_a_click_does', () => {
+  const airStart = { x: 360, y: 80 };
+  const airEnd = { x: 490, y: 80 };
+  const bend = { x: 425, y: 45 };
+  const middle = { x: 200, y: 175 };
+  const { engine, svg } = mountMeasurements({
+    seed(doc) {
+      seedRemovablePins(doc);
+      seedEditableDrawing(doc);
+      const component = doc.components.find(({ id }) => id === 'cmp_u1')!;
+      component.pins.find(({ id }) => id === '1')!.name = 'GND';
+      component.pins.find(({ id }) => id === '2')!.name = 'GND';
+      doc.junctions.push(
+        { id: 'jun_air_start', board: { at: airStart, layer: 'top' } },
+        { id: 'jun_air_end', board: { at: airEnd, layer: 'top' } },
+      );
+      doc.connections.push({
+        id: 'con_preview',
+        a: { junction: 'jun_air_start' },
+        b: { junction: 'jun_air_end' },
+        basis: 'assumed',
+      });
+    },
+  });
+  const contextMenu = ({ x, y }: Vec2) =>
+    fireEvent.contextMenu(svg, { button: 2, clientX: x, clientY: y });
+  const closeMenu = () => fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+  const removeBend = () => screen.queryByRole('menuitem', { name: 'Eemalda käänupunkt' });
+
+  clickPoint(svg, middle);
+  fireEvent.click(screen.getByRole('tab', { name: 'Valitud' }));
+  expect.soft(screen.queryByText(/^U1\.GND \(1\) →/)).not.toBeNull();
+  for (const [at, available] of [
+    [corner, true],
+    [middle, false],
+  ] as const) {
+    contextMenu(at);
+    expect(screen.getByRole('menuitem', { name: 'Lisa käänupunkt' })).toBeTruthy();
+    expect.soft(removeBend() !== null).toBe(available);
+    closeMenu();
+    signal(svg, 'pointermove', at);
+    fireEvent.keyDown(svg, { key: 'F10', shiftKey: true });
+    contextMenu(at);
+    expect(screen.getByRole('menuitem', { name: 'Lisa käänupunkt' })).toBeTruthy();
+    expect.soft(removeBend() !== null).toBe(available);
+    closeMenu();
+  }
+
+  contextMenu({ x: 425, y: 80 });
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Joonista rada fotol' }));
+  clickPoint(svg, bend);
+  signal(svg, 'pointermove', bend);
+  const preview = svg.querySelector('[data-trace-preview] polyline')?.getAttribute('points');
+  expect.soft(preview).toBe([airStart, bend, airEnd].map(coordinates).join(' '));
+  expect(engine.snapshot().doc.connections.find(({ id }) => id === 'con_preview')?.board).toBe(
+    undefined,
+  );
+  clickPoint(svg, bend);
+  const points = [airStart, bend, airEnd].map(coordinates).join(' ');
+  expect(
+    engine.snapshot().doc.connections.find(({ id }) => id === 'con_preview')?.board,
+  ).toMatchObject({ kind: 'trace', waypoints: [bend] });
+  const drawnPaths = Array.from(
+    svg.querySelectorAll('[data-layer="connections.traces"] polyline'),
+    (line) => line.getAttribute('points'),
+  );
+  expect(drawnPaths).toContain(points);
 });

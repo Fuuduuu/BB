@@ -1,3 +1,4 @@
+import { useSnapshot } from '@pcbk/client';
 import type { IdGen, Snapshot } from '@pcbk/contracts';
 import type { EndRef, Vec2 } from '@pcbk/domain';
 import { projectDrawingSegment } from '@pcbk/domain/geometry';
@@ -5,9 +6,10 @@ import { endKey, schematicEndpoints } from '@pcbk/domain/rules';
 import { snapToSchematicGrid } from '@pcbk/domain/schematic';
 import { useViewStore } from '@pcbk/ui';
 import type { CanvasPointer, CanvasTool, HitMatch, ToolApi, ToolSpec } from '@pcbk/ui';
-import { createElement } from 'react';
+import { createElement, useLayoutEffect } from 'react';
 import { connectionsEt } from './i18n/et';
 import { distance } from './trace-geometry';
+import { drawingStartBasis, hitsDrawingStart } from './trace-store';
 import { resetWireTool, useWireStore, WIRE_TOOL_ID } from './wire-store';
 import type { WireDraft } from './wire-store';
 import { WireOverlay } from './WireOverlay';
@@ -85,11 +87,24 @@ function extension(from: Vec2, to: Vec2): Vec2[] {
 
 function draftPoints(doc: Doc, draft: WireDraft): Vec2[] | undefined {
   const { start, waypoints } = draft;
+  if (drawingStartBasis(doc, start, 'schematic') !== draft.basis) return;
   const at =
     'junction' in start
       ? junctionPoint(doc, start.junction)
       : schematicEndpoints(doc, [start]).get(endKey(start));
   return at ? [at, ...waypoints] : undefined;
+}
+
+function WireActivation({ resetGesture }: { resetGesture: () => void }) {
+  const doc = useSnapshot((snapshot) => snapshot.doc);
+  useLayoutEffect(() => {
+    const { draft } = getWire();
+    if (draft && !draftPoints(doc, draft)) {
+      resetWireTool();
+      resetGesture();
+    }
+  }, [doc, resetGesture]);
+  return createElement(WireOverlay);
 }
 
 function preview(api: ToolApi, event: CanvasPointer) {
@@ -103,7 +118,12 @@ function preview(api: ToolApi, event: CanvasPointer) {
   }
   const zoom = zoomNow();
   const snapped = snapToSchematicGrid(event.world);
-  const target = findTarget(doc, api.hitIndex.queryAll(event.world, zoom), snapped, draft.start);
+  const matches = api.hitIndex.queryAll(event.world, zoom);
+  if (hitsDrawingStart(matches, draft.start)) {
+    updateWire({ preview: { points, zoom } });
+    return;
+  }
+  const target = findTarget(doc, matches, snapped, draft.start);
   const next = extension(points.at(-1)!, target?.at ?? snapped);
   updateWire({
     preview: { points: [...points, ...next], zoom, ...(target && { target: target.at }) },
@@ -193,11 +213,16 @@ function advance(api: ToolApi, ids: IdGen, event: CanvasPointer) {
   const { doc } = api.snapshot();
   const zoom = zoomNow();
   const snapped = snapToSchematicGrid(event.world);
-  const target = findTarget(doc, api.hitIndex.queryAll(event.world, zoom), snapped, draft?.start);
+  const matches = api.hitIndex.queryAll(event.world, zoom);
+  const target = findTarget(doc, matches, snapped, draft?.start);
   if (!draft) {
     if (target?.kind === 'end') {
       updateWire({
-        draft: { start: target.end, waypoints: [] },
+        draft: {
+          start: target.end,
+          waypoints: [],
+          basis: drawingStartBasis(doc, target.end, 'schematic'),
+        },
         preview: { points: [target.at], zoom },
         failed: false,
       });
@@ -209,6 +234,7 @@ function advance(api: ToolApi, ids: IdGen, event: CanvasPointer) {
     resetWireTool();
     return;
   }
+  if (hitsDrawingStart(matches, draft.start)) return;
   const last = points.at(-1)!;
   const next = extension(last, target?.at ?? snapped);
   if (target) {
@@ -231,6 +257,10 @@ function advance(api: ToolApi, ids: IdGen, event: CanvasPointer) {
 function createWireTool(ids: IdGen): CanvasTool {
   let down: Vec2 | undefined;
   let dragged = false;
+  function resetGesture() {
+    down = undefined;
+    dragged = false;
+  }
   return {
     id: WIRE_TOOL_ID,
     cursor: 'crosshair',
@@ -259,9 +289,9 @@ function createWireTool(ids: IdGen): CanvasTool {
       }
       return true;
     },
-    overlay: () => createElement(WireOverlay),
+    overlay: () => createElement(WireActivation, { resetGesture }),
     onCancel() {
-      down = undefined;
+      resetGesture();
       resetWireTool();
     },
   };

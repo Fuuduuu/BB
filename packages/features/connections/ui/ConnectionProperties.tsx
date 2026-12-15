@@ -10,7 +10,11 @@ export function endLabel({ doc }: Snapshot, end: EndRef): string | null {
   if ('junction' in end) return connectionsEt.junctionEnd;
   const component = doc.components.find(({ id }) => id === end.pin.c);
   const pin = component?.pins.find(({ id }) => id === end.pin.p);
-  return component && pin ? `${component.ref}.${pin.name || pin.id}` : null;
+  if (!component || !pin) return null;
+  const { name, id } = pin;
+  const label = `${component.ref}.${name || id}`;
+  const duplicate = name && component.pins.some((other) => other.id !== id && other.name === name);
+  return duplicate ? `${label} (${id})` : label;
 }
 
 export function ConnectionProperties({

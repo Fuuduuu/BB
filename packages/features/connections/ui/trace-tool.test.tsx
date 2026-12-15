@@ -2,13 +2,17 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import type { BoardDoc, Vec2 } from '@pcbk/domain';
 import { endKey, resolveNets } from '@pcbk/domain/rules';
-import { useSessionStore, useViewStore } from '@pcbk/ui';
-import { expect, test } from 'vitest';
+import { useSessionStore, useViewStore, type HitMatch, type ToolApi } from '@pcbk/ui';
+import { expect, test, vi } from 'vitest';
 import {
   mountMeasurements,
   pointer,
   seedRemovablePins,
 } from '../../measurements/__tests__/workspace';
+import { createTraceToolSpec, startExistingTrace, startTraceFrom } from './TraceTool';
+import { createWireToolSpec } from './WireTool';
+import { useTraceStore } from './trace-store';
+import { useWireStore } from './wire-store';
 
 const pin = (p: string) => ({ pin: { c: 'cmp_u1', p } });
 const left = { x: 70, y: 200 };
@@ -147,6 +151,134 @@ test('trace_tool_escape_leaves_no_trace', () => {
   expect(screen.queryByText('Rada · pealmine')).toBeNull();
   expect(engine.snapshot().doc).toEqual(before.doc);
   expect(host.drainJournal()).toEqual([]);
+});
+
+const at = { x: 0, y: 0 };
+const pointerEvent = { screen: at, world: at, shift: false, alt: false, ctrl: false };
+function pinHit(id: string, exact: boolean): HitMatch {
+  const shape = { type: 'point', at, r: 1 } as const;
+  const item = { kind: 'pin', id, componentId: 'cmp_u1', shape };
+  return { exact, distance: exact ? 0 : 1, item };
+}
+function drawingProbe(snapshot: ToolApi['snapshot'], create = createWireToolSpec) {
+  const tool = create({ newId: (prefix) => `${prefix}_probe` }).create();
+  const hit = vi.fn<ToolApi['hitIndex']['queryAll']>(() => []);
+  const api: ToolApi = {
+    snapshot,
+    execute: vi.fn<ToolApi['execute']>(() => ({ ok: true, value: { rev: 1 } })),
+    select: vi.fn(),
+    setPreview: vi.fn(),
+    hitIndex: { query: () => undefined, queryAll: hit },
+    sceneTransform: () => 'none',
+  };
+  const click = (...matches: HitMatch[]) => {
+    hit.mockReturnValue(matches);
+    tool.onPointerDown(pointerEvent, api);
+    tool.onPointerUp(pointerEvent, api);
+  };
+  return { tool, api, click };
+}
+
+test('reclicking_start_pin_creates_no_connection_or_branch', () => {
+  const { engine, svg, clickPin } = mountMeasurements({
+    seed(doc) {
+      seedRemovablePins(doc);
+      seedCrossing(doc);
+      const component = doc.components[0]!;
+      component.schematic = { symbol: 'ic', at, rot: 0, mirror: false };
+      component.board!.center.y = 197;
+      const pads = component.board!.customPads;
+      Object.assign(pads['1']!, { local: at, sizeMm: 0.2 });
+      Object.assign(pads['2']!, { local: { x: 0.25, y: 0 }, sizeMm: 0.2 });
+    },
+  });
+  fireEvent.keyDown(svg, { key: 't' });
+  clickPin('1');
+  clickPin('1');
+  expect.soft(useTraceStore.getState().draft).toMatchObject({ start: pin('1'), waypoints: [] });
+  expect.soft(engine.snapshot().rev).toBe(0);
+  const wire = drawingProbe(() => engine.snapshot());
+  wire.click(pinHit('1', true));
+  wire.click(pinHit('1', true), pinHit('2', false));
+  expect.soft(wire.api.execute).not.toHaveBeenCalled();
+  expect(useWireStore.getState().draft).toMatchObject({ start: pin('1'), waypoints: [] });
+  wire.tool.onCancel?.(wire.api);
+});
+
+test('trace_connects_on_the_selected_board_layer', () => {
+  const { engine, svg, clickPin } = mountMeasurements({
+    seed(doc) {
+      seedRemovablePins(doc);
+      const top = doc.components[0]!;
+      for (const pad of Object.values(top.board!.customPads)) pad.through = false;
+      const customPads = structuredClone(top.board!.customPads);
+      for (const pad of Object.values(customPads)) pad.local.x *= -1;
+      doc.components.push({
+        ...top,
+        id: 'cmp_z_bottom',
+        ref: 'U2',
+        pins: top.pins.slice(0, 2).map((p) => ({ ...p, uid: `pin_bottom_${p.id}` })),
+        board: { ...top.board!, side: 'bottom', customPads },
+      });
+    },
+  });
+  fireEvent.keyDown(svg, { key: 't' });
+  fireEvent.keyDown(svg, { key: 'l' });
+  clickPin('1');
+  clickPin('2');
+  const pair = ['1', '2'].map((p) => ({ pin: { c: 'cmp_z_bottom', p } }));
+  const connection = engine.snapshot().doc.connections[0];
+  expect([connection?.a, connection?.b, connection?.board?.layer]).toEqual([...pair, 'bottom']);
+  clickPin('3');
+  expect(useTraceStore.getState().draft?.start).toEqual(pin('3'));
+  expect(screen.getByText('Rada · pealmine')).toBeTruthy();
+});
+
+test('stale_drawing_closes_before_another_click_connects', () => {
+  const { engine, svg, clickPin } = mountMeasurements({
+    seed(doc) {
+      doc.components[0]!.schematic = { symbol: 'ic', at, rot: 0, mirror: false };
+      doc.connections.push({ id: 'con_pending', a: pin('1'), b: pin('2'), basis: 'assumed' });
+    },
+  });
+  let edited: BoardDoc | undefined;
+  const snapshot = () => ({ ...engine.snapshot(), ...(edited && { doc: edited }) });
+  const trace = drawingProbe(snapshot, createTraceToolSpec);
+  const wire = drawingProbe(snapshot);
+  fireEvent.keyDown(svg, { key: 't' });
+  for (const change of ['move', 'rotate', 'replace-pin', 'delete', 'rotate-wire']) {
+    const schematic = change === 'rotate-wire';
+    const [current, state] = schematic ? [wire, useWireStore] : [trace, useTraceStore];
+    edited = undefined;
+    if (change === 'delete') {
+      expect(startExistingTrace(trace.api, 'con_pending')).toBe(true);
+      act(() => engine.execute('connections.remove', { ids: ['con_pending'] }));
+    } else {
+      if (schematic) wire.click(pinHit('1', true));
+      else expect(startTraceFrom(trace.api, pin('1'))).toBe(true);
+      edited = structuredClone(engine.snapshot().doc) as BoardDoc;
+      const part = edited.components[0]!;
+      if (change === 'move') part.board!.center.x += 15;
+      if (change === 'rotate') part.board!.rotationDeg += 90;
+      if (change === 'replace-pin') part.pins[0]!.uid = 'pin_replacement';
+      if (schematic) part.schematic!.rot = 90;
+    }
+    current.tool.onPointerMove(pointerEvent, current.api);
+    expect.soft(state.getState().preview, change).toBeNull();
+    if (change === 'delete') act(() => engine.undo());
+    const before = engine.snapshot().doc;
+    if (schematic) wire.click(pinHit('2', true));
+    else clickPin('2');
+    expect.soft(engine.snapshot().doc, change).toBe(before);
+    current.tool.onCancel?.(current.api);
+  }
+  expect.soft(wire.api.execute).not.toHaveBeenCalled();
+  edited = structuredClone(engine.snapshot().doc) as BoardDoc;
+  expect(startTraceFrom(trace.api, pin('1'))).toBe(true);
+  edited.components.push({ ...edited.components[0]!, id: 'cmp_added' });
+  trace.tool.onPointerMove(pointerEvent, trace.api);
+  expect(useTraceStore.getState().draft?.start).toEqual(pin('1'));
+  trace.tool.onCancel?.(trace.api);
 });
 
 test('trace_click_targets_visible_pad_and_matching_trace', () => {

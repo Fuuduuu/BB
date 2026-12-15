@@ -375,7 +375,7 @@ test('canvas_pin_menu_targets_right_clicked_pin', () => {
   fireEvent.click(screen.getByRole('menuitem', { name: 'Märgi NC-ks' }));
 
   expect(run).toHaveBeenCalledWith(expect.anything(), { items: [clicked] }, at, clicked);
-  expect(available).toHaveBeenCalledWith(expect.anything(), { items: [clicked] });
+  expect(available).toHaveBeenCalledWith(expect.anything(), { items: [clicked] }, at);
   expect(getSession().selection.items).toEqual([first, clicked]);
 });
 

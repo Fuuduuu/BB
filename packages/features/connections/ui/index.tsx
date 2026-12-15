@@ -64,6 +64,13 @@ function nearestPoint(points: readonly Vec2[], at: Vec2) {
   return nearest;
 }
 
+function waypointAt(waypoints: readonly Vec2[] | undefined, at: Vec2 | undefined) {
+  if (!waypoints || !at) return;
+  const nearest = nearestPoint(waypoints, at);
+  const { zoom } = useViewStore.getState().boardView;
+  return nearest && nearest.distance * zoom <= 8 ? nearest.index : undefined;
+}
+
 function junctionConnectionCount({ doc }: Snapshot, ids: readonly string[]): number {
   const selected = new Set(ids);
   const touches = (end: EndRef) => 'junction' in end && selected.has(end.junction);
@@ -190,19 +197,17 @@ export function createConnectionsUi(
         appliesTo: ['connection'],
         order: -2,
         label: () => connectionsEt.removeWaypoint,
-        available: (snapshot, selection) =>
-          !!selectedConnection(snapshot, selection)?.board?.waypoints.length,
+        available: (snapshot, selection, at) =>
+          waypointAt(selectedConnection(snapshot, selection)?.board?.waypoints, at) !== undefined,
         run(api, selection, at) {
           const connection = selectedConnection(api.snapshot(), selection);
-          if (!connection?.board) return false;
-          const nearest = nearestPoint(connection.board.waypoints, at);
-          const zoom = useViewStore.getState().boardView.zoom;
+          const index = waypointAt(connection?.board?.waypoints, at);
           return (
-            !!nearest &&
-            nearest.distance * zoom <= 8 &&
+            !!connection &&
+            index !== undefined &&
             api.execute('connections.removeWaypoint', {
               id: connection.id,
-              index: nearest.index,
+              index,
             }).ok
           );
         },

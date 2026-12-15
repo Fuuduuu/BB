@@ -6,6 +6,7 @@ export const WIRE_TOOL_ID = 'connections.wire';
 export type WireDraft = {
   start: EndRef;
   waypoints: Vec2[];
+  basis: string;
 };
 
 type WirePreview = {
